@@ -1,0 +1,509 @@
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id), modal=$('modal'), canvas=$('world'), ctx=canvas.getContext('2d'),
+    {build,project,stations,skyline}=OfficeArt, {floor,props,free}=build(), facade=OfficeArt.tower(), shift=OfficeShift;
+  const cast={
+    editor:['Вера','Редактор','Предложить заголовок «Срочно. Всё по плану»','Это у нас пока в разделе фантастики.'],
+    producer:['Борис','Продюсер','Запросить бюджет на второй понедельник','Согласовано. Первый тогда отменяем!'],
+    reporter:['Тася','Репортёр','Взять интервью у фикуса','Он просил не называть его источник света.'],
+    operator:['Лёша','Оператор','Попросить снять дедлайн','Крупным планом? У него уже дёргается глаз.'],
+    artist:['Лика','Дизайнер','Предложить шрифт из пельменей','Ладно. Но только для горячих новостей.'],
+    montage:['Миша','Монтажёр','Попросить вырезать утро понедельника','Уже вырезал. Осталось склеить пятницу и субботу.'],
+    host:['Даша','Ведущая','Проверить дикцию словом «шнарды»','Шли шнарды по шоссе… Всё, открываем спортивный блок.'],
+    makeup:['Ася','Гримёр','Замазать круги на часах','Готово. Теперь у нас квадратный эфир.'],
+    sound:['Тим','Звукорежиссёр','Заказать тишину в высоком качестве','Записал три секунды. Четвёртую съел кто-то с сухариками.']
+  };
+  const primary=Object.keys(cast),crew=OfficeCrew;
+  Object.assign(cast,crew.cast);
+  const ids=Object.keys(cast),key='soyuz.office.v1', saveOn=new URLSearchParams(location.search).get('save')!=='0';
+  let game=shift.create(Math.floor(Math.random()*4294967296)),social=fresh(),start=[8,9],available=saveOn;
+  function fresh(){return {laughed:[],gifts:[],coffee:false,cat:false,hat:0,props:[],deliveries:[],parcel:null,sound:true}}
+  try{
+    const old=saveOn&&JSON.parse(localStorage.getItem(key));
+    if(old?.version===1&&old.game&&Array.isArray(old.social?.laughed)){
+      const v=shift.view(old.game);
+      if(v.people.editor&&Number.isFinite(v.budget)){
+        game=old.game;social={...fresh(),...old.social};
+        if(Array.isArray(old.pos)&&free(...old.pos))start=old.pos
+      }
+    }
+  }catch{available=false}
+  const actors={},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),round=Math.round,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+  function actor(id,[x,y]){
+    return actors[id]={id,x,y,dx:1,dy:1,route:[],moving:false,working:false,say:'',until:0}
+  }
+  const me=actor('player',start),cat=actor('cat',[5,10]);
+  primary.forEach(id=>actor(id,stations[id]));
+  const groups=crew.start(actor,free);
+  const person=id=>v.people[id]||crew.describe(groups,id);
+  let v=shift.view(game),time=0,last=0,paused=false,speed=1,goal=null,marker=null,timer,focusId='',hovered=null,hoverAt=null,keys=new Set(),
+    width,height,dpr,sky,scale,cx,cy,manual=false,follow=true,zoom=1,catAt=4,saveAt=0,chatter=6,soundCtx;
+  function save(){
+    if(!available)return;
+    try{localStorage.setItem(key,JSON.stringify({version:1,game,social,pos:[round(me.x),round(me.y)]}))}catch{available=false}
+  }
+  function beep(freq=520){
+    if(!social.sound||!window.AudioContext)return;
+    try{
+      soundCtx??=new AudioContext();if(soundCtx.state==='suspended')soundCtx.resume();
+      const t=soundCtx.currentTime,g=soundCtx.createGain(),o=soundCtx.createOscillator();
+      o.type='triangle';o.frequency.value=freq;o.frequency.setValueAtTime(freq*1.5,t+.065);
+      g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);
+      o.connect(g);g.connect(soundCtx.destination);o.start();o.stop(t+.16)
+    }catch{}
+  }
+  function toast(msg){
+    if(!msg)return;
+    $('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3400)
+  }
+  const say=(a,text,duration=2.7)=>{a.say=text;a.until=time+duration};
+  function face(id,el){
+    if(!cast[id]&&id!=='player'){el.hidden=true;return}
+    el.hidden=false;
+    const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);OfficeCast.portrait(c,id,0,0,el.width)
+  }
+  function hud(){
+    v=shift.view(game);
+    for(const k of ['time','slot','budget','trust'])$(k).textContent=v[k];
+    $('day').textContent='День '+v.day;
+    $('count').textContent=v.ready+' из '+v.total+' строк';
+    $('bar').style.width=(v.ready/v.total*100)+'%';
+    $('bar').style.backgroundColor=v.minutesLeft<15&&v.ready<v.total?'#fc8561':'';
+    const {id,label}=v.objective;
+    if(id!==focusId){focusId=id;face(id,$('face'))}
+    $('role').textContent=v.ended?'Смена завершена':v.people[id].actions.length?cast[id][0]+' · '+cast[id][1]:'До эфира '+v.minutesLeft+' мин';
+    $('task').textContent=label;
+    $('paused').hidden=!paused||modal.open||v.ended;
+    $('pauseBtn').querySelector('use').setAttribute('href',paused?'#play':'#pause');
+    $('pauseBtn').setAttribute('aria-label',paused?'Продолжить':'Пауза');
+    $('speed').textContent=speed+'×'
+  }
+  // Breadth-first routes on the walkable part of the office. The shortest
+  // accessible tile next to a prop also works for multi-tile furniture.
+  function path(a,to,radius=0){
+    const x=round(a.x),y=round(a.y),queue=[{x,y}],seen=new Set([x+','+y]);
+    let best=queue[0];
+    for(let i=0;i<queue.length;i++){
+      const n=queue[i];if(dist(n,to)<dist(best,to))best=n;
+      if(dist(n,to)<=radius+.01){best=n;break}
+      for(const [u,w] of [[1,0],[0,1],[-1,0],[0,-1]]){
+        const x=n.x+u,y=n.y+w,s=x+','+y;
+        if(!seen.has(s)&&free(x,y)){seen.add(s);queue.push({x,y,from:n})}
+      }
+    }
+    const result=[];
+    while(best.from){result.push({x:best.x,y:best.y});best=best.from}
+    return result.reverse()
+  }
+  function walk(a,dt,rate){
+    let left=dt*rate;a.moving=a.route.length>0;
+    while(a.route.length&&left>0){
+      const b=a.route[0],d=dist(a,b),dx=b.x-a.x,dy=b.y-a.y;
+      if(d>.001)[a.dx,a.dy]=project(dx,dy);
+      if(d<=left){a.x=b.x;a.y=b.y;left-=d;a.route.shift()}
+      else{a.x+=dx/d*left;a.y+=dy/d*left;break}
+    }
+    a.working=a!==me&&!a.moving
+  }
+  function cancel(){goal=null;marker=null;me.route=[]}
+  function approach(target){
+    if(!target)return;
+    if(paused){paused=false;hud()}
+    keys.clear();cancel();follow=true;goal=target;manual=false;
+    me.route=path(me,target,1.15);beep(350)
+  }
+  function near(){
+    const a=Object.values(actors).filter(a=>a!==me).concat(props.filter(p=>p.key)).sort((a,b)=>dist(me,a)-dist(me,b))[0];approach(a)
+  }
+  function go(x,y){
+    keys.clear();cancel();if(paused){paused=false;hud()}
+    follow=true;manual=false;
+    me.route=path(me,{x,y});marker=me.route.at(-1)
+  }
+  function keyboard(dt){
+    const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+    let h=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),j=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
+    if(!h&&!j)return false;
+    const rate=4.3*dt/Math.hypot(h+j,j-h),x=me.x+(h+j)*rate,y=me.y+(j-h)*rate;
+    const ok=(x,y)=>free(round(x),round(y));
+    if(ok(x,me.y))me.x=x;if(ok(me.x,y))me.y=y;
+    me.dx=h||me.dx;me.dy=j;me.moving=true;follow=true;manual=false;return true
+  }
+  function simulate(dt){
+    time+=dt;
+    const elapsed=dt*speed,msg=shift.tick(game,elapsed);
+    if(msg){toast(msg);beep(700)}
+    if(v.time!==clockNow()||msg){hud();save();if(v.ended){summary();return}}
+    if(time>=saveAt){saveAt=time+2;save()}
+    crew.tick(groups,dt,goal,walk,path,say);
+    for(const id of primary){
+      const a=actors[id],where=v.people[id].where;
+      if(a===goal){a.moving=false;a.working=false;continue}
+      if(a.destination!==where){
+        a.destination=where;const [x,y]=stations[where];
+        a.route=path(a,{x,y})
+      }
+      walk(a,dt,(2.25+ids.indexOf(id)%4*.17)*Math.min(2,speed))
+    }
+    if(cat!==goal){
+      if(time>catAt){
+        catAt=time+7+Math.random()*6;
+        const [x,y]=[[3,12],[12,11],[7,9],[4,2],[9,9],[10,5]][Math.floor(Math.random()*6)];
+        cat.route=path(cat,{x,y})
+      }
+      walk(cat,dt,3)
+    }
+    if(!keyboard(dt))walk(me,dt,4.6*Math.min(2,Math.sqrt(speed)));
+    if(!me.route.length){
+      marker=null;
+      if(goal){
+        const a=goal;goal=null;
+        if(dist(a,me)>2.2){toast('Подойдите с другой стороны');return}
+        [me.dx,me.dy]=project(a.x-me.x,a.y-me.y);
+        if(a.id){a.dx=-me.dx;a.dy=-me.dy}
+        if(cast[a.id])talk(a.id);else interact(a)
+      }
+    }
+    if(time>chatter){
+      chatter=time+6+Math.random()*5;
+      const i=Math.floor(Math.random()*primary.length),a=actors[primary[i]];
+      if(a.id!==focusId)say(a,['Факты на месте!','Кто видел план?','Пишу с места!','Снимаю!','Ещё один титр…','Почти склеил','Скоро эфир!','Пудру сюда!','Раз, два…'][i])
+    }
+  }
+  function clockNow(){return String(Math.floor(game.minute/60)).padStart(2,'0')+':'+String(game.minute%60).padStart(2,'0')}
+  // Pixel art stays in logical coordinates, labels stay legible in screen pixels.
+  const screen=(x,y)=>[width/2+(x-cx)*scale,height/2+(y-cy)*scale];
+  function resize(){
+    width=canvas.clientWidth;height=canvas.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
+    canvas.width=round(width*dpr);canvas.height=round(height*dpr);
+    ctx.imageSmoothingEnabled=false;
+    sky=skyline(Math.max(320,round(width/1.6)),Math.max(240,round(height/1.6)));
+    adjust(true);
+    if(modal.open)draw()
+  }
+  function fit(){return Math.min(width/1060,(height-64)/610)}
+  function adjust(center=false){
+    const base=width<660?Math.max(.92,Math.min(1.43,height/570)):Math.max(.85,Math.min(1.9,fit()*.96));
+    scale=clamp(base*zoom,Math.min(fit(),.8),3.7);
+    if(center){cx=0;cy=213+(width<586?40/scale:0)}
+    if(follow&&!manual){
+      const [x,y]=project(me.x,me.y);
+      cx=clamp(cx,x-width*.28/scale,x+width*.28/scale);
+      cy=clamp(cy,y-(height*.5-(width<586?175:110))/scale,y+(height*.5-92)/scale-48)
+    }
+    cx=clamp(cx,-464,464);cy=clamp(cy,-17,475)
+  }
+  function changeZoom(n,x=width/2,y=height/2){
+    const old=scale;zoom=clamp(zoom*n,.15,4);adjust();
+    cx+=(x-width/2)*(1/old-1/scale);cy+=(y-height/2)*(1/old-1/scale);
+    zoom*=scale/clamp(old*n,.001,100);adjust()
+  }
+  function recenter(){
+    manual=false;follow=true;zoom=1;adjust(true);
+    if(width/scale<850)[cx,cy]=project(me.x,me.y)
+  }
+  const r=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(round(x),round(y),w,h)};
+  function catSprite(x,y){
+    ctx.save();ctx.translate(x,y);if(cat.dx<0)ctx.scale(-1,1);
+    const brown='#682e29',orange='#f79439',j=cat.moving?round(Math.sin(time*20)):0;
+    ctx.fillStyle='#24203c44';ctx.beginPath();ctx.ellipse(0,0,12,4,0,0,6.29);ctx.fill();
+    r(-11,-9,16,8,brown);r(-10,-8,14,6,orange);
+    r(-13,-12,4,8,brown);r(-12,-12,2,7,orange);r(-15,-14+j,4,4,'#fff6dd');
+    for(let i=0;i<3;i++){r(-8+i*4,-8,2,3,'#c45b29');r(-7+i*5,-3+j*(i===0?1:-1),3,3,'#fff3d4')}
+    r(0,-14,12,11,brown);r(1,-13,10,9,orange);
+    for(let i of [0,8]){r(i,-17,4,4,brown);r(i+1,-16,2,3,'#ffb778');r(i+2,-10,1,3,'#311832')}
+    r(4,-7,5,3,'#ffeacd');r(6,-7,1,1,brown);r(1,-4,9,1,'#0077ff');ctx.restore()
+  }
+  function diamond(x,y,col){
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();
+    for(const [a,b] of [[0,-14],[29,0],[0,14],[-29,0],[0,-14]])ctx.lineTo(x+a,y+b);
+    ctx.stroke()
+  }
+  function tag(x,y,text,bg,fg){
+    ctx.font='1000 14px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    let w=Math.max(24,Math.ceil(ctx.measureText(text).width+14));
+    x=round(clamp(x,w/2+3,width-w/2-3));y=round(y);
+    r(x-w/2-2,y-14,w+4,27,'#151e40');r(x-w/2,y-12,w,23,bg);r(x-4,y+11,8,4,'#151e40');r(x-2,y+11,4,2,bg);
+    ctx.fillStyle=fg;ctx.fillText(text,x,y)
+  }
+  let order=[];
+  function draw(){
+    adjust();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(sky,0,0,width,height);
+    const [ox,oy]=screen(0,0);ctx.translate(round(ox),round(oy));ctx.scale(scale,scale);
+    ctx.drawImage(facade,-560,-128);ctx.drawImage(floor,-560,-128);
+    // Warm sky around the third bulletin. The control-room meters follow the clock.
+    if(game.minute>990){
+      ctx.fillStyle='rgba(245,105,72,'+Math.min(.18,(game.minute-990)/850)+')';
+      ctx.fillRect(-1200,-1000,2400,2000)
+    }
+    for(let i=0;i<23;i++){
+      const n=1+Math.round(4*(1+Math.sin(i*3.1+time*5)+.4*Math.cos(i+time)));
+      r(370+i*5,Math.round((370+i*5)/2-26)-n,3,n,i%5?'#5edbb6':'#ffb53c')
+    }
+    if(v.minutesLeft<10&&!v.ended&&Math.cos(time*7)>0)r(-20,-97,40,16,'#fffaae44');
+    order=props.concat(Object.values(actors));
+    for(const a of Object.values(actors)){
+      [a.u,a.v]=project(a.x,a.y).map(round);a.depth=a.x+a.y+.27
+    }
+    order.sort((a,b)=>a.depth-b.depth);
+    if(marker)diamond(...project(marker.x,marker.y),'#faffff');
+    if(hovered&&hovered!==me)diamond(hovered.u,hovered.v,'#fff99a');
+    for(const a of order){
+      const x=a.u,y=a.v;
+      if(a.el){
+        if(y>me.v&&y-me.v<45&&Math.abs(x-me.u)<29)ctx.globalAlpha=.52;
+        ctx.drawImage(a.el,x-72,y-85);ctx.globalAlpha=1;
+        if(a.key==='coffee'){
+          for(let k=0;k<4;k++)r(x-4+Math.sin(k+time*3)*2,y-45-(k*5+time*6)%20,2,3,'#fffaffb0')
+        }
+        if(a.key==='camera')r(x-1,y-51,3,2,Math.sin(time*4)>0?'#fff5b0':'#ff5166');
+        continue
+      }
+      if(a===cat){catSprite(x,y);continue}
+      if(a===me){
+        ctx.beginPath();ctx.ellipse(x,y,15,7,0,0,2*Math.PI);ctx.lineWidth=2;ctx.strokeStyle='#20f5ff';ctx.stroke()
+      }
+      OfficeCast.draw(ctx,a,x,y,time);
+      if(a===me&&social.coffee){r(x+8,y-17,7,7,'#fff4d9');r(x+9,y-17,5,2,'#95462d');r(x+9,y-14,5,2,'#0077ff')}
+      if(a===me&&social.hat){r(x-10,y-44,20,4,'#122653');r(x-7,y-50,14,7,social.hat===1?'#ff477a':'#ffcc39');r(x-2,y-53,4,3,'#fff8df')}
+    }
+    crew.draw(groups,ctx);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    for(const a of Object.values(actors)){
+      let [x,y]=screen(a.u,a.v-(a===cat?20:45));y-=18;
+      if(x<-15||x>width+15||y<0||y>height)continue;
+      if(a.until>time)tag(x,y-6,a.say,'#fff6dc','#272046');
+      else if(a===me)tag(x,y,'Вы','#24f1ff','#0d2047');
+      else if(v.people[a.id]?.urgent)tag(x,y+3*Math.sin(time*4),'!','#ffcf4d','#342136');
+      else if(a.id===social.parcel?.to)tag(x,y,'+','#9aff94','#103947');
+      else if(a===goal||a.id===focusId&&v.people[a.id]?.actions.length)tag(x,y,'…','#fffad5','#152148')
+    }
+    if(hoverAt&&!modal.open)showHover(...hoverAt)
+  }
+  function pick(px,py){
+    const x=(px-width/2)/scale+cx,y=(py-height/2)/scale+cy;
+    for(const a of Object.values(actors)){
+      if(v.people[a.id]?.urgent&&Math.abs(x-a.u)<Math.max(14,14/scale)&&y-a.v<=1&&y-a.v>=-45-32/scale)return a
+    }
+    for(let i=order.length-1;i>=0;i--){
+      const a=order[i],u=x-a.u,w=y-a.v;
+      if(a.id&&a!==me&&Math.abs(u)<Math.max(15,15/scale)&&w<=6&&w>-(a===cat?24:45+(a.id===focusId||v.people[a.id]?.urgent?32/scale:0)))return a;
+    }
+    for(let i=order.length-1;i>=0;i--){
+      const a=order[i];
+      if(a.key&&Math.abs(a.u-x)<(a.key==='broadcast'?47:32)&&y<a.v+10&&y>a.v-50)return a
+    }
+    return {x:round(y/32+x/64),y:round(y/32-x/64)}
+  }
+  function showHover(x,y){
+    const a=pick(x,y),el=$('hover'),staff=cast[a.id];hovered=a.id||a.key?a:null;
+    canvas.style.cursor=hovered?'pointer':free(a.x,a.y)?'crosshair':'grab';
+    if(!hovered){el.hidden=true;return}
+    const label=staff?staff[0]+' · '+staff[1]:a.label||'Титр · Редакционный кот';
+    if(el.textContent!==label)el.textContent=label;
+    el.hidden=false;el.style.left=clamp(x,el.offsetWidth/2+8,width-el.offsetWidth/2-8)+'px';el.style.top=(y<110?y+24:y-56)+'px'
+  }
+  function unhover(){hoverAt=hovered=null;$('hover').hidden=true}
+  function loop(now){
+    const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
+    if(!modal.open&&!paused&&!document.hidden&&!v.ended)simulate(dt);
+    if(!document.hidden&&!modal.open)draw();
+    requestAnimationFrame(loop)
+  }
+  function element(tag,text='',className=''){
+    const el=document.createElement(tag);el.className=className;el.textContent=text;return el
+  }
+  function show(title,sub='',who=''){
+    keys.clear();unhover();cancel();
+    $('body').replaceChildren();face(who,$('avatar'));$('heading').textContent=title;$('overline').textContent=sub;
+    if(!modal.open)modal.showModal();modal.scrollTop=0; $('close').focus({preventScroll:true})
+  }
+  function close(){
+    if(modal.open)modal.close();save();hud();canvas.focus({preventScroll:true})
+  }
+  function note(text){$('body').append(element('p',text))}
+  function row(title,info,good){
+    const el=element('div','','row');el.append(element('b',title),element('small',info,good?'good':''));$('body').append(el)
+  }
+  function choice(label,hint,fn,main=false){
+    const btn=element('button',label,main?'main':'');if(hint)btn.append(element('small',hint));
+    btn.onclick=()=>{beep();fn()};$('body').append(btn);return btn
+  }
+  function perform(id){
+    const msg=shift.act(game,id);close();toast(msg);save()
+  }
+  function talk(id,reply=''){
+    const [name,role,joke,answer]=cast[id],p=person(id);
+    show(name,role+' · '+p.task,id);note(reply||p.line);
+    for(const action of p.actions)choice(action.label,action.hint,()=>perform(action.id),true);
+    if(social.parcel?.to===id){
+      const {from,detail}=social.parcel;
+      choice('Передать материалы','«'+detail+'» · в бюджет +5',()=>{
+        social.deliveries.push(from,id);social.parcel=null;game.budget+=5;hud();save();
+        talk(id,'Папка на месте! Теперь можно работать. Пять монет в бюджет канала.');say(actors[id],'Получено!')
+      },true)
+    }else if(p.partner&&!social.parcel&&!social.deliveries.includes(id)){
+      choice('Забрать папку «'+p.detail+'»','Получатель — '+cast[p.partner][0]+' · +5 монет за доставку',()=>{
+        social.parcel={from:id,to:p.partner,detail:p.detail};close();toast('Папка у вас. Получатель — '+cast[p.partner][0]+'. Ищите зелёный плюс или откройте «Коллеги».')
+      })
+    }else if(social.parcel){
+      const receiver=actors[social.parcel.to];
+      choice('Идти с папкой · '+cast[receiver.id][0],social.parcel.detail,()=>{close();approach(receiver)})
+    }
+    if(!reply)choice(joke,social.laughed.includes(id)?'Пошутить ещё раз':'Рассмешить коллегу',()=>{
+      if(!social.laughed.includes(id)){
+        social.laughed.push(id);
+        if(social.laughed.length%9===0){game.budget+=20;reply=' Ещё девять улыбок! Премия за настроение +20 монет.'}
+      }
+      talk(id,answer+reply);save();say(actors[id],'Ха-ха!')
+    });
+    if(social.coffee&&!social.gifts.includes(id))choice('Угостить кофе','Коллега вернёт 3 монеты за стаканчик',()=>{
+      social.coffee=false;social.gifts.push(id);game.budget+=3;save();hud();talk(id,'Наконец-то! Ещё немного, и пришлось бы брать интервью у кофемашины. Лови три монеты.');say(actors[id],'Спасибо!')
+    });
+    choice('До встречи','',close)
+  }
+  function interact(a){
+    const type=a.key||'cat';
+    function finish(msg,speech){
+      if(!social.props.includes(type))social.props.push(type);
+      close();toast(msg);if(speech)say(me,speech)
+    }
+    const actions={
+      cat:['Титр','Главный по мышкам','Титр лёг на клавиатуру. Теперь в титрах восемь букв «р» подряд.','Почесать за ухом',()=>{
+        if(!social.cat){game.budget+=5;toast('Титр нашёл под столом 5 монет!')}else toast('Титр одобрил вашу работу.');
+        social.cat=true;catAt=time+2;cat.route=[];say(cat,'Мур-р-р!');close()
+      }],
+      coffee:['Кофемашина','Бар редакции',social.coffee?'Стаканчик уже в руке. Отнесите его любому коллеге, который сегодня ещё не пил кофе.':'Из меню исчез капучино. Остались «Дедлайно» и двойной «Срочно».',social.coffee?'Выпить самому':'Сварить двойной «Срочно»',()=>{
+        social.coffee=!social.coffee;
+        finish(social.coffee?'Кофе с собой. Угостите коллегу!':'Сердце бьётся в ритме заставки.',social.coffee?'Кому кофе?':'Бодро!')
+      }],
+      printer:['Принтер','Лоток № 1','На экране написано «Нет бумаги». В лотке бумаги на три сезона.','Распечатать диплом принтеру',()=>finish('Принтер получил диплом за лучшую драматическую паузу.','Вж-ж-ж!')],
+      mirror:['Гримёрка','Примерочная','Ведущей досталась пудра. У нас остался только гардероб отдела погоды.',social.hat===2?'Снять шапку':'Примерить шапку',()=>{
+        social.hat=(social.hat+1)%3;finish(['Укладка почти уцелела.','Малиновая шапка. В эфире снег!','Жёлтая шапка. Обещают солнце!'][social.hat])
+      }],
+      archive:['Видеотека','Полка с кассетами','За старым прогнозом погоды лежит запись с пометкой «Не включать до пятницы».','Посмотреть запись',()=>finish('Семь минут фикус медленно поворачивается к солнцу. Какой финал!','Браво!')],
+      sofa:['Диван','Пять минут тишины','Можно перевести дух. Редакция продолжит собирать выпуск.','Отдохнуть 10 игровых минут',()=>{
+        const msg=shift.tick(game,10);finish(msg||'Вы проснулись. Новостей стало больше.','Хр-р…');if(v.ended)summary()
+      }],
+      camera:['Камера','Пробная запись','В кадре идеально видны студия и чья-то кружка.','Записать пробу',()=>finish('Видеопроба прошла успешно. Кружка получила главную роль.','Мотор!')],
+      broadcast:['Студия','Репетиция','Телесуфлёр предлагает начать выпуск фразой «Доброе вчера».','Прочитать с выражением',()=>finish('Вы только что изобрели новости задним числом.','Доброе вчера!')],
+      plant:['Фикус','Стажёр месяца','Не срывает сроки и прекрасно работает на свету.','Полить фикус',()=>finish('Фикус повысили до старшего по озеленению.','Расти большой!')]
+    };
+    if(type==='plan')return report();
+    const [title,sub,text,label,fn]=actions[type];show(title,sub);note(text);choice(label,'',fn,true);choice('Вернуться','',close)
+  }
+  function team(tab='all'){
+    show('Коллеги','Рассмешили '+social.laughed.length+' из 27 · Кофе '+social.gifts.length+' из 27');
+    const tabs=element('div','','tabs');
+    for(const [id,title] of [['all','Все 27'],['shift','Эфир'],['pair','Отделы'],['new','Без улыбки']]){
+      const filter=element('button',title,id===tab?'main':'');filter.onclick=()=>team(id);tabs.append(filter)
+    }
+    $('body').append(tabs);
+    if(social.parcel){
+      const a=actors[social.parcel.to];choice('Отнести папку · '+cast[a.id][0],social.parcel.detail,()=>{close();approach(a)},true)
+    }
+    choice('К кофемашине','Взять кофе для коллеги',()=>{close();approach(props.find(o=>o.key==='coffee'))})
+    choice('Найти кота Титра',social.cat?'Уже мурчит':'Погладить',()=>{close();approach(cat)});
+    const list=tab==='shift'?primary:tab==='pair'?Object.keys(crew.cast):tab==='new'?ids.filter(id=>!social.laughed.includes(id)):ids;
+    if(!list.length)note('Все 27 коллег улыбаются!');
+    for(const id of list){
+      const p=person(id),btn=choice('','',()=>{close();approach(actors[id])});
+      btn.className='person';const el=element('canvas','','face');el.width=el.height=40;face(id,el);
+      const info=element('div');info.append(element('strong',cast[id].slice(0,2).join(' · ')),element('small',p.task));
+      btn.append(el,info);if(p.actions.length)btn.append(element('span',p.urgent?'!':'…','flag'))
+    }
+
+  }
+  function report(){
+    show('Вёрстка на '+v.slot,'Готово '+v.ready+' из '+v.total+' строк');
+    for(const item of v.items)row(item.title+' × '+item.count,item.status,item.ready);
+    choice(v.objective.label,((v.people[focusId].actions.length)?'Идти к коллеге':'Заглянуть к коллеге')+' · '+cast[focusId][0],mission,true);
+    if(v.results.length)results();
+    note('БЗ — видео с закадровым текстом. СНХ — реплика героя в кадре. ГЕО — подпись места съёмки.')
+  }
+  function results(){
+    for(const r of v.results)row('Эфир '+r.slot,r.ready+' из '+r.total+' · +'+r.earned+' монет',r.ready===r.total)
+  }
+  function growth(){
+    show('Развитие канала',v.budget+' монет · Доверие '+v.trust+' из 100');
+    note('Каждая готовая строка приносит 2 монеты. За полный выпуск вы получаете ещё 15. Чем выше доверие зрителей, тем больше премия.');
+    for(const u of v.upgrades)choice(u.label+' · '+(u.bought?'Куплено':u.price+' монет'),u.hint,()=>{
+      const msg=shift.act(game,u.id);save();hud();growth();$('overline').textContent=msg
+    },!u.bought&&v.budget>=u.price).disabled=u.bought||v.budget<u.price;
+    choice('К работе','',close)
+  }
+  function summary(){
+    const total=v.results.reduce((n,r)=>n+r.ready,0);
+    show('Итоги смены','День '+v.day+' · Доверие '+v.trust);
+    note(total===68?'Все 68 строк в эфире! Титр торжественно встал с клавиатуры.':'Удалось выпустить '+total+' из 68 строк. Завтра можно улучшить результат.');
+    results();row('Улыбки коллег',social.laughed.length+' из 27');row('Раздали кофе',social.gifts.length+' из 27');
+    choice('Начать следующий день','Бюджет, доверие и улучшения сохранятся',()=>{
+      const {sound,hat}=social;social={...fresh(),sound,hat};paused=false;speed=1;perform('nextDay');recenter()
+    },true);
+    choice('Развитие канала',v.budget+' монет',growth)
+  }
+  function help(){
+    show('Как играть','СОЮЗНЫЙ ОФИС · 24-й этаж','player');
+    note('Нажмите на пол, чтобы идти, или на коллегу, чтобы подойти и поговорить. Кнопка с портретом сразу ведёт к текущей задаче.');
+    note('Успейте собрать выпуски к 13:00, 15:00 и 19:00. Сначала решайте вопросы с жёлтым «!». В меню время останавливается.');
+    note('Загляните в «Коллеги». Девять улыбок приносят 20 монет, доставка папки — ещё 5. Загляните на кухню, в гримёрку и к коту Титру.');
+    note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом.');
+    choice(social.sound?'Выключить звуки':'Включить звуки','',()=>{social.sound=!social.sound;save();help()});
+    choice('В редакцию',available?'Смена сохраняется на этом устройстве':'Сохранение на устройстве отключено',close,true);
+    $('body').append(element('small','Расписание и типы работы основаны на обезличенной статистике редакции. Коллеги, сюжеты, экономика и планировка вымышлены.'))
+  }
+  function mission(){if(v.ended)return summary();if(modal.open)close();approach(actors[focusId])}
+  function pause(){paused=!paused;keys.clear();save();hud()}
+  for(const [id,fn] of Object.entries({close,mission,report,team,growth,help,wallet:growth,focus:recenter,pauseBtn:pause,plus:()=>changeZoom(1.2),minus:()=>changeZoom(1/1.2),speed:()=>{speed=speed===1?2:speed===2?5:1;hud()}})){
+    $(id).onclick=()=>{if(v.ended&&id!=='close'&&id!=='growth'&&id!=='wallet'&&id!=='help')return summary();fn()}
+  }
+  modal.oncancel=e=>{e.preventDefault();close()};
+  modal.onclick=e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)close()}};
+  const pointers=new Map();
+  let dragged=false,span=0;
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    canvas.setPointerCapture(e.pointerId);unhover();pointers.set(e.pointerId,[e.clientX,e.clientY]);
+    dragged=pointers.size>1;span=0
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId)){
+      if(e.pointerType==='mouse'&&!modal.open)hoverAt=[e.clientX,e.clientY];return
+    }
+    const [x,y]=pointers.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y;
+    if(!dragged&&Math.hypot(dx,dy)<6)return;
+    dragged=true;follow=false;manual=true;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pointers.size===2){
+      const [[a,b],[u,w]]=pointers.values(),d=Math.hypot(a-u,b-w);
+      if(span>5&&d>5)changeZoom(d/span,(a+u)/2,(b+w)/2);span=d
+    }else{cx-=dx/scale;cy-=dy/scale}
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(!pointers.delete(e.pointerId)||dragged)return;
+    if(v.ended)return summary();
+    const a=pick(e.clientX,e.clientY);
+    if(a.id||a.key)approach(a);else if(a.x>=0&&a.x<16&&a.y>=0&&a.y<16)go(a.x,a.y)
+  });
+  canvas.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
+  canvas.addEventListener('pointerleave',unhover);
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();follow=false;manual=true;changeZoom(Math.exp(clamp(-e.deltaY*.0017,-.32,.32)),e.clientX,e.clientY)
+  },{passive:false});
+  const movement=['KeyA','KeyS','KeyD','KeyW','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  addEventListener('keydown',e=>{
+    if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(movement.includes(e.code)){
+      e.preventDefault();if(e.repeat)return;cancel();if(paused)pause();keys.add(e.code)
+    }else if(!e.repeat){
+      if(e.code==='Space'){e.preventDefault();pause()}
+      if(e.code==='KeyE')near();
+      if(e.code==='Escape')help();
+      if(e.code==='KeyM')team()
+    }
+  });
+  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('blur',()=>{keys.clear();save()});
+  document.addEventListener('visibilitychange',()=>{last=performance.now();save()});
+  addEventListener('pagehide',save);addEventListener('resize',resize);
+  resize();hud();save();draw();if(v.ended)summary();requestAnimationFrame(loop)
+})();

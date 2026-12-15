@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172658">
+<meta name="description" content="Симулятор телередакции. Знакомьтесь с 27 коллегами, готовьте три выпуска новостей и успейте к эфиру. Играйте прямо в браузере без регистрации.">
+<title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
+<link rel="icon" href="sign.svg">
+<link rel="stylesheet" href="office.css?v=34">
+<script defer src="office-art.js?v=34"></script>
+<script defer src="office-cast.js?v=34"></script>
+<script defer src="office-crew.js?v=34"></script>
+<script defer src="office-shift.js?v=34"></script>
+<script defer src="office.js?v=34"></script>
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="grid" viewBox="0 0 20 20"><path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z"/></symbol>
+<symbol id="clock" viewBox="0 0 20 20"><path fill="#24f1ff" d="M6 1h8v2h3v3h2v8h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3z"/><path fill="#15346d" d="M9 4h2v6h4v2H9z"/></symbol>
+<symbol id="coin" viewBox="0 0 20 20"><path fill="#fe9c26" d="M5 2h10v2h2v2h2v9h-2v2h-2v2H5v-2H3v-2H1V6h2V4h2z"/><path fill="#ffdd4f" d="M5 1h10v2h2v2h2v8h-2v2h-2v2H5v-2H3v-2H1V5h2V3h2z"/><path fill="#fff3ac" d="M6 2h8v2H6v2H4v4H2V6h2V4h2z"/><path fill="#d97824" d="M9 5h2v2h2v4h-2v2H9v-2H7V7h2z"/></symbol>
+<symbol id="heart" viewBox="0 0 20 20"><path fill="#ff567a" d="M3 3h5v2h4V3h5v2h2v6h-2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3v-2H1V5h2z"/><path fill="#ffd7d9" d="M4 5h3v2H5v2H3V6h1z"/></symbol>
+<symbol id="pause" viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></symbol>
+<symbol id="play" viewBox="0 0 20 20"><path d="M4 2h3v2h3v2h3v2h3v4h-3v2h-3v2H7v2H4z"/></symbol>
+<symbol id="center" viewBox="0 0 20 20"><path d="M9 0h2v3H9zM0 9h3v2H0zM17 9h3v2h-3zM9 17h2v3H9zM3 4h2V2h10v2H5v12h10V4h2v12h-2v2H5v-2H3zM8 8h4v4H8z"/></symbol>
+<symbol id="people" viewBox="0 0 20 20"><path d="M4 2h6v2h2v5H9v2H5V9H2V4h2zM3 12h8v2h2v4H1v-4h2zM14 4h3v2h2v4h-2v1h-3zM14 12h3v2h2v4h-4v-5h-1z"/></symbol>
+<symbol id="sheet" viewBox="0 0 20 20"><path fill="#ffdb8d" d="M2 3h16v16H2z"/><path fill="#fff9ef" d="M4 4h12v13H4z"/><path fill="#63799d" d="M7 1h6v4H7zM6 7h8v2H6zM6 11h8v2H6z"/></symbol>
+<symbol id="up" viewBox="0 0 20 20"><path fill="#a2e778" d="M1 14h4v4H1zM8 10h4v8H8zM15 5h4v13h-4zM1 8h3V6h2V4H4V2h6v6H8V6L4 10H1z"/></symbol>
+</defs></svg>
+<canvas id="world" tabindex="0" aria-label="Редакция. Ходите кликом, стрелками или WASD. E — поговорить, пробел — пауза."></canvas>
+<header>
+<div class="block brand"><a href="./soyuzny-office-offline.html" download="soyuzny-office-offline.html" title="Скачать игру для запуска без интернета" aria-label="Скачать автономную версию"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1h4v8h4l-6 6-6-6h4zM1 14h3v2h12v-2h3v5H1z"/></svg></a><h1><img src="soyuzny.svg" alt="Союзный"> ОФИС</h1></div>
+<div class="block time"><div><small id="day"></small><b><svg><use href="#clock"/></svg><span id="time"></span></b></div><button id="pauseBtn" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button id="speed" title="Скорость смены">1×</button></div>
+<div class="block right"><button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
+</header>
+<div id="paused" hidden>Пауза</div>
+<aside class="block tools"><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button></aside>
+<div id="hover" hidden></div>
+<div id="toast" role="status" hidden></div>
+<footer>
+<button class="block report" id="report" title="Вёрстка выпуска"><svg><use href="#sheet"/></svg><span><b>Эфир <span id="slot"></span></b><small id="count"></small><i><em id="bar"></em></i></span></button>
+<button class="block mission" id="mission" title="Подойти к коллеге"><canvas width="48" height="48" id="face"></canvas><span><small id="role"></small><b id="task"></b></span></button>
+<div class="block menu"><button id="team"><svg><use href="#people"/></svg>Коллеги</button><button id="growth"><svg><use href="#up"/></svg>Развитие</button></div>
+</footer>
+<dialog id="modal" aria-labelledby="heading"><div class="top"><canvas id="avatar" width="56" height="56"></canvas><div><small id="overline"></small><h2 id="heading"></h2></div><button aria-label="Закрыть" id="close">×</button></div><div id="body"></div></dialog>
+</body></html>
