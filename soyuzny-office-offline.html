@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#172658">
 <meta name="description" content="Симулятор телередакции. Знакомьтесь с 27 коллегами, готовьте три выпуска новостей и успейте к эфиру. Играйте прямо в браузере без регистрации.">
 <title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
@@ -20,8 +22,8 @@ button:active,a:active{translate:0 2px}
 button:disabled{opacity:.6;cursor:default}
 #world{display:block;position:fixed;inset:0;touch-action:none;width:100%;height:100dvh;outline:none}
 canvas{image-rendering:pixelated}
-header,footer,.tools,#paused,#toast,#hover{position:fixed;pointer-events:none}
-header,footer{left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;align-items:center;gap:12px}
+header,footer,#paused,#toast,#hover{position:fixed;pointer-events:none}
+header,footer{left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:12px}
 header{top:var(--top)}
 footer{bottom:var(--bottom)}
 .block,#paused,#toast,#hover,dialog{pointer-events:auto;background:linear-gradient(180deg,#244892,#1a3068 60%,#192855);border:2px solid #668ddb;box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0f1739,0 8px 0 3px #12204438,inset 0 2px #a2c3ff40;border-radius:10px;display:flex;align-items:center;font-weight:900;text-shadow:0 2px 0 #111b40}
@@ -43,8 +45,11 @@ small{display:block;font-size:14px;color:#b9dafd;line-height:1.24;font-weight:80
 #help,.tools button,#close{font-size:26px;font-weight:1000}
 #help{min-width:38px}
 #wallet{font-size:19px}#wallet svg:nth-of-type(2){margin-left:7px}
-.tools{flex-direction:column;right:var(--pad);bottom:calc(var(--bottom) + 92px);gap:3px;padding:3px}
-footer .block{min-height:74px}
+.tools{position:absolute;flex-direction:column;right:0;bottom:calc(100% + 17px);gap:3px;padding:3px}
+#fullscreen{color:var(--cyan)}
+#fullscreen[aria-pressed=true]{color:white;background:#006bdc}
+#fullscreen svg{width:21px;height:21px}
+footer>.block:not(.tools){min-height:74px}
 .report,.mission{text-align:left;gap:11px;justify-content:flex-start;padding:7px 14px}
 .report{min-width:191px}
 .report svg{width:30px;height:30px}
@@ -106,17 +111,15 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
   #wallet svg{width:17px;height:17px}#wallet svg:nth-of-type(2){margin:0}
   #help{min-width:34px;padding:0}
   footer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  footer .block{min-height:54px}.mission{grid-column:span 2;grid-row:1;max-width:none}.mission small{font-size:13px;margin:0}
+  footer>.block:not(.tools){min-height:54px}.mission{grid-column:span 2;grid-row:1;max-width:none}.mission small{font-size:13px;margin:0}
   .report small{font-size:13px}.menu button{min-height:48px;flex:1}.menu svg{width:20px;height:20px}
-  .tools{bottom:calc(var(--bottom) + 151px)}
   #toast{bottom:calc(var(--bottom) + 153px)}
 }
 @media(max-height:500px){
   :root{--pad:8px}
-  header .block,footer .block,.menu button{min-height:44px}
+  header .block,footer>.block:not(.tools),.menu button{min-height:44px}
   .mission canvas,.report small,.brand h1{display:none}
   .brand a{margin:0;border:0}
-  .tools{bottom:calc(var(--bottom) + 64px)}
   .tools button{min-height:32px}
   .report,.mission{font-size:14px;padding:4px 8px}
   .menu button{font-size:0;gap:0;min-width:40px}
@@ -134,6 +137,15 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
   #wallet{font-size:13px;padding:0 3px}
   header{gap:7px}
 }
+
+@media(max-height:500px) and (min-width:470px) and (max-width:585px){
+  footer{display:flex;gap:8px}
+  .mission{flex:1}
+}
+@media(max-height:345px){
+  .tools{flex-direction:row;bottom:calc(100% + 12px)}
+  #toast{top:calc(var(--top) + 62px);bottom:auto}
+}
 </style>
 </head>
 <body>
@@ -148,21 +160,23 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 <symbol id="people" viewBox="0 0 20 20"><path d="M4 2h6v2h2v5H9v2H5V9H2V4h2zM3 12h8v2h2v4H1v-4h2zM14 4h3v2h2v4h-2v1h-3zM14 12h3v2h2v4h-4v-5h-1z"/></symbol>
 <symbol id="sheet" viewBox="0 0 20 20"><path fill="#ffdb8d" d="M2 3h16v16H2z"/><path fill="#fff9ef" d="M4 4h12v13H4z"/><path fill="#63799d" d="M7 1h6v4H7zM6 7h8v2H6zM6 11h8v2H6z"/></symbol>
 <symbol id="up" viewBox="0 0 20 20"><path fill="#a2e778" d="M1 14h4v4H1zM8 10h4v8H8zM15 5h4v13h-4zM1 8h3V6h2V4H4V2h6v6H8V6L4 10H1z"/></symbol>
+<symbol id="expand" viewBox="0 0 20 20"><path d="M1 1h7v3H4v4H1zM12 1h7v7h-3V4h-4zM1 12h3v4h4v3H1zM16 12h3v7h-7v-3h4z"/></symbol>
+<symbol id="shrink" viewBox="0 0 20 20"><path d="M5 1h3v7H1V5h4zM12 1h3v4h4v3h-7zM1 12h7v7H5v-4H1zM12 12h7v3h-4v4h-3z"/></symbol>
 </defs></svg>
-<canvas id="world" tabindex="0" aria-label="Редакция. Ходите кликом, стрелками или WASD. E — поговорить, пробел — пауза."></canvas>
+<canvas id="world" tabindex="0" aria-label="Редакция. Ходите кликом, стрелками или WASD. E — поговорить, пробел — пауза. F — полный экран."></canvas>
 <header>
 <div class="block brand"><a href="#help" onclick="document.getElementById('help').click();return false" title="Офлайн · Как играть" aria-label="Как играть"><svg><use href="#grid"/></svg></a><h1><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTI1MCIgaGVpZ2h0PSIyMjAiIHZpZXdCb3g9IjAgMCAxMjUwIDIyMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEwNDkuMTIgMTc2LjgxMkgxMDE2LjQyVjQwLjU1NThIMTA0Ny45NVYxMzEuNDU4TDExMDQuMDEgNDAuNTU1OEgxMTM2LjUyVjE3Ni44MTJIMTEwNC45OFY4NS45MDk4TDEwNDkuMTIgMTc2LjgxMloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OTguNDY5IDE3Ni44MTJIODQ1LjMyOVY0MC41NTU4SDg3Ny42NDJWODQuMTU4SDkwMS4zODlDOTEwLjM0MyA4NC4xNTggOTE4IDg1LjI2MSA5MjQuMzU4IDg3LjQ2N0M5MzAuODQ3IDg5LjU0MzMgOTM2LjEwMiA5Mi41OTI5IDk0MC4xMjUgOTYuNjE1N0M5NDQuMjc4IDEwMC41MDkgOTQ3LjMyNyAxMDUuMTggOTQ5LjI3NCAxMTAuNjMxQzk1MS4yMiAxMTYuMDgxIDk1Mi4xOTMgMTIyLjA1IDk1Mi4xOTMgMTI4LjUzOVYxMjkuNzA3Qzk1Mi4xOTMgMTM3Ljc1MiA5NTAuODMxIDE0NC43NiA5NDguMTA2IDE1MC43MjlDOTQ1LjUxIDE1Ni41NjkgOTQxLjgxMiAxNjEuNDM1IDkzNy4wMTEgMTY1LjMyOEM5MzIuMzM5IDE2OS4yMjEgOTI2LjY5NCAxNzIuMTQxIDkyMC4wNzYgMTc0LjA4N0M5MTMuNDU4IDE3NS45MDQgOTA2LjI1NSAxNzYuODEyIDg5OC40NjkgMTc2LjgxMlpNODc2LjY2OCAxMDkuODUyVjE0OS43NTZIODk1LjkzOUM4OTkuODMyIDE0OS43NTYgOTAzLjIwNiAxNDkuMzY3IDkwNi4wNjEgMTQ4LjU4OEM5MDkuMDQ2IDE0Ny42OCA5MTEuNTc2IDE0Ni4zODIgOTEzLjY1MiAxNDQuNjk1QzkxNS43MjkgMTQzLjAwOCA5MTcuMjg2IDE0MC45OTYgOTE4LjMyNCAxMzguNjYxQzkxOS4zNjIgMTM2LjE5NSA5MTkuODgxIDEzMy40MDUgOTE5Ljg4MSAxMzAuMjkxVjEyOS4xMjNDOTE5Ljg4MSAxMjUuMzU5IDkxOS4yMzIgMTIyLjI0NSA5MTcuOTM1IDExOS43NzlDOTE2Ljc2NyAxMTcuMzE0IDkxNS4wOCAxMTUuMzY3IDkxMi44NzQgMTEzLjk0QzkxMC42NjggMTEyLjM4MyA5MDguMDA3IDExMS4zNDQgOTA0Ljg5MyAxMTAuODI1QzkwMS43NzkgMTEwLjE3NiA4OTguNDA1IDEwOS44NTIgODk0Ljc3MSAxMDkuODUySDg3Ni42NjhaTTk5Ny4zNTMgMTc2LjgxMkg5NjUuMjM1VjQwLjU1NThIOTk3LjM1M1YxNzYuODEyWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTczOC44NjggMTc2LjgxMkg3MDYuNTU2VjQwLjU1NThINzM4Ljg2OFY5Mi43MjI3SDc5My45NTVWNDAuNTU1OEg4MjYuMDcyVjE3Ni44MTJINzkzLjk1NVYxMjAuNTU4SDczOC44NjhWMTc2LjgxMloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02MzUuMTcgMTgwLjEyMkM2MjUuNTY3IDE4MC4xMjIgNjE3LjAwMyAxNzguOTU0IDYwOS40NzYgMTc2LjYxOEM2MDIuMDc5IDE3NC4xNTIgNTk1Ljc4NSAxNzAuNzEzIDU5MC41OTUgMTY2LjMwMUM1ODUuNDA0IDE2MS44ODkgNTgxLjQ0NiAxNTYuNTY5IDU3OC43MjEgMTUwLjM0QzU3NS45OTYgMTQzLjk4MSA1NzQuNjMzIDEzNi45MDkgNTc0LjYzMyAxMjkuMTIzVjEyNi43ODdINjA1Ljc3OFYxMjguMTQ5QzYwNS43NzggMTMyLjE3MiA2MDYuNDI2IDEzNS44MDYgNjA3LjcyNCAxMzkuMDVDNjA5LjE1MiAxNDIuMjk0IDYxMS4xNjMgMTQ1LjAxOSA2MTMuNzU4IDE0Ny4yMjVDNjE2LjM1NCAxNDkuMzAyIDYxOS40NjggMTUwLjkyNCA2MjMuMTAyIDE1Mi4wOTJDNjI2Ljg2NSAxNTMuMjYgNjMxLjE0NyAxNTMuODQ0IDYzNS45NDkgMTUzLjg0NEM2MzkuNDUyIDE1My44NDQgNjQyLjc2MSAxNTMuNTE5IDY0NS44NzYgMTUyLjg3QzY0OS4xMiAxNTIuMDkyIDY1MS45MSAxNTAuOTg5IDY1NC4yNDYgMTQ5LjU2MUM2NTYuNTgyIDE0OC4xMzQgNjU4LjM5OSAxNDYuMjUyIDY1OS42OTYgMTQzLjkxNkM2NjAuOTk0IDE0MS41OCA2NjEuNjQzIDEzOC43MjYgNjYxLjY0MyAxMzUuMzUyVjEzNC4zNzhDNjYxLjY0MyAxMzIuMTcyIDY2MS4zMTggMTMwLjIyNiA2NjAuNjY5IDEyOC41MzlDNjYwLjE1IDEyNi43MjIgNjU5LjM3MiAxMjUuMjMgNjU4LjMzNCAxMjQuMDYyQzY1Ny40MjUgMTIyLjc2NCA2NTYuMTkzIDEyMS43MjYgNjU0LjYzNSAxMjAuOTQ3QzY1My4yMDggMTIwLjAzOSA2NTEuNTIxIDExOS4zMjUgNjQ5LjU3NCAxMTguODA2QzY0Ny43NTggMTE4LjE1NyA2NDUuNjgxIDExNy43NjggNjQzLjM0NiAxMTcuNjM4QzY0MS4xMzkgMTE3LjM3OSA2MzguNzM5IDExNy4yNDkgNjM2LjE0MyAxMTcuMjQ5SDYyMy44OFY5NC40NzQ1SDYzNi4xNDNDNjM5LjI1OCA5NC40NzQ1IDY0Mi4wNDggOTQuMjE1IDY0NC41MTMgOTMuNjk1OUM2NDcuMTA5IDkzLjA0NzEgNjQ5LjMxNSA5Mi4xMzg3IDY1MS4xMzIgOTAuOTcwOEM2NTMuMDc4IDg5LjY3MzEgNjU0LjUwNSA4OC4xMTU5IDY1NS40MTQgODYuMjk5MUM2NTYuNDUyIDg0LjM1MjYgNjU2Ljk3MSA4Mi4wMTY4IDY1Ni45NzEgNzkuMjkxNlY3OC4xMjM3QzY1Ni45NzEgNzUuNzg3OSA2NTYuMzg3IDczLjcxMTYgNjU1LjIxOSA3MS44OTQ5QzY1NC4xODEgNzAuMDc4MSA2NTIuNjg5IDY4LjU4NTggNjUwLjc0MiA2Ny40MTc4QzY0OC43OTYgNjYuMTIwMiA2NDYuMzMgNjUuMTQ2OSA2NDMuMzQ2IDY0LjQ5ODFDNjQwLjQ5MSA2My44NDkyIDYzNy4yNDYgNjMuNTI0OCA2MzMuNjEzIDYzLjUyNDhDNjI5Ljk3OSA2My41MjQ4IDYyNi42MDUgNjQuMDQzOSA2MjMuNDkxIDY1LjA4MkM2MjAuMzc2IDY1Ljk5MDQgNjE3LjcxNiA2Ny40MTc4IDYxNS41MSA2OS4zNjQ0QzYxMy4zMDQgNzEuMzEwOSA2MTEuNTUyIDczLjc3NjUgNjEwLjI1NSA3Ni43NjEyQzYwOC45NTcgNzkuNzQ1OCA2MDguMzA4IDgzLjI0OTYgNjA4LjMwOCA4Ny4yNzI0Vjg4LjQ0MDNINTc3LjM1OFY4Ni4xMDQ1QzU3Ny4zNTggNzguOTY3MiA1NzguNTI2IDcyLjQ3ODggNTgwLjg2MiA2Ni42MzkyQzU4My4zMjggNjAuNjY5OSA1ODYuOTYxIDU1LjU0NDEgNTkxLjc2MyA1MS4yNjE3QzU5Ni42OTQgNDYuODQ5NiA2MDIuNzI4IDQzLjQxMDcgNjA5Ljg2NSA0MC45NDUxQzYxNy4wMDMgMzguNDc5NSA2MjUuMzA4IDM3LjI0NjcgNjM0Ljc4MSAzNy4yNDY3QzY0Mi45NTYgMzcuMjQ2NyA2NTAuNDE4IDM4LjAyNTMgNjU3LjE2NiAzOS41ODI2QzY2My45MTQgNDEuMDEgNjY5LjY4OCA0My4yMTYxIDY3NC40OSA0Ni4yMDA3QzY3OS40MjEgNDkuMTg1NCA2ODMuMTg0IDUyLjk0ODcgNjg1Ljc4IDU3LjQ5MDZDNjg4LjUwNSA2Mi4wMzI1IDY4OS44NjcgNjcuNDE3OSA2ODkuODY3IDczLjY0NjdWNzQuODE0NkM2ODkuODY3IDc4LjQ0ODIgNjg5LjM0OCA4MS44MjIxIDY4OC4zMSA4NC45MzY2QzY4Ny40MDIgODcuOTIxMiA2ODUuOTc0IDkwLjY0NjQgNjg0LjAyOCA5My4xMTJDNjgyLjA4MSA5NS41Nzc2IDY3OS42MTYgOTcuNzE4NyA2NzYuNjMxIDk5LjUzNTVDNjczLjc3NiAxMDEuMjIyIDY3MC40MDIgMTAyLjU4NSA2NjYuNTA5IDEwMy42MjNWMTA0LjU5NkM2NzEuNDQgMTA1LjI0NSA2NzUuNjU4IDEwNi42MDggNjc5LjE2MiAxMDguNjg0QzY4Mi43OTUgMTEwLjYzMSA2ODUuNzE1IDExMy4wMzEgNjg3LjkyMSAxMTUuODg2QzY5MC4yNTcgMTE4LjYxMSA2OTEuOTQ0IDEyMS43MjYgNjkyLjk4MiAxMjUuMjNDNjk0LjAyIDEyOC43MzMgNjk0LjUzOSAxMzIuMzY3IDY5NC41MzkgMTM2LjEzVjEzNy4yOThDNjk0LjUzOSAxNDQuOTU0IDY5Mi45ODIgMTUxLjUwOCA2ODkuODY3IDE1Ni45NThDNjg2Ljg4MyAxNjIuMjc4IDY4Mi42NjUgMTY2LjY5MSA2NzcuMjE1IDE3MC4xOTRDNjcxLjc2NSAxNzMuNTY4IDY2NS40MDYgMTc2LjAzNCA2NTguMTM5IDE3Ny41OTFDNjUxLjAwMiAxNzkuMjc4IDY0My4zNDYgMTgwLjEyMiA2MzUuMTcgMTgwLjEyMloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik01MDIuNzk0IDE4MC4xMjJDNDkxLjg5NCAxODAuMTIyIDQ4Mi4yOTEgMTc4LjQzNSA0NzMuOTg2IDE3NS4wNjFDNDY1LjgxIDE3MS42ODcgNDU4LjkzMyAxNjYuOTUgNDUzLjM1MyAxNjAuODUxQzQ0Ny43NzMgMTU0LjYyMiA0NDMuNTU1IDE0Ny4xNiA0NDAuNyAxMzguNDY2QzQzNy45NzUgMTI5LjY0MiA0MzYuNjEyIDExOS45MDkgNDM2LjYxMiAxMDkuMjY4VjEwOC4xQzQzNi42MTIgOTcuOTc4MyA0MzguMDQgODguNTcwMSA0NDAuODk1IDc5Ljg3NTZDNDQzLjc1IDcxLjE4MTEgNDQ3LjkwMiA2My43MTk1IDQ1My4zNTMgNTcuNDkwNkM0NTguOTMzIDUxLjI2MTcgNDY1Ljc0NSA0Ni4zMzA1IDQ3My43OTEgNDIuNjk3QzQ4MS45NjYgMzkuMDYzNSA0OTEuMzEgMzcuMjQ2NyA1MDEuODIxIDM3LjI0NjdDNTEyLjg1MSAzNy4yNDY3IDUyMi41MTkgMzguOTk4NiA1MzAuODI0IDQyLjUwMjNDNTM5LjI1OSA0Ni4wMDYxIDU0Ni4zMzIgNTAuODcyNCA1NTIuMDQxIDU3LjEwMTNDNTU3Ljc1MSA2My4zMzAyIDU2Mi4wMzQgNzAuNzkxOCA1NjQuODg4IDc5LjQ4NjNDNTY3Ljg3MyA4OC4xODA4IDU2OS4zNjUgOTcuNzE4NyA1NjkuMzY1IDEwOC4xVjEwOS4yNjhDNTY5LjM2NSAxMTkuNjUgNTY3Ljg3MyAxMjkuMTg4IDU2NC44ODggMTM3Ljg4MkM1NjEuOTA0IDE0Ni41NzcgNTU3LjYyMSAxNTQuMDM4IDU1Mi4wNDEgMTYwLjI2N0M1NDYuNDYxIDE2Ni40OTYgNTM5LjUxOSAxNzEuMzYyIDUzMS4yMTQgMTc0Ljg2NkM1MjIuOTA4IDE3OC4zNyA1MTMuNDM1IDE4MC4xMjIgNTAyLjc5NCAxODAuMTIyWk00MjAuMjYyIDE3Ni44MTNIMzg3Ljk0OVY0MC41NTU4SDQyMC4yNjJWOTIuNzIyN0g0NDcuMTI0VjEyMC41NThINDIwLjI2MlYxNzYuODEzWk01MDIuMDE2IDE1Mi4yODZDNTA3Ljk4NSAxNTIuMjg2IDUxMy4xMTEgMTUxLjI0OCA1MTcuMzkzIDE0OS4xNzJDNTIxLjgwNSAxNDYuOTY2IDUyNS4zNzQgMTQzLjk4MSA1MjguMDk5IDE0MC4yMThDNTMwLjgyNCAxMzYuNDU1IDUzMi44MzYgMTMxLjk3OCA1MzQuMTMzIDEyNi43ODdDNTM1LjQzMSAxMjEuNTk2IDUzNi4wOCAxMTUuODg2IDUzNi4wOCAxMDkuNjU3VjEwOC40OUM1MzYuMDggMTAxLjc0MiA1MzUuMzY2IDk1LjcwNzMgNTMzLjkzOSA5MC4zODY4QzUzMi41MTEgODUuMDY2MyA1MzAuMzcgODAuNTI0NCA1MjcuNTE1IDc2Ljc2MTJDNTI0Ljc5IDcyLjk5NzkgNTIxLjI4NiA3MC4xNDMgNTE3LjAwNCA2OC4xOTY1QzUxMi43MjIgNjYuMTIwMiA1MDcuNzI2IDY1LjA4MiA1MDIuMDE2IDY1LjA4MkM0OTYuMTc2IDY1LjA4MiA0OTEuMDUgNjYuMTIwMiA0ODYuNjM4IDY4LjE5NjVDNDgyLjM1NiA3MC4xNDMgNDc4Ljc4NyA3Mi45OTc5IDQ3NS45MzIgNzYuNzYxMkM0NzMuMjA3IDgwLjUyNDQgNDcxLjEzMSA4NS4xMzEyIDQ2OS43MDMgOTAuNTgxNUM0NjguMjc2IDk1LjkwMiA0NjcuNTYyIDEwMS45MzYgNDY3LjU2MiAxMDguNjg0VjEwOS44NTJDNDY3LjU2MiAxMTYuMjExIDQ2OC4yNzYgMTIxLjk4NSA0NjkuNzAzIDEyNy4xNzZDNDcxLjI2MSAxMzIuMzY3IDQ3My41MzIgMTM2Ljg0NCA0NzYuNTE2IDE0MC42MDdDNDc5LjUwMSAxNDQuMjQxIDQ4My4xMzQgMTQ3LjA5NiA0ODcuNDE3IDE0OS4xNzJDNDkxLjY5OSAxNTEuMjQ4IDQ5Ni41NjUgMTUyLjI4NiA1MDIuMDE2IDE1Mi4yODZaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzA2LjE2NSAxODAuMTIyQzI5NS4zOTQgMTgwLjEyMiAyODUuNzI2IDE3OC40MzUgMjc3LjE2MiAxNzUuMDYxQzI2OC41OTcgMTcxLjY4NyAyNjEuMzMgMTY2Ljk1IDI1NS4zNjEgMTYwLjg1MUMyNDkuMzkxIDE1NC42MjIgMjQ0Ljc4NSAxNDcuMTYgMjQxLjU0IDEzOC40NjZDMjM4LjQyNiAxMjkuNjQyIDIzNi44NjkgMTE5LjkwOSAyMzYuODY5IDEwOS4yNjhWMTA4LjFDMjM2Ljg2OSA5Ny45NzgzIDIzOC40OTEgODguNTcwMSAyNDEuNzM1IDc5Ljg3NTZDMjQ0Ljk3OSA3MS4xODExIDI0OS41MjEgNjMuNzE5NSAyNTUuMzYxIDU3LjQ5MDZDMjYxLjMzIDUxLjI2MTcgMjY4LjUzMiA0Ni4zMzA1IDI3Ni45NjcgNDIuNjk3QzI4NS40MDIgMzkuMDYzNSAyOTQuODEgMzcuMjQ2NyAzMDUuMTkyIDM3LjI0NjdDMzE2LjIyMiAzNy4yNDY3IDMyNi4wMiAzOC45OTg2IDMzNC41ODQgNDIuNTAyM0MzNDMuMjc5IDQ2LjAwNjEgMzUwLjYxMSA1MC44NzI0IDM1Ni41OCA1Ny4xMDEzQzM2Mi41NDkgNjMuMzMwMiAzNjcuMDkxIDcwLjc5MTggMzcwLjIwNiA3OS40ODYzQzM3My4zMiA4OC4xODA4IDM3NC44NzcgOTcuNzE4NyAzNzQuODc3IDEwOC4xVjEwOS4yNjhDMzc0Ljg3NyAxMTkuNjUgMzczLjI1NSAxMjkuMTg4IDM3MC4wMTEgMTM3Ljg4MkMzNjYuODk3IDE0Ni41NzcgMzYyLjM1NSAxNTQuMDM4IDM1Ni4zODUgMTYwLjI2N0MzNTAuNTQ2IDE2Ni40OTYgMzQzLjM0NCAxNzEuMzYyIDMzNC43NzkgMTc0Ljg2NkMzMjYuMzQ0IDE3OC4zNyAzMTYuODA2IDE4MC4xMjIgMzA2LjE2NSAxODAuMTIyWk0zMDUuOTcgMTUyLjI4NkMzMTEuOTQgMTUyLjI4NiAzMTcuMTMgMTUxLjI0OCAzMjEuNTQyIDE0OS4xNzJDMzI2LjA4NCAxNDYuOTY2IDMyOS43ODMgMTQzLjk4MSAzMzIuNjM4IDE0MC4yMThDMzM1LjYyMiAxMzYuNDU1IDMzNy44MjggMTMxLjk3OCAzMzkuMjU2IDEyNi43ODdDMzQwLjY4MyAxMjEuNTk2IDM0MS4zOTcgMTE1Ljg4NiAzNDEuMzk3IDEwOS42NTdWMTA4LjQ5QzM0MS4zOTcgMTAxLjc0MiAzNDAuNjE4IDk1LjcwNzMgMzM5LjA2MSA5MC4zODY4QzMzNy42MzQgODUuMDY2MyAzMzUuMzYzIDgwLjUyNDQgMzMyLjI0OCA3Ni43NjEyQzMyOS4yNjQgNzIuOTk3OSAzMjUuNTY1IDcwLjE0MyAzMjEuMTUzIDY4LjE5NjVDMzE2Ljc0MSA2Ni4xMjAyIDMxMS42OCA2NS4wODIgMzA1Ljk3IDY1LjA4MkMzMDAuMjYgNjUuMDgyIDI5NS4xMzUgNjYuMTIwMiAyOTAuNTkzIDY4LjE5NjVDMjg2LjE4MSA3MC4xNDMgMjgyLjQxNyA3Mi45OTc5IDI3OS4zMDMgNzYuNzYxMkMyNzYuMzE4IDgwLjUyNDQgMjc0LjA0NyA4NS4xMzEyIDI3Mi40OSA5MC41ODE1QzI3MC45MzMgOTUuOTAyIDI3MC4xNTQgMTAxLjkzNiAyNzAuMTU0IDEwOC42ODRWMTA5Ljg1MkMyNzAuMTU0IDExNi4yMTEgMjcwLjkzMyAxMjEuOTg1IDI3Mi40OSAxMjcuMTc2QzI3NC4xNzcgMTMyLjM2NyAyNzYuNTEzIDEzNi44NDQgMjc5LjQ5OCAxNDAuNjA3QzI4Mi42MTIgMTQ0LjI0MSAyODYuMzc1IDE0Ny4wOTYgMjkwLjc4NyAxNDkuMTcyQzI5NS4yIDE1MS4yNDggMzAwLjI2IDE1Mi4yODYgMzA1Ljk3IDE1Mi4yODZaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMTY5LjQ0MSAxODAuMTIyQzE1OC44IDE4MC4xMjIgMTQ5LjMyNyAxNzguNDk5IDE0MS4wMjIgMTc1LjI1NUMxMzIuNzE3IDE3Mi4wMTEgMTI1LjY0NSAxNjcuMzM5IDExOS44MDUgMTYxLjI0QzExMy45NjUgMTU1LjE0MSAxMDkuNDg4IDE0Ny43NDQgMTA2LjM3NCAxMzkuMDVDMTAzLjM4OSAxMzAuMjI2IDEwMS44OTcgMTIwLjI5OCAxMDEuODk3IDEwOS4yNjhWMTA4LjFDMTAxLjg5NyA5Ny4xOTk3IDEwMy4zODkgODcuNDAyMiAxMDYuMzc0IDc4LjcwNzdDMTA5LjQ4OCA2OS44ODM1IDExMy45MDEgNjIuNDIxOCAxMTkuNjEgNTYuMzIyN0MxMjUuNDUgNTAuMjIzNiAxMzIuNDU3IDQ1LjU1MTkgMTQwLjYzMyA0Mi4zMDc3QzE0OC45MzggMzguOTMzNyAxNTguMzQ2IDM3LjI0NjcgMTY4Ljg1NyAzNy4yNDY3QzE3OC44NSAzNy4yNDY3IDE4Ny42MDkgMzguODA0IDE5NS4xMzYgNDEuOTE4NEMyMDIuNzkyIDQ1LjAzMjggMjA5LjE1MSA0OS4xMjA1IDIxNC4yMTEgNTQuMTgxNUMyMTkuNDAyIDU5LjExMjcgMjIzLjI5NSA2NC44MjI1IDIyNS44OTEgNzEuMzEwOUMyMjguNDg2IDc3LjY2OTUgMjI5Ljc4NCA4NC4xNTggMjI5Ljc4NCA5MC43NzYxVjkxLjc0OTRIMTk3LjY2NlY5MC43NzYxQzE5Ny42NjYgODcuNTMxOSAxOTcuMDE3IDg0LjQxNzUgMTk1LjcyIDgxLjQzMjhDMTk0LjU1MiA3OC4zMTg0IDE5Mi43MzUgNzUuNTkzMyAxOTAuMjY5IDczLjI1NzRDMTg3LjgwNCA3MC43OTE4IDE4NC43NTQgNjguODQ1MyAxODEuMTIxIDY3LjQxNzhDMTc3LjYxNyA2NS44NjA2IDE3My41OTQgNjUuMDgyIDE2OS4wNTIgNjUuMDgyQzE2Mi45NTMgNjUuMDgyIDE1Ny43NjIgNjYuMTIwMiAxNTMuNDggNjguMTk2NUMxNDkuMTk4IDcwLjI3MjcgMTQ1LjY5NCA3My4xMjc2IDE0Mi45NjkgNzYuNzYxMkMxNDAuMjQ0IDgwLjM5NDcgMTM4LjI5NyA4NC44MDY4IDEzNy4xMjkgODkuOTk3NUMxMzUuOTYxIDk1LjE4ODMgMTM1LjM3NyAxMDAuOTYzIDEzNS4zNzcgMTA3LjMyMlYxMDguNDlDMTM1LjM3NyAxMTUuMTA4IDEzNi4wMjYgMTIxLjE0MiAxMzcuMzI0IDEyNi41OTJDMTM4Ljc1MSAxMzEuOTEzIDE0MC44MjggMTM2LjUxOSAxNDMuNTUzIDE0MC40MTNDMTQ2LjQwOCAxNDQuMTc2IDE0OS45NzYgMTQ3LjA5NiAxNTQuMjU5IDE0OS4xNzJDMTU4LjY3MSAxNTEuMjQ4IDE2My44NjEgMTUyLjI4NiAxNjkuODMxIDE1Mi4yODZDMTc0LjExMyAxNTIuMjg2IDE3OC4wMDYgMTUxLjYzNyAxODEuNTEgMTUwLjM0QzE4NS4wMTQgMTQ4LjkxMiAxODcuOTk4IDE0Ny4wMzEgMTkwLjQ2NCAxNDQuNjk1QzE5My4wNTkgMTQyLjM1OSAxOTUuMDA2IDEzOS42MzQgMTk2LjMwMyAxMzYuNTE5QzE5Ny43MzEgMTMzLjQwNSAxOTguNDQ1IDEzMC4wOTYgMTk4LjQ0NSAxMjYuNTkyVjEyNS42MTlIMjMwLjU2MlYxMjYuNTkyQzIzMC41NjIgMTMzLjcyOSAyMjkuMiAxNDAuNTQyIDIyNi40NzUgMTQ3LjAzMUMyMjMuNzQ5IDE1My41MTkgMjE5Ljc5MiAxNTkuMjI5IDIxNC42MDEgMTY0LjE2QzIwOS41NCAxNjguOTYyIDIwMy4xODEgMTcyLjg1NSAxOTUuNTI1IDE3NS44MzlDMTg3Ljk5OCAxNzguNjk0IDE3OS4zMDQgMTgwLjEyMiAxNjkuNDQxIDE4MC4xMjJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMTA0OC41IDAuMTI1QzEwNDguNSA3LjI1MjY5IDEwNTEuMzMgMTQuMDg4NSAxMDU2LjM3IDE5LjEyODVDMTA2MS40MSAyNC4xNjg1IDEwNjguMjUgMjcgMTA3NS4zOCAyN0MxMDgyLjUgMjcgMTA4OS4zNCAyNC4xNjg1IDEwOTQuMzggMTkuMTI4NUMxMDk5LjQyIDE0LjA4ODUgMTEwMi4yNSA3LjI1MjcgMTEwMi4yNSAwLjEyNTAwOUwxMDQ4LjUgMC4xMjVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNLTQuNzk0NTllLTA2IDEwOS44MTJDLTYuNTY1ODJlLTA2IDY5LjI5MTUgMTIuMDg1IDMxLjU5MzMgMzIuODQ3MSAwLjEyNDk4M0w4My41NzE2IDAuMTI0OTgxQzU2LjQ5MzcgMjguNzE2OCAzOS44ODYgNjcuMzI1MSAzOS44ODYgMTA5LjgxMkMzOS44ODYgMTUyLjMgNTYuNDkzNyAxOTAuOTA4IDgzLjU3MTYgMjE5LjVMMzIuODQ3MSAyMTkuNUMxMi4wODUgMTg4LjAzMiAtMy4wMjMzNmUtMDYgMTUwLjMzMyAtNC43OTQ1OWUtMDYgMTA5LjgxMloiIGZpbGw9IiMwMDdCRkYiLz4KPHBhdGggZD0iTTEyNDkuMDcgMTA5LjgxMkMxMjQ5LjA3IDY5LjI5MTUgMTIzNi45OSAzMS41OTMzIDEyMTYuMjIgMC4xMjQ5ODNMMTE2NS41IDAuMTI0OTgxQzExOTIuNTggMjguNzE2OCAxMjA5LjE5IDY3LjMyNTEgMTIwOS4xOSAxMDkuODEyQzEyMDkuMTkgMTUyLjMgMTE5Mi41OCAxOTAuOTA4IDExNjUuNSAyMTkuNUwxMjE2LjIyIDIxOS41QzEyMzYuOTkgMTg4LjAzMiAxMjQ5LjA3IDE1MC4zMzMgMTI0OS4wNyAxMDkuODEyWiIgZmlsbD0iIzAwN0JGRiIvPgo8L3N2Zz4K" alt="Союзный"> ОФИС</h1></div>
 <div class="block time"><div><small id="day"></small><b><svg><use href="#clock"/></svg><span id="time"></span></b></div><button id="pauseBtn" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button id="speed" title="Скорость смены">1×</button></div>
 <div class="block right"><button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
 </header>
 <div id="paused" hidden>Пауза</div>
-<aside class="block tools"><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button></aside>
 <div id="hover" hidden></div>
 <div id="toast" role="status" hidden></div>
 <footer>
 <button class="block report" id="report" title="Вёрстка выпуска"><svg><use href="#sheet"/></svg><span><b>Эфир <span id="slot"></span></b><small id="count"></small><i><em id="bar"></em></i></span></button>
 <button class="block mission" id="mission" title="Подойти к коллеге"><canvas width="48" height="48" id="face"></canvas><span><small id="role"></small><b id="task"></b></span></button>
 <div class="block menu"><button id="team"><svg><use href="#people"/></svg>Коллеги</button><button id="growth"><svg><use href="#up"/></svg>Развитие</button></div>
+<aside class="block tools"><button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F" aria-keyshortcuts="F" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button></aside>
 </footer>
 <dialog id="modal" aria-labelledby="heading"><div class="top"><canvas id="avatar" width="56" height="56"></canvas><div><small id="overline"></small><h2 id="heading"></h2></div><button aria-label="Закрыть" id="close">×</button></div><div id="body"></div></dialog>
 <script type="text/plain" id="nunito-license">Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
@@ -1842,7 +1856,8 @@ window.OfficeShift=(()=>{
     canvas.width=round(width*dpr);canvas.height=round(height*dpr);
     ctx.imageSmoothingEnabled=false;
     sky=skyline(Math.max(320,round(width/1.6)),Math.max(240,round(height/1.6)));
-    adjust(true);
+    // Fullscreen and orientation changes keep the current map position.
+    adjust(cx===undefined);
     if(modal.open)draw()
   }
   function fit(){return Math.min(width/1060,(height-64)/610)}
@@ -2111,12 +2126,43 @@ window.OfficeShift=(()=>{
     note('Нажмите на пол, чтобы идти, или на коллегу, чтобы подойти и поговорить. Кнопка с портретом сразу ведёт к текущей задаче.');
     note('Успейте собрать выпуски к 13:00, 15:00 и 19:00. Сначала решайте вопросы с жёлтым «!». В меню время останавливается.');
     note('Загляните в «Коллеги». Девять улыбок приносят 20 монет, доставка папки — ещё 5. Загляните на кухню, в гримёрку и к коту Титру.');
-    note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом.');
+    note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом. Для полного экрана нажмите кнопку с четырьмя уголками или клавишу F.');
     choice(social.sound?'Выключить звуки':'Включить звуки','',()=>{social.sound=!social.sound;save();help()});
     choice('В редакцию',available?'Смена сохраняется на этом устройстве':'Сохранение на устройстве отключено',close,true);
     $('body').append(element('small','Расписание и типы работы основаны на обезличенной статистике редакции. Коллеги, сюжеты, экономика и планировка вымышлены.'))
   }
   function mission(){if(v.ended)return summary();if(modal.open)close();approach(actors[focusId])}
+  const screenButton=$('fullscreen');
+  const inFullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  function syncFullscreen(){
+    const active=inFullscreen(),label=active?'Выйти из полноэкранного режима':'На весь экран';
+    screenButton.setAttribute('aria-pressed',String(active));
+    screenButton.setAttribute('aria-label',label);
+    screenButton.title=label+' · F';
+    screenButton.querySelector('use').setAttribute('href',active?'#shrink':'#expand');
+    requestAnimationFrame(()=>{
+      if(width!==canvas.clientWidth||height!==canvas.clientHeight)resize()
+    })
+  }
+  async function toggleFullscreen(){
+    const active=inFullscreen(),root=document.documentElement;
+    const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    unhover();
+    try{
+      if(active)await exit.call(document);
+      else if(enter)await enter.call(root);
+      else if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)
+        toast('Игра уже открыта в отдельном окне.');
+      else toast('Браузер не поддерживает полный экран. На iPhone добавьте игру на экран «Домой» через меню «Поделиться».')
+    }catch{
+      toast(active?'Чтобы выйти из полного экрана, нажмите Esc.':'Браузер не разрешил полный экран. Откройте игру в отдельной вкладке.')
+    }
+    syncFullscreen()
+  }
+  screenButton.onclick=toggleFullscreen;
+  document.addEventListener('fullscreenchange',syncFullscreen);
+  document.addEventListener('webkitfullscreenchange',syncFullscreen);
   function pause(){paused=!paused;keys.clear();save();hud()}
   for(const [id,fn] of Object.entries({close,mission,report,team,growth,help,wallet:growth,focus:recenter,pauseBtn:pause,plus:()=>changeZoom(1.2),minus:()=>changeZoom(1/1.2),speed:()=>{speed=speed===1?2:speed===2?5:1;hud()}})){
     $(id).onclick=()=>{if(v.ended&&id!=='close'&&id!=='growth'&&id!=='wallet'&&id!=='help')return summary();fn()}
@@ -2161,7 +2207,11 @@ window.OfficeShift=(()=>{
     }else if(!e.repeat){
       if(e.code==='Space'){e.preventDefault();pause()}
       if(e.code==='KeyE')near();
-      if(e.code==='Escape')help();
+      if(e.code==='KeyF'){e.preventDefault();toggleFullscreen()}
+      if(e.code==='Escape'){
+        if(inFullscreen())toggleFullscreen();
+        else help()
+      }
       if(e.code==='KeyM')team()
     }
   });

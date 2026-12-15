@@ -178,7 +178,8 @@
     canvas.width=round(width*dpr);canvas.height=round(height*dpr);
     ctx.imageSmoothingEnabled=false;
     sky=skyline(Math.max(320,round(width/1.6)),Math.max(240,round(height/1.6)));
-    adjust(true);
+    // Fullscreen and orientation changes keep the current map position.
+    adjust(cx===undefined);
     if(modal.open)draw()
   }
   function fit(){return Math.min(width/1060,(height-64)/610)}
@@ -447,12 +448,43 @@
     note('Нажмите на пол, чтобы идти, или на коллегу, чтобы подойти и поговорить. Кнопка с портретом сразу ведёт к текущей задаче.');
     note('Успейте собрать выпуски к 13:00, 15:00 и 19:00. Сначала решайте вопросы с жёлтым «!». В меню время останавливается.');
     note('Загляните в «Коллеги». Девять улыбок приносят 20 монет, доставка папки — ещё 5. Загляните на кухню, в гримёрку и к коту Титру.');
-    note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом.');
+    note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом. Для полного экрана нажмите кнопку с четырьмя уголками или клавишу F.');
     choice(social.sound?'Выключить звуки':'Включить звуки','',()=>{social.sound=!social.sound;save();help()});
     choice('В редакцию',available?'Смена сохраняется на этом устройстве':'Сохранение на устройстве отключено',close,true);
     $('body').append(element('small','Расписание и типы работы основаны на обезличенной статистике редакции. Коллеги, сюжеты, экономика и планировка вымышлены.'))
   }
   function mission(){if(v.ended)return summary();if(modal.open)close();approach(actors[focusId])}
+  const screenButton=$('fullscreen');
+  const inFullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  function syncFullscreen(){
+    const active=inFullscreen(),label=active?'Выйти из полноэкранного режима':'На весь экран';
+    screenButton.setAttribute('aria-pressed',String(active));
+    screenButton.setAttribute('aria-label',label);
+    screenButton.title=label+' · F';
+    screenButton.querySelector('use').setAttribute('href',active?'#shrink':'#expand');
+    requestAnimationFrame(()=>{
+      if(width!==canvas.clientWidth||height!==canvas.clientHeight)resize()
+    })
+  }
+  async function toggleFullscreen(){
+    const active=inFullscreen(),root=document.documentElement;
+    const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    unhover();
+    try{
+      if(active)await exit.call(document);
+      else if(enter)await enter.call(root);
+      else if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)
+        toast('Игра уже открыта в отдельном окне.');
+      else toast('Браузер не поддерживает полный экран. На iPhone добавьте игру на экран «Домой» через меню «Поделиться».')
+    }catch{
+      toast(active?'Чтобы выйти из полного экрана, нажмите Esc.':'Браузер не разрешил полный экран. Откройте игру в отдельной вкладке.')
+    }
+    syncFullscreen()
+  }
+  screenButton.onclick=toggleFullscreen;
+  document.addEventListener('fullscreenchange',syncFullscreen);
+  document.addEventListener('webkitfullscreenchange',syncFullscreen);
   function pause(){paused=!paused;keys.clear();save();hud()}
   for(const [id,fn] of Object.entries({close,mission,report,team,growth,help,wallet:growth,focus:recenter,pauseBtn:pause,plus:()=>changeZoom(1.2),minus:()=>changeZoom(1/1.2),speed:()=>{speed=speed===1?2:speed===2?5:1;hud()}})){
     $(id).onclick=()=>{if(v.ended&&id!=='close'&&id!=='growth'&&id!=='wallet'&&id!=='help')return summary();fn()}
@@ -497,7 +529,11 @@
     }else if(!e.repeat){
       if(e.code==='Space'){e.preventDefault();pause()}
       if(e.code==='KeyE')near();
-      if(e.code==='Escape')help();
+      if(e.code==='KeyF'){e.preventDefault();toggleFullscreen()}
+      if(e.code==='Escape'){
+        if(inFullscreen())toggleFullscreen();
+        else help()
+      }
       if(e.code==='KeyM')team()
     }
   });

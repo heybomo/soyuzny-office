@@ -11,8 +11,8 @@ button:active,a:active{translate:0 2px}
 button:disabled{opacity:.6;cursor:default}
 #world{display:block;position:fixed;inset:0;touch-action:none;width:100%;height:100dvh;outline:none}
 canvas{image-rendering:pixelated}
-header,footer,.tools,#paused,#toast,#hover{position:fixed;pointer-events:none}
-header,footer{left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;align-items:center;gap:12px}
+header,footer,#paused,#toast,#hover{position:fixed;pointer-events:none}
+header,footer{left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:12px}
 header{top:var(--top)}
 footer{bottom:var(--bottom)}
 .block,#paused,#toast,#hover,dialog{pointer-events:auto;background:linear-gradient(180deg,#244892,#1a3068 60%,#192855);border:2px solid #668ddb;box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0f1739,0 8px 0 3px #12204438,inset 0 2px #a2c3ff40;border-radius:10px;display:flex;align-items:center;font-weight:900;text-shadow:0 2px 0 #111b40}
@@ -34,8 +34,11 @@ small{display:block;font-size:14px;color:#b9dafd;line-height:1.24;font-weight:80
 #help,.tools button,#close{font-size:26px;font-weight:1000}
 #help{min-width:38px}
 #wallet{font-size:19px}#wallet svg:nth-of-type(2){margin-left:7px}
-.tools{flex-direction:column;right:var(--pad);bottom:calc(var(--bottom) + 92px);gap:3px;padding:3px}
-footer .block{min-height:74px}
+.tools{position:absolute;flex-direction:column;right:0;bottom:calc(100% + 17px);gap:3px;padding:3px}
+#fullscreen{color:var(--cyan)}
+#fullscreen[aria-pressed=true]{color:white;background:#006bdc}
+#fullscreen svg{width:21px;height:21px}
+footer>.block:not(.tools){min-height:74px}
 .report,.mission{text-align:left;gap:11px;justify-content:flex-start;padding:7px 14px}
 .report{min-width:191px}
 .report svg{width:30px;height:30px}
@@ -97,17 +100,15 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
   #wallet svg{width:17px;height:17px}#wallet svg:nth-of-type(2){margin:0}
   #help{min-width:34px;padding:0}
   footer{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  footer .block{min-height:54px}.mission{grid-column:span 2;grid-row:1;max-width:none}.mission small{font-size:13px;margin:0}
+  footer>.block:not(.tools){min-height:54px}.mission{grid-column:span 2;grid-row:1;max-width:none}.mission small{font-size:13px;margin:0}
   .report small{font-size:13px}.menu button{min-height:48px;flex:1}.menu svg{width:20px;height:20px}
-  .tools{bottom:calc(var(--bottom) + 151px)}
   #toast{bottom:calc(var(--bottom) + 153px)}
 }
 @media(max-height:500px){
   :root{--pad:8px}
-  header .block,footer .block,.menu button{min-height:44px}
+  header .block,footer>.block:not(.tools),.menu button{min-height:44px}
   .mission canvas,.report small,.brand h1{display:none}
   .brand a{margin:0;border:0}
-  .tools{bottom:calc(var(--bottom) + 64px)}
   .tools button{min-height:32px}
   .report,.mission{font-size:14px;padding:4px 8px}
   .menu button{font-size:0;gap:0;min-width:40px}
@@ -124,4 +125,13 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
   .time button{min-width:31px}
   #wallet{font-size:13px;padding:0 3px}
   header{gap:7px}
+}
+
+@media(max-height:500px) and (min-width:470px) and (max-width:585px){
+  footer{display:flex;gap:8px}
+  .mission{flex:1}
+}
+@media(max-height:345px){
+  .tools{flex-direction:row;bottom:calc(100% + 12px)}
+  #toast{top:calc(var(--top) + 62px);bottom:auto}
 }
