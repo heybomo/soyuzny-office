@@ -10,20 +10,18 @@ window.OfficeLayout=(()=>{
   ];
   const tracks={
     day:[],
-    // The bulletin desk rolls downstage and the stands fold away before
-    // the interview furniture moves in. Keep the route to the door clear.
+    // The green floor stays clear. Stow the lights and cameras while
+    // the programme-specific set rolls in.
     studio:[
-      [2.84,2.84,3.8,3.8,0,.26,true],[4,1,4.32,.66,.05,.31,true],
       [0,4,.32,3.66,.08,.36,true],[4,0,3.66,.32,.11,.4,true],
       [3,5,2.7,5,.24,.53,true],[5,3,5,2.7,.28,.57,true]
     ],
     news:[
-      [0,4,0,3,.12,.56],[4,0,3,0,.19,.61],[2.84,2.84,2.63,2.63,0,.46],
-      [3,5,3.1,4.6,.24,.8],[5,3,5,2,.34,.86],
-      [0,6,0,5,.1,.4],[6,0,5,0,.1,.42]
+      [0,4,0,3,.12,.56],[4,0,3,0,.19,.61],
+      [3,5,3.1,4.6,.24,.8],[5,3,5,2,.34,.86]
     ],
     party:[
-      ...lounge,[2.84,2.84,1,1,0,.31,true],
+      ...lounge,
       [3,5,4,5,.04,.45],[5,3,5,1,.08,.51],[0,4,0,3,.22,.48],[4,0,3,0,.13,.43],
       [3,8,3,7,.13,.55],[3,9,3,8,.22,.67],[6,11,6,12,.06,.33],[6,10,6,11,.16,.51],
       [10,9,10,10,.17,.48],[12,10,12,10.45,.1,.52,true]
@@ -62,8 +60,6 @@ window.OfficeLayout=(()=>{
       const moving=list.map(([x,y,a,b,start,end,store])=>{
         const src=props.find(p=>p.x===x&&p.y===y);
         if(!src)throw new Error('Missing office furniture at '+x+','+y);
-        // A stored desk frees all three cells for the seated participants.
-        if(mode==='studio'&&src.key==='broadcast')return {src,a,b,start,end,store};
         for(let i=0;i<=12;i++){
           closed.add(Math.round(x+(a-x)*i/12)+','+Math.round(y+(b-y)*i/12));
         }
@@ -80,8 +76,7 @@ window.OfficeLayout=(()=>{
       const cells=new Set(),queue=[[8,9]];
       for(const [x,y] of queue){
         const id=x+','+y;
-        const desk=mode==='studio'&&(id==='2,3'||id==='3,2'||id==='3,3');
-        if((!baseFree(x,y)&&!desk)||closed.has(id)||cells.has(id))continue;
+        if(!baseFree(x,y)||closed.has(id)||cells.has(id))continue;
         cells.add(id);
         for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(canStep(x,y,a,b))queue.push([a,b]);
       }

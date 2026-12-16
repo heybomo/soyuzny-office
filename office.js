@@ -33,7 +33,14 @@
     return actors[id]={id,x,y,dx:1,dy:1,route:[],moving:false,working:false,say:'',until:0}
   }
   const me=actor('player',start),cat=actor('cat',[5,10]);
-  primary.forEach(id=>actor(id,stations[id]));
+  const offSet={host:'waitHost',operator:'waitOperator',sound:'waitSound'};
+  function postFor(id,where,layout){
+    if(!offSet[id])return where;
+    if(layout.mode==='podcast')return offSet[id];
+    return layout.mode==='news'&&layout.phase!=='wrap'?id:where
+  }
+  const initialLayout=OfficeLayout.plan(game.minute);
+  primary.forEach(id=>actor(id,stations[postFor(id,id,initialLayout)]));
   const groups=crew.start(actor,free);
   const person=id=>v.people[id]||crew.describe(groups,id);
   let v=shift.view(game),time=0,last=0,paused=false,speed=1,goal=null,marker=null,timer,focusId='',hovered=null,hoverAt=null,keys=new Set(),
@@ -411,7 +418,7 @@
   function watchHelp(){
     show('Офис круглые сутки','Демонстрация · Москва');
     note('59 героев работают с 10:00 до 19:30. Новости выходят в 13:00, 15:00 и 19:00. С 15:00 до 16:00 — обед. Дежурная группа присоединяется после выпуска.');
-    note('Все съёмки проходят в студии. Новости снимают на зелёнке. К подкастам в 11:00, 13:30 и 16:30 собирают выгородки. Запись длится час. Пункт «Как готовят студию» показывает перестановку перед записью. В «Истории» ведущий работает с архивом, в остальных передачах участвуют гости. Во время записи микрофон переключает вид между камерой и офисом.');
+    note('Все съёмки проходят в студии. Ведущий читает новости стоя на зелёнке. К подкастам в 11:00, 13:30 и 16:30 собирают выгородки. Запись длится час. Пункт «Как готовят студию» показывает перестановку перед записью. В «Истории» ведущий работает с архивом, в остальных передачах участвуют гости. Во время записи микрофон переключает вид между камерой и офисом.');
     note('На происшествия выезжает дежурная пара. Нажмите на уведомление, чтобы посмотреть, как коллеги справятся. Эфиры и записи продолжаются по плану.');
     note('С 19:30 до 05:00 весь этаж на вечеринке. В меню с нотой выбирайте танцпол, сцену, бар или игротеку. Покер идёт на игровые фишки. После пяти все отдыхают. Утром цикл повторяется сам.');
     note('Кнопка у часов меняет скорость. В расписании можно выбрать сцену. Нажмите на коллегу, чтобы увидеть его должность. Пробел — пауза, F — полный экран.');
@@ -425,7 +432,7 @@
       time=demo.state().now;
       if(time>=catAt){
         catAt=time+9+Math.random()*7;
-        const [x,y]=[[3,12],[12,11],[7,9],[4,2],[9,9],[10,5]][Math.floor(Math.random()*6)];
+        const [x,y]=[[3,12],[12,11],[7,9],[6,4],[9,9],[10,5]][Math.floor(Math.random()*6)];
         cat.route=path(cat,{x,y})
       }
       walk(cat,dt,2.4)
@@ -440,6 +447,9 @@
   function watchBubbles(){
     const visible=[],pad=14,top=height<500?62:81,bottom=height-(width<=585?106:104);
     const filming=cameraZone==='podcast'||roomFocus&&roomFocus.id===pod.scene?.venue;
+    const news=demo.state().live;
+    const reader=news&&demo.staff.find(p=>p.onCamera);
+    const subject=reader&&screen(reader.u,reader.v-21);
     const priority=p=>p===watch?3:incidentFocus&&p.response?2:filming&&(p===pod.host||p.team==='guest')?1:0;
     const candidates=[...demo.staff,...pod.extras,...demo.acts].filter(p=>p===watch||p.until>time).sort((a,b)=>priority(b)-priority(a)||b.until-a.until);
     for(const p of candidates){
@@ -450,6 +460,7 @@
       ctx.font='1000 14px Nunito, sans-serif';
       const w=Math.min(width-10,ctx.measureText(text).width+18);
       const clamped=clamp(x,w/2+4,width-w/2-4);
+      if(subject&&p!==reader&&p!==watch&&Math.abs(subject[0]-clamped)<w/2+16*scale&&Math.abs(subject[1]-y)<25*scale+16)continue;
       if(visible.some(q=>Math.abs(q.x-clamped)<(w+q.w)/2+4&&Math.abs(q.y-y)<34))continue;
       visible.push({x:clamped,y,w});
       tag(x,y,text,p===watch?'#73f8ff':'#fff6dc','#17244a');
@@ -550,19 +561,25 @@
     if(v.time!==clockNow()||msg){hud();save();if(v.ended){summary();return}}
     if(time>=saveAt){saveAt=time+2;save()}
     crew.tick(groups,dt,goal,walk,path,say);
+    const setup=OfficeLayout.plan(game.minute);
     for(const id of primary){
-      const a=actors[id],where=v.people[id].where;
+      const a=actors[id],where=postFor(id,v.people[id].where,setup);
       if(a===goal){a.moving=false;a.working=false;continue}
       if(a.destination!==where){
         a.destination=where;const [x,y]=stations[where];
         a.route=path(a,{x,y})
       }
-      walk(a,dt,(2.25+ids.indexOf(id)%4*.17)*Math.min(2,speed))
+      walk(a,dt,(2.25+ids.indexOf(id)%4*.17)*Math.min(2,speed));
+      if(id==='host'){
+        const reading=!a.moving&&where==='host'&&setup.mode==='news'&&setup.phase==='ready';
+        a.onCamera=reading;a.activity=reading?'live':'';
+        if(reading){a.dy=1;a.dx=1}
+      }
     }
     if(cat!==goal){
       if(time>catAt){
         catAt=time+7+Math.random()*6;
-        const [x,y]=[[3,12],[12,11],[7,9],[4,2],[9,9],[10,5]][Math.floor(Math.random()*6)];
+        const [x,y]=[[3,12],[12,11],[7,9],[6,4],[9,9],[10,5]][Math.floor(Math.random()*6)];
         cat.route=path(cat,{x,y})
       }
       walk(cat,dt,3)
@@ -805,7 +822,7 @@
         if(Math.abs(a.u-x)<15&&y<a.v+5&&y>a.v-33)return a;
         continue
       }
-      if(a.key&&Math.abs(a.u-x)<(a.key==='broadcast'?47:a.key==='computer'?21:32)&&y<a.v+10&&y>a.v-50)return a
+      if(a.key&&Math.abs(a.u-x)<(a.key==='computer'?21:32)&&y<a.v+10&&y>a.v-50)return a
     }
     return {x:round(y/32+x/64),y:round(y/32-x/64)}
   }
@@ -901,11 +918,13 @@
         const msg=shift.tick(game,10);campaignScene(0,true);finish(msg||'Вы проснулись. Новостей стало больше.','Хр-р…');if(v.ended)summary()
       }],
       camera:['Камера','Пробная запись','В кадре идеально видны студия и чья-то кружка.','Записать пробу',()=>finish('Видеопроба прошла успешно. Кружка получила главную роль.','Мотор!')],
-      broadcast:['Студия','Репетиция','Телесуфлёр предлагает начать выпуск фразой «Доброе вчера».','Прочитать с выражением',()=>finish('Вы только что изобрели новости задним числом.','Доброе вчера!')],
       plant:['Фикус','Стажёр месяца','Не срывает сроки и прекрасно работает на свету.','Полить фикус',()=>finish('Фикус повысили до старшего по озеленению.','Расти большой!')]
     };
     if(type==='plan')return report();
-    const [title,sub,text,label,fn]=actions[type];show(title,sub);note(text);choice(label,'',fn,true);choice('Вернуться','',close)
+    const [title,sub,text,label,fn]=actions[type];show(title,sub);note(text);choice(label,'',fn,true);
+    if(type==='camera')choice('Прочитать текст с суфлёра','Телесуфлёр предлагает начать выпуск фразой «Доброе вчера».',
+      ()=>finish('Вы только что изобрели новости задним числом.','Доброе вчера!'));
+    choice('Вернуться','',close)
   }
   function team(tab='all'){
     show('Коллеги','Рассмешили '+social.laughed.length+' из 27 · Кофе '+social.gifts.length+' из 27');

@@ -37,7 +37,7 @@ window.OfficeCrew=(()=>{
   const places=[
     [[7,3],[8,2]], [[1,8],[2,7]], [[12,8],[13,7]],
     [[4,7],[3,7]], [[14,14],[15,13]], [[7,12],[7,13]],
-    [[8,1],[9,2]], [[0,3],[1,2]], [[9,12],[9,11]], [[5,5],[5,4]], [[12,9],[13,8]], [[8,5],[9,5]]
+    [[8,1],[9,2]], [[6,2],[6,3]], [[9,12],[9,11]], [[6,5],[7,5]], [[12,9],[13,8]], [[8,5],[9,5]]
   ];
   const byId=Object.fromEntries(duos.flatMap((d,i)=>d.slice(0,2).map((id,j)=>[id,[i,j]])));
   function start(actor,free){
@@ -70,7 +70,7 @@ window.OfficeCrew=(()=>{
         if(g.speak)say(g.people[1-j],duo[5+j*2],2.1);g.wait=3.4+g.i%4;g.travel=2
       }else{
         who.talking=false;g.turn++;g.travel=0;g.walking=true;
-        // A shared permutation distributes meetings between the studio,
+        // A shared permutation distributes meetings between the studio corridor,
         // production floor, reading tables and the coffee area.
         let k=(g.index+4+g.turn)%places.length;
         while(groups.some(p=>p.index===k))k=(k+1)%places.length;

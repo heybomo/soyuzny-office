@@ -118,8 +118,8 @@ window.OfficeJobs=(()=>{
     const air=m<790?780:m<910?900:1140;
     const mark=air===780?'13:00':air===900?'15:00':'19:00';
     if(p.onCamera&&phase==='work'&&air-m>30&&air-m<=40)return take('Готовится в гримёрной к выпуску в '+mark,[13,7],'reporter');
-    if(p.onCamera&&phase==='rush')return take('Репетирует подводки к '+mark,'host','reporter','editor');
-    if(p.onCamera&&phase==='live')return take('Ведёт новости в '+mark,'host','reporter');
+    if(p.onCamera&&phase==='rush')return take('Репетирует подводки на зелёнке к '+mark,'host','reporter','editor');
+    if(p.onCamera&&phase==='live')return take('Читает новости стоя · '+mark,'host','reporter');
     const {steps,partner,prop,home}=j;
     const start=air===780?615:air===900?800:960;
     const workStep=m<start+(air-25-start)*.34?0:1;

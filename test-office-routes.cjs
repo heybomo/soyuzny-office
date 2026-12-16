@@ -46,6 +46,10 @@ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
   assert.ok(walkable(x,y),'Unreachable day tile '+x+','+y);
   assert.deepEqual(path(spawn,destination).at(-1)||spawn,destination)
 }
+for(const [id,[x,y]] of Object.entries(OfficeArt.stations)){
+  assert.ok(walkable(x,y),'Unreachable station '+id);
+  if(id.startsWith('wait'))assert.ok(!OfficePodcast.inSet(x,y,'studio'),'Waiting on set '+id);
+}
 for(const pair of OfficeCrew.start((id,q)=>q,free)){
   for(const p of pair.people)assert.ok(walkable(...p))
 }
@@ -73,10 +77,19 @@ for(const [start,venue] of [[660,'studio'],[810,'studio'],[990,'studio']]){
   }
   room.prepare(start+65);
   assert.equal(OfficeLayout.plan(start+65).venue,null);
-  assert(!walkable(2,3)&&!walkable(3,2)&&!walkable(3,3),'News desk did not return');
+  assert(walkable(2,3)&&walkable(3,2)&&walkable(3,3),'The green floor must be clear after wrap');
 }
 room.prepare(600);
 assert.ok(!canStep(11,7,12,7)&&canStep(11,8,12,8));
+// Outside podcast hours, only lights and cameras belong on the cyclorama.
+for(const minute of [620,780,900,1140]){
+  room.prepare(minute);
+  const items=room.place(OfficeLayout.plan(minute),2).filter(p=>p.x<=5&&p.y<=5);
+  assert.equal(items.length,4,'Unexpected studio furniture at '+minute);
+  assert.equal(items.filter(p=>p.key==='camera').length,2);
+  assert.ok(walkable(2,2)&&walkable(3,3)&&walkable(2,3)&&walkable(3,2));
+}
+room.prepare(600);
 const demo=OfficeDemo.create(OfficeRoster,{free:walkable,prepare:room.prepare,path,walk,project,canStep,seats},'10:00');
 class El{
   constructor(){this.children=[];this.classList={add(){},remove(){}};this.dataset={};}
@@ -89,6 +102,13 @@ function checkCells(all){
   const s=demo.state();
   const here='day='+s.day+' '+OfficeDemo.clock(s.m);
   const {scene,host,guests,crew}=demo.podcast;
+  if(s.live){
+    const reader=all.find(p=>p.onCamera);
+    assert.deepEqual([reader.x,reader.y],[2,2],'Presenter off the mark '+here);
+    assert.equal(reader.activity,'live','Not reading '+here);
+    assert.ok(reader.dy>0&&!reader.seat&&!reader.moving,'Presenter not facing camera '+here);
+    assert.ok(!all.some(p=>p!==reader&&p.x<=5&&p.y<=5&&p.x+p.y<8),'Obstructed news shot '+here);
+  }
   if(scene?.phase==='recording'){
     const base=scene.venue==='studio'?0:10;
     assert.deepEqual([host.x,host.y],[2,base+3],'Host off set '+here);
@@ -144,7 +164,7 @@ for(let day=first;day<first+days;day++){
       const scene=demo.podcast.scene;
       if(scene.venue==='studio'&&['setup','wrap'].includes(scene.phase)){
         const lines=demo.podcast.crew.map(a=>demo.line(a)).join(' ');
-        assert.match(lines,scene.phase==='setup'?/выгородк/:/новостной стол/);
+        assert.match(lines,scene.phase==='setup'?/выгородк/:/циклорам/);
       }
       stats.programs.add(scene.i);
       assert.ok(demo.description(p).includes(scene.short),'Title '+scene.short);

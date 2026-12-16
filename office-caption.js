@@ -35,9 +35,9 @@ window.OfficeCaption=(()=>{
     const p=v.people[id],role=p.actions.length&&roleText?.includes(' · ')?roleText.split(' · ')[0]:roles[id];
     let topic=role+' '+lower(p.task);
     if(layout?.mode==='news'&&layout.phase==='setup'){
-      topic=layout.progress<.45?'В студии ставят камеры':findAngle[layout.shot];
+      topic=layout.progress<.45?'На зелёнке выставляют камеры':findAngle[layout.shot];
     }else if(layout?.mode==='news'&&layout.phase==='wrap'){
-      topic='В студии убирают камеры';
+      topic='Операторы отводят камеры в сторону';
     }else if(p.urgent)topic=role+' · '+p.task.split(' · ').at(-1);
     return [topic,label,v.minutesLeft<=10||p.urgent?'rush':'work'];
   }
@@ -70,9 +70,10 @@ window.OfficeCaption=(()=>{
     const title=programme(scene);
     if(scene.phase==='setup'){
       if(scene.venue==='studio'){
-        const task=layout.progress<.24?'Увозят новостной стол':
-          layout.progress<.46?'Выкатывают выгородку на зелёнку':
-          layout.progress<.74?(scene.count?'Ставят кресла и микрофоны':'Готовят стол с архивными материалами'):
+        const task=layout.progress<.24?'Размечают место для выгородки':
+          layout.progress<.46?'Разворачивают секции выгородки':
+          layout.progress<.74?(scene.i===2?'Раскладывают документы на архивном столе':
+            scene.i===3?'Ставят кресла и стойки микрофонов':'Ставят стол и кресла для интервью'):
           'Выставляют свет и проверяют обе камеры';
         return [title+' · студия',task,'setup']
       }
@@ -87,7 +88,7 @@ window.OfficeCaption=(()=>{
     }
     if(scene.phase==='wrap'){
       if(scene.venue==='studio')return [title+' · студия',layout.progress>.55?
-        'Убирают съёмочную технику':layout.progress>.25?'Увозят выгородку':'Возвращают стол к эфиру','wrap'];
+        'Убирают технику и мебель':layout.progress>.25?'Складывают выгородку':'Освобождают зелёную циклораму','wrap'];
       if(scene.i===2)return [title+' · финал','Возвращают находки в архив','wrap'];
       return [title+' · финал',pod.guests.length?'Продюсер провожает гостей':
         scene.minutes<63?'Сохраняют аудиодорожки':'Убирают кресла и камеры','wrap'];
@@ -122,7 +123,7 @@ window.OfficeCaption=(()=>{
   function newsroom(demo,s,layout){
     const shot=layout.shot||0;
     if(layout.mode==='news'&&layout.phase==='wrap'){
-      const task=s.m%60<13?'Операторы убирают камеры':'Возвращают мебель на места';
+      const task=s.m%60<13?'Операторы отводят камеры':'Проверяют запись выпуска';
       return [s.phase==='lunch'?'После эфира · обед':'Эфир завершён',task,'wrap'];
     }
     if(s.phase==='sleep')return ['Редакция спит','Общий сбор в 10:00','quiet'];
@@ -133,9 +134,11 @@ window.OfficeCaption=(()=>{
     if(s.phase==='lunch')return ['Обед до 16:00','Коллеги отдыхают перед вечерним выпуском','quiet'];
     if(s.rush&&s.edition.air-s.m<=1)return [s.headline,'Режиссёр даёт отсчёт перед заставкой','rush'];
     if(s.rush&&layout.phase==='setup'){
-      return [s.headline,layout.progress<.34?'Готовят студию к выпуску':
-        layout.progress<.67?'Разворачивают стол и ставят камеры':findAngle[shot],'rush'];
+      return [s.headline,layout.progress<.34?'Проверяют свет на зелёной циклораме':
+        layout.progress<.67?'Ведущий встаёт на метку перед камерой':findAngle[shot],'rush'];
     }
+    if(s.live&&s.edition.air===s.m)
+      return ['В эфире · '+lens[shot],'Ведущий читает новости стоя на зелёнке','live'];
     if(s.live&&s.edition.air===900&&Math.floor(s.now/7)%2===0)
       return ['В эфире · '+lens[shot],'Дежурная группа ведёт выпуск, остальные обедают','live'];
 

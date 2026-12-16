@@ -286,17 +286,6 @@ window.OfficeArt = (() => {
     rect(-8,-38,3,2,'#97e874');rect(-4,-38,3,2,'#ea795a');rect(-6,-35,5,3,'#c8d6ed');mug(-7,-25,white);
     for(let i=0;i<3;i++)mug(13+i*3,-20-i*2,['#ffc98d','#ec684d',white][i])
   }
-  function counter(){
-    for(let i=7;i>=0;i--){
-      const r=46-i;
-      oval(0,-i,r,12,i===4?cyan:'#303872')
-    }
-    for(let i=5;i<23;i++)oval(0,-i,43,11,i===18?cyan:blue);
-    oval(0,-23,47,13,'#c1d9ff');oval(0,-25,47,13,white);oval(0,-25,41,11,ice);
-    logo(0,-3,6,blue);
-    rect(-11,-27,23,4,'#7883a9');rect(-10,-31,20,7,'#4a5373');mug(21,-26,'#2a72d8');
-    for(let i=0;i<2;i++){rect(-26+50*i,-33,1,8,shade);rect(-27+i*50,-34,3,4,ink)}
-  }
   function vanity(){
     box(-20,-11,40,22,0,19,wood);box(-21,-12,42,24,19,2,steel);
     rect(-14,-63,38,38,'#864766');rect(-13,-62,36,36,'#ffb671');
@@ -325,15 +314,16 @@ window.OfficeArt = (() => {
     for(let x of [-20,20])rect(x,-9,3,9,wood[1])
   }
   const stations={
-    editor:[7,7],producer:[7,9],reporter:[4,8],operator:[4,4],artist:[2,9],montage:[2,7],host:[2,2],makeup:[13,7],sound:[4,2],coffee:[14,11],printer:[9,7],archive:[7,1]
+    waitHost:[11,7],waitOperator:[6,6],waitSound:[6,1],
+    editor:[7,7],producer:[7,9],reporter:[4,8],operator:[4,5],artist:[2,9],montage:[2,7],host:[2,2],makeup:[13,7],sound:[5,4],coffee:[14,11],printer:[9,7],archive:[7,1]
   };
-  const names={coffee:'Кофемашина',printer:'Принтер',archive:'Видеотека',sofa:'Диван',mirror:'Гримёрное зеркало',broadcast:'Студия',plan:'Планёрка',camera:'Камера',plant:'Фикус'};
+  const names={coffee:'Кофемашина',printer:'Принтер',archive:'Видеотека',sofa:'Диван',mirror:'Гримёрное зеркало',plan:'Планёрка',camera:'Камера',plant:'Фикус'};
   function build(){
     seed=298;
     const floor=ground(),props=[],seats=[],blocked=new Set();
     function add(x,y,fn,key='',flip=false,n=1,dy=0){
       const el=surface(144,112);c=el.getContext('2d');c.translate(72,85);if(flip)c.scale(-1,1);
-      oval(0,1,fn===fern?16:fn===counter?46:22,fn===counter?14:8,'#26164030');fn();
+      oval(0,1,fn===fern?16:22,8,'#26164030');fn();
       let [u,v]=project(x,y);props.push({x,y,u,v:v+dy,el,key,label:names[key],depth:x+y+.18});
       for(let j=0;j<n;j++)blocked.add((x+(!flip?j:0))+','+(y+(flip?j:0)))
     }
@@ -347,7 +337,6 @@ window.OfficeArt = (() => {
       Object.assign(props.at(-1),{seat,label:'Рабочий компьютер'});
       props.push({x:sx,y:sy,u,v,key:'chair',label:'Рабочее кресло',seat,depth:sx+sy+.16})
     }
-    add(2.84,2.84,counter,'broadcast');blocked.add('3,3');blocked.add('2,3');blocked.add('3,2');
     add(0,4,()=>tripod(true));add(4,0,()=>tripod(true), '',true);
     add(3,5,()=>tripod(false),'camera',true);add(5,3,()=>tripod(false),'camera');
     add(0,6,fern);add(6,0,fern);
@@ -359,7 +348,6 @@ window.OfficeArt = (() => {
     computer(7,6,'text',true);computer(7,8,'tv',true);
     add(9,6,printer,'printer');
     computer(6,10,'tv');add(6,11,seat);add(10,9,fern);
-    add(4,1,()=>desk('sound'),'',true);
     // Shared legal office, file shelves and the adjoining reception.
     add(7,0,bookcase,'archive');add(9,0,bookcase,'archive');
     computer(9,1,'text',true);computer(7,2,'text');add(10,3,fern);

@@ -122,9 +122,11 @@ window.OfficeCast=(()=>{
     function box(x,y,w,h,color){
       r(x+1,y,w-2,h,color);r(x,y+1,w,h-2,color);
     }
+    const reading=prop==='bulletin';
     const costume=types[person];
     person=demoRigs[person]||person;
-    const [tone,hair,jacket,accent,id=person,cut=id,baseItem=id]=costume, [shade,skinMid,face,light,blush]=skin[tone],
+    const [tone,hair,jacket,accent,id=person,cut=id,baseItem=id]=reading?
+      [costume[0],costume[1],navy,aqua,person==='host'?'host':'producer',person==='host'?'host':'producer']:costume, [shade,skinMid,face,light,blush]=skin[tone],
       item=prop||baseItem,sleep=activity==='sleep',dance=activity==='dance',play=activity==='play',
       eat=activity==='eat',drink=activity==='drink',talk=activity==='talk'||activity==='stroll',live=activity==='live',
       speaking=activity==='speaking',podcast=speaking||activity==='podcast',
@@ -323,7 +325,10 @@ window.OfficeCast=(()=>{
       const swing=(back?-1:1)*round(step*(brisk?.88:steady?.45:.65));
       let x=hold?9+lean:d*8-swing*d;
       let y=hold?-14-armMove:(working?-12-armMove:-11+Math.min(swing*d,0));
-      if(show&&fan){
+      if(reading){
+        x=d>0?[7,9,10,9][f]:-8;
+        y=d>0?[-13,-15,-17,-14][f]:[-12,-13,-12,-12][f];
+      }else if(show&&fan){
         const t=(beat+(d===1?4:0))%8;
         x=d*[14,17,19,19,18,17,16,14][t];y=[-30,-26,-21,-17,-14,-16,-20,-25][t];
         plumes(x,y,d);
@@ -368,7 +373,7 @@ window.OfficeCast=(()=>{
       if(id==='player'||skirt)r(x-2,y-2,4,1,white);
       function hand(){
         if(history&&d<0)historyBook(x,y);
-        else if(hold)tool(x,y);
+        else if(hold&&!reading)tool(x,y);
         box(x-2,y-1,5,5,ink);r(x-1,y,3,3,show?ice:skinMid);r(x-1,y,2,2,show?white:light);
       }
       if((hold||show&&!fan&&d===1||history&&d<0)&&!back)nearHand=hand;
@@ -668,7 +673,7 @@ window.OfficeCast=(()=>{
         }
         return;
       }
-      if(['operator','driver','artist','stage'].includes(person)){
+      if(!reading&&['operator','driver','artist','stage'].includes(person)){
         const cap=id==='operator',red=person==='driver'?low:cap?'#b02a3b':'#9e205d',pink=person==='driver'?cloth:cap?scarlet:'#fc4583';
         oval(cap?0:-1,-8,11,5,ink);
         oval(cap?0:-1,-8,10,4,red);oval(-3,-9,7,3,pink);
@@ -781,7 +786,7 @@ window.OfficeCast=(()=>{
     // The host keeps the blue programme notes in his left hand, leaving the other hand free.
     function cueCards(){
       const x=-9+(moving?round(step*.45):0);
-      const y=speaking?[-13,-15,-14,-13][f]:podcast?-13:-11;
+      const y=reading?[-12,-13,-12,-12][f]:speaking?[-13,-15,-14,-13][f]:podcast?-13:-11;
       box(x-6,y-8,11,8,ink);r(x-5,y-7,9,6,cream);r(x-5,y-7,6,1,gold);
       box(x-5,y-6,12,8,ink);r(x-4,y-5,10,6,'#176bec');
       r(x-4,y-5,10,1,ice);r(x+1,y-3,4,1,aqua);r(x+1,y-1,3,1,ice);
@@ -857,7 +862,7 @@ window.OfficeCast=(()=>{
     head();
     if(show&&!fan)hat(hatX,hatY);
     if(nearHand)nearHand();
-    if(person==='presenter0'&&!avatar&&!back&&(moving||podcast||talk||!activity))cueCards();
+    if(!avatar&&!back&&(reading||person==='presenter0'&&(moving||podcast||talk||!activity)))cueCards();
     pastime();
     return c;
   }
@@ -886,7 +891,7 @@ window.OfficeCast=(()=>{
     const onSet=(activity==='speaking'||activity==='podcast')&&/^(presenter|guest)/.test(who);
     const back=activity==='typing'||(actor.dy<0&&!onSet&&!['cabaret','dj','cards','board'].includes(activity));
     const working=!moving&&(activity?activity==='work'||activity==='live':!!actor.working);
-    const prop=working&&activity?(actor.onCamera&&activity==='live'?'reporter':actor.jobProp||tools[actor.team]||''):'';
+    const prop=working&&activity?(actor.onCamera&&activity==='live'?'bulletin':actor.jobProp||tools[actor.team]||''):'';
     const index=Math.max(0,phases.indexOf(who));
     const phase=Math.max(0,t)+index*.237;
     const f=moving?Math.floor(phase*(index<10?12:10+index%5))%8:
