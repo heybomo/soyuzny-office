@@ -403,44 +403,338 @@ window.OfficeArt = (() => {
     rect(-4,525,9,650,'#142d59');rect(-3,525,3,650,'#89b2d8');rect(0,525,1,650,ice);
     return a
   }
-  function highrise(x,y,w,h,near){
-    const dark=near?'#4b62ac':'#859ed5',face=near?'#728bd0':'#a3b8e4';
+  // The input is local minutes on the Moscow studio clock. These are art
+  // direction cues, independent of the device's timezone and of the seasons.
+  function phase(minute=720){
+    const ramp=(a,b)=>{const t=Math.max(0,Math.min(1,(minute-a)/(b-a)));return t*t*(3-2*t)};
+    const dawn=1-ramp(330,480),dusk=ramp(1050,1245),night=dawn+dusk;
+    return {night,glow:4*night*(1-night),morning:dawn>0}
+  }
+  function mix(a,b,t){
+    if(t<=0)return a;
+    if(t>=1)return b;
+    let result='#';
+    for(let i=1;i<a.length;i+=2){
+      const channel=s=>parseInt(s.slice(i,i+2),16);
+      result+=round(channel(a)*(1-t)+channel(b)*t).toString(16).padStart(2,'0')
+    }
+    return result
+  }
+  function highrise(x,y,w,h,near,tone,night){
+    const dark=near?tone('#4b62ac','#111a4e','#553b78'):tone('#859ed5','#263675','#8a568a');
+    const face=near?tone('#728bd0','#203572','#88598e'):tone('#a3b8e4','#435499','#bb7b90');
+    const light=tone(ice,'#748de0','#ffc694'),lamp=tone('#ffde9e','#ffe6a2','#ffc86f');
+    const panels=tone('#ccf6ff64','#739def45','#ffcda95c');
     const side=round(w*.3);
     rect(x,y,w,h,face);rect(x+w-side,y,side,h,dark);
-    rect(x+2,y-3,w-4,4,ice);rect(x+w*.16,y-9,w*.52,6,dark);
-    rect(x+w*.38,y-28,2,24,dark);rect(x+w*.38,y-29,2,2,'#ffb178');
+    rect(x+2,y-3,w-4,4,light);rect(x+w*.16,y-9,w*.52,6,dark);
+    rect(x+w*.38,y-28,2,24,dark);rect(x+w*.38,y-29,2,2,tone('#ffb178','#ff668a','#fff191'));
     for(let i=9;i<h;i+=12){
       rect(x+3,y+i,w-side-5,7,'#33499961');
       rect(x+w-side+2,y+i,side-4,7,'#25358955');
-      for(let j=6;j<w-6;j+=8)if(rnd(12)<2)rect(x+j,y+i,5,7,'#ffde9e')
+      for(let j=6;j<w-6;j+=8){
+        const n=rnd(12);
+        if(n<2)rect(x+j,y+i,5,7,lamp);
+        else if(n<6&&night>0){
+          c.globalAlpha=night;rect(x+j,y+i,5,7,n===2?'#7fe3ff':'#ffb474');
+          rect(x+j,y+i+5,5,2,'#632e806e');c.globalAlpha=1
+        }
+      }
     }
-    for(let i=4;i<w-side;i+=9)rect(x+i,y,2,h,'#ccf6ff64')
+    for(let i=4;i<w-side;i+=9)rect(x+i,y,2,h,panels)
   }
-  function skyline(w,h){
-    const sky=surface(w,h);c=sky.getContext('2d');seed=184;
-    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7494ec');g.addColorStop(.4,'#94d6fa');g.addColorStop(.7,'#ffd3c2');g.addColorStop(1,'#a8b8ea');rect(0,0,w,h,g);
+  function celestial(w,h,night,glow,morning){
+    // Keep the stars on a separate seed. Buildings never rearrange at sunrise.
+    const r=round(Math.min(w,h)*.044),x=round(w*.26),y=round(h*.165);
+    c.save();seed=1984;c.globalAlpha=night*night;
+    for(let i=0;i<w*h/1700;i++){
+      const a=rnd(w),b=rnd(h*.49);
+      if(Math.hypot(a-x,b-y)<r*1.25)continue;
+      rect(a,b,1,1,i%3?'#d8fbff':'#9ab6ff');
+      if(i%11===0){rect(a-2,b,5,1,'#fffcd892');rect(a,b-2,1,5,'#fffcd892')}
+    }
+    c.globalAlpha=night;
+    for(const k of [3,2,1.4])oval(x,y,round(r*k),round(r*k),'#71ceff13');
+    // A cutout crescent keeps the gradient and stars intact behind the moon.
+    for(let j=-r;j<=r;j++){
+      const half=t=>round(Math.sqrt(Math.max(0,r*r-t*t)));
+      const l=half(j),b=j+r*.28,right=b>r?l:Math.min(l,round(r*.56)-half(b));
+      if(right>=-l)rect(x-l,y+j,right+l+1,1,j<r*.62?'#fffbd9':'#d6ecff')
+    }
+    if(!glow){c.restore();return}
+    const sun=morning?x:w-x,base=round(h*(.16+.2*night));
+    c.globalAlpha=glow;
+    for(const k of [3.5,2.7,2,1.5])oval(sun,base,round(r*k),round(r*k),'#ffd97823');
+    oval(sun,base,r+3,r+3,'#fff5b0');
+    for(const j of [3,7,10])rect(sun-r-5,base+j,2*r+10,1,'#ff9b758f');
+    c.restore()
+  }
+  function skyline(w,h,minute){
+    const sky=surface(w,h);c=sky.getContext('2d');
+    const {night,glow,morning}=phase(minute);
+    const tone=(day,dark,evening,dawn=evening)=>mix(mix(day,dark,night),morning?dawn:evening,glow);
+    const g=c.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,tone('#7494ec','#080e38','#704795','#735fa6'));
+    g.addColorStop(.4,tone('#94d6fa','#233778','#ff9566','#ffb29f'));
+    g.addColorStop(.7,tone('#ffd3c2','#884c94','#ffdb81','#ffe7a2'));
+    g.addColorStop(1,tone('#a8b8ea','#455397','#ab6fa7'));
+    rect(0,0,w,h,g);
+    if(night>0)celestial(w,h,night,glow,morning);
+    seed=184;
+    const cloud=tone('#effaff69','#8591da15','#ffbd8469','#ffdbc580'),rim=tone('#fffefa5f','#9dafff20','#ffde956d');
     for(let i=0;i<Math.max(14,w/55);i++){
       let x=rnd(w),y=rnd(h*.63);
-      for(let j=0;j<9;j++){let v=rnd(56);rect(x+v,y-rnd(9),10+rnd(41),3+rnd(10),'#effaff69')}
-      rect(x-12,y+7,120,2,'#fffefa5f')
+      for(let j=0;j<9;j++){let v=rnd(56);rect(x+v,y-rnd(9),10+rnd(41),3+rnd(10),cloud)}
+      rect(x-12,y+7,120,2,rim)
     }
+    const blocks=[tone('#aebdec','#434987','#be7690'),tone('#8496d9','#282e69','#945782'),tone('#596eaf','#141c50','#5b447e')];
+    const lit=tone('#fff2bda6','#ffda86ff','#ffdb8dce'),unlit=tone('#d5faff48','#98c4ff30','#ffddb747');
     for(let l=0;l<3;l++){
       let x=0;
       while(x<w){
-        let size=23+rnd(47),y=round(h*(.5+l*.21))-rnd(h*.21),col=['#aebdec','#8496d9','#596eaf'][l];
+        let size=23+rnd(47),y=round(h*(.5+l*.21))-rnd(h*.21),col=blocks[l];
         rect(x,y,size,h-y,col);rect(x+size*.7,y,size*.3,h-y,'#233c882d');rect(x,y,size,2,'#ffffff6b');
         rect(x+7,y-7,14,7,col);if(rnd(2))rect(x+11,y-20,1,18,col);
-        for(let j=y+6;j<h;j+=8)for(let k=x+4;k<x+size-4;k+=6)rect(k,j,3,4,rnd(7)?'#d5faff48':'#fff2bda6');
+        for(let j=y+6;j<h;j+=8)for(let k=x+4;k<x+size-4;k+=6)rect(k,j,3,4,rnd(7)?unlit:lit);
         x+=size+1
       }
     }
-    highrise(4,h*.3,round(w*.077),h,true);
-    highrise(w*.93,h*.35,round(w*.068),h,true);
-    highrise(w*.84,h*.19,round(w*.05),h,false);
-    highrise(w*.126,h*.16,round(w*.05),h,false);
-    highrise(w*.05,h*.56,round(w*.08),h,true);
-    highrise(w*.866,h*.55,round(w*.08),h,true);
+    highrise(4,h*.3,round(w*.077),h,true,tone,night);
+    highrise(w*.93,h*.35,round(w*.068),h,true,tone,night);
+    highrise(w*.84,h*.19,round(w*.05),h,false,tone,night);
+    highrise(w*.126,h*.16,round(w*.05),h,false,tone,night);
+    highrise(w*.05,h*.56,round(w*.08),h,true,tone,night);
+    highrise(w*.866,h*.55,round(w*.08),h,true,tone,night);
     return sky
   }
-  return {project,build,skyline,stations,tower}
+  // The glass is part of the back wall. Draw behind props and people to keep
+  // their silhouettes clean even when the camera is zoomed all the way in.
+  const glass=[],lights=[];
+  let dial,lastMinute,reflection;
+  function panes(atNight){
+    const layer=surface(1032,262);
+    c=layer.getContext('2d');c.translate(516,8);
+    for(const dir of [-1,1])for(let x=194;x<(dir<0?504:348);x++){
+      if(x%64<4||Math.abs(x-351)<4)continue;
+      const strip=(z,h,col)=>rect(dir*x,x/2-16-z-h,1,h,col);
+      const block=Math.floor(x/21),h=18+round(Math.sin(block*2.1)*12);
+      strip(12,49,atNight?'#423e88':'#fd9b83');strip(64,18,atNight?'#1e2d6d':'#ce83ae');
+      strip(12,31,atNight?'#625293':'#ffce87');
+      strip(12,h,atNight?'#253369':'#855578');
+      const u=x%21;
+      if(u%5<3)for(let y=16;y<h+10;y+=6){
+        const on=(block*11+Math.floor(u/5)*7+y)%5>1;
+        strip(y,3,on?'#ffc775':atNight?'#5964a4':'#c8848a')
+      }
+      for(let z=12;z<82;z++){
+        const k=(x+round(z/2))%64;
+        if((z>=61&&z<64)||!(k<3||k>=8&&k<16))continue;
+        strip(z,1,atNight?'#76caff46':'#ffe6c054')
+      }
+      if(dir<0&&x>=360){
+        strip(78,5,'#4e518b');
+        for(let i=0;i<3;i++)strip(74-i*4,2,atNight?'#9ca8d8':'#ffe9de')
+      }
+    }
+    rect(-393,110,28,21,ink);rect(-392,111,26,19,blue);letters('24',-390,114,0,2);
+    return layer
+  }
+  function windows(ctx,minute=720){
+    const {night,glow}=phase(minute);
+    ctx.save();
+    if(night>0){ctx.globalAlpha=night;ctx.drawImage(glass[1]??=panes(true),-516,-8)}
+    if(glow>0){ctx.globalAlpha=glow;ctx.drawImage(glass[0]??=panes(false),-516,-8)}
+    // Both hands track the simulated time, including midnight and fast-forward.
+    const now=Math.floor(minute);
+    if(now!==lastMinute){
+      lastMinute=now;
+      dial??=surface(36,36);c=dial.getContext('2d');
+      oval(18,18,17,17,'#414372');oval(18,17,15,15,white);
+      for(let i=0;i<12;i++){const a=i*Math.PI/6;rect(17+Math.sin(a)*12,16+Math.cos(a)*12,2,2,shade)}
+      for(const [period,len] of [[720,8],[60,11]]){
+        const a=now*Math.PI*2/period;
+        line([18,17],[18+round(Math.sin(a)*len),17-round(Math.cos(a)*len)],ink,2)
+      }
+      rect(17,16,3,3,'#f35257')
+    }
+    ctx.globalAlpha=1;ctx.drawImage(dial,-320,71);ctx.restore()
+  }
+  // Bake the light pools in native pixels once. The moving cast and the
+  // architecture then take the same tint without filtering the sprites.
+  function lightMap(atNight){
+    const layer=surface(1040,1232);
+    c=layer.getContext('2d');c.translate(520,110);
+    poly([[0,-107],[515,151],[515,1098],[468,1122],[-468,1122],[-515,1098],[-515,151]],
+      atNight?'#0c114986':'#fc673b29');
+    if(atNight){
+      // Cold reflection on the tower glass, leaving its light boxes legible.
+      for(const dir of [-1,1])for(let i=6;i<512;i++){
+        const y=525-i/2;
+        rect(dir*i,y-20,1,3,'#42e5ffbd');
+        if(i>215&&i<407)continue;
+        for(let l=0;l<6;l++){
+          if((Math.floor(i/43)*13+l*11+dir)%9===4&&i%43>2&&i%43<41&&i%43!==22){
+            rect(dir*i,y+18+l*83,1,50,'#ffb36942')
+          }
+          if((i+l*32)%97<2)rect(dir*i,y+7+l*83,1,60,'#2fb7ff32')
+        }
+      }
+      // Monitors at the edit bays, warm task lamps and the meeting table.
+      const pools=[
+        [0,48,154,87,'#7bdcff'],[347,176,145,86,'#72ddff'],
+        [-160,146,96,59,'#ffbc5a'],[32,173,104,64,'#ffd781'],[-128,225,98,60,'#80e5ff'],
+        [-350,205,120,86,'#ffa14d'],[-187,277,76,59,'#ffd98a'],[0,352,149,81,'#ffb855'],[-117,394,80,54,'#ffc86a']
+      ];
+      for(const [x,y,w,h,tint] of pools){
+        c.save();c.translate(x,y);c.scale(1,h/w);
+        const gradient=c.createRadialGradient(0,0,0,0,0,w);
+        gradient.addColorStop(0,tint+'de');gradient.addColorStop(.46,tint+'a0');gradient.addColorStop(1,tint+'00');
+        c.globalCompositeOperation='destination-out';rect(-w,-w,w*2,w*2,gradient);
+        c.globalCompositeOperation='source-over';c.globalAlpha=.16;rect(-w,-w,w*2,w*2,gradient);
+        c.restore()
+      }
+    }else{
+      // Low sun falls in strips between the mullions.
+      for(let i=0;i<5;i++)plane(-14,191+i*60,161,39,0,'#ffda782e');
+      for(let i=0;i<3;i++)plane(190+i*48,-14,31,128,0,'#ffd27a35')
+    }
+    return layer
+  }
+  function lighting(ctx,minute,time=0){
+    const {night,glow}=phase(minute);
+    if(!night)return;
+    ctx.save();
+    ctx.globalAlpha=night;ctx.drawImage(lights[1]??=lightMap(true),-520,-110);
+    if(glow>0){ctx.globalAlpha=glow;ctx.drawImage(lights[0]??=lightMap(false),-520,-110)}
+    // Slow, subtle pulses on the two light strips below the floor.
+    if(!reflection){
+      reflection=surface(816,96);c=reflection.getContext('2d');
+      for(const d of [-1,1])line([408+d*218,93],[408+d*405,0],cyan,2)
+    }
+    ctx.globalAlpha=night*(.23+.16*Math.sin(time*1.35));ctx.drawImage(reflection,-408,374);
+    ctx.restore()
+  }
+  // A mobile podcast set in the open-plan lounge. The two cached layers sandwich
+  // the seated cast, so the microphones are in front and the chairs stay behind.
+  const podcastLayers=new Map();
+  function podcastSet(front,two,step){
+    const sheet=surface(192,168),prev=c,oldSeed=seed;
+    seed=247;c=sheet.getContext('2d');c.translate(96,120);
+    const gold='#ffd07e',warm='#fff3c8',violet='#493587',deep='#1d234a';
+    function at(x,y,fn,flip=false){
+      c.save();c.translate(x,y);if(flip)c.scale(-1,1);fn();c.restore()
+    }
+    function wing(){
+      // Walnut acoustic fins, an upward strip light, and a glass pendant.
+      box(0,-2,67,4,0,66,['#ffe3a2','#57354a','#7f4645']);
+      for(let i=1;i<66;i+=4){
+        box(i,2,2,2,3,61,['#ffcb86','#b7694b','#8b493a']);
+        rect(i-4,-60+i/2,1,58,'#eb9b64')
+      }
+      line([-2,-64],[64,-31],gold,2);
+      line([-2,-4],[64,29],'#fe9467',2);
+      line([-2,-3],[64,30],warm);
+      rect(49,-40,1,12,ink);
+      oval(49,-22,13,16,'#ffb05827');oval(49,-22,9,12,'#ffc0564a');
+      oval(49,-22,5,7,'#ffae46');oval(49,-22,4,6,warm);
+      rect(48,-25,2,7,white);rect(46,-30,7,3,shade);rect(47,-28,5,1,gold)
+    }
+    function chair(){
+      oval(0,0,21,6,'#2616403d');
+      for(const x of [-12,9])rect(x,-7,4,9,'#78433e');
+      oval(-3,-22,16,11,deep);
+      rect(-19,-22,32,14,deep);oval(-3,-21,15,11,'#ffbf6e');
+      rect(-18,-21,30,16,'#b34c47');oval(-3,-21,14,10,'#ed7956');
+      for(const x of [-14,-8,-2,4,10])line([x,-26],[x+1,-13],'#c45646');
+      oval(-1,-6,19,7,'#762d43');oval(-1,-9,18,6,'#ffae62');
+      oval(-1,-9,14,5,'#ee7655');
+      rect(-19,-16,7,11,'#ad4842');rect(-19,-15,2,9,'#f77d4e');oval(-16,-16,4,3,'#ffbd73')
+    }
+    function signal(){
+      rect(-33,-95,67,35,deep);rect(-32,-96,65,37,deep);
+      rect(-31,-95,63,35,'#30bbfe');rect(-30,-94,61,33,'#172a70');
+      for(let n=0;n<10;n++)rect(-29+n*6,-94,4,33,'#523d9a55');
+      letters('(СОЮЗНЫЙ)',-26,-90,0,1,white);
+      const wave=[1,3,2,6,3,5,2];
+      for(const sign of [-1,1]){
+        for(let i=0;i<wave.length;i++){
+          const x=sign*(10+i*2.5),h=wave[i];
+          rect(x-1,-73-h,3,2*h+1,'#1276ff');rect(x,-73-h,1,2*h+1,cyan)
+        }
+      }
+      oval(0,-77,3,3,cyan);oval(0,-74,3,3,cyan);rect(-3,-77,7,4,cyan);
+      rect(-2,-78,2,5,white);
+      for(const sign of [-1,1]){
+        rect(sign*5,-75,1,5,white);line([5*sign,-71],[2*sign,-68],white)
+      }
+      rect(-2,-68,5,1,white);rect(0,-67,1,3,white);rect(-3,-65,7,1,white)
+    }
+    function lamp(){
+      for(const j of [-1,1])line([0,-19],[10*j,1],ink,2);
+      rect(-1,-40,3,42,ink);rect(0,-20,1,22,'#95abc8');
+      oval(0,-42,15,16,ink);oval(0,-42,14,15,'#596887');
+      oval(2,-42,12,14,gold);oval(2,-42,11,13,warm);oval(2,-42,9,11,white);
+      rect(-4,-39,2,3,'#fff0c9');rect(-3,-43,1,4,'#fff0c9')
+    }
+    function mic(x,y,dir){
+      oval(x,y+1,4,2,'#633548');oval(x,y,4,2,shade);
+      const joint=[x-3*dir,y-10],tip=[x+7*dir,y-17];
+      line([x,y],joint,ink,3);line(joint,tip,ink,3);
+      line([x+1,y],joint,'#9b95b6');line(joint,tip,'#b0c1db');
+      oval(joint[0]+1,joint[1]+1,2,2,deep);rect(joint[0],joint[1],2,2,gold);
+      oval(tip[0],tip[1],4,5,ink);oval(tip[0],tip[1]-1,3,3,'#48567d');
+      rect(tip[0]-2,tip[1]-3,4,1,'#b6cbde');rect(tip[0]-3,tip[1]+2,7,1,cyan)
+    }
+    if(!front){
+      oval(0,0,69,32,'#155d6d');oval(0,0,67,31,gold);oval(0,0,64,29,'#23797a');
+      oval(0,0,59,26,'#47a598');oval(0,0,57,25,'#296870');
+      for(let i=0;i<36;i++){
+        const a=i*Math.PI/18;rect(61*Math.cos(a)-1,27*Math.sin(a)-1,2,2,gold)
+      }
+      at(0,-47,wing);at(0,-47,wing,true);at(0,-6,signal);
+      at(53,-15,fern);at(-55,-13,fern);
+      if(two)at(0,-16,chair);
+      at(-32,0,chair);at(32,0,chair,true)
+    }else{
+      // The guests' table holds a paper rundown, a mixer and matched boom mics.
+      oval(0,15,32,9,'#19152e66');
+      oval(0,14,15,5,deep);rect(-6,3,13,12,'#674354');
+      oval(0,5,30,10,deep);oval(0,3,30,10,'#be6647');
+      oval(0,1,30,10,gold);oval(0,0,30,10,'#ffdc9a');oval(0,0,28,9,'#df935d');
+      oval(0,0,27,8,'#ffc278');
+      plane(-8,2,8,7,2,white);plane(-7,4,6,1,2,blue);
+      mug(8,-1,'#2479e2');
+      rect(-11,5,23,9,ink);rect(-10,6,21,7,'#1d3056');rect(-9,12,19,1,'#627496');
+      if(step>=1)at(-64,32,lamp);
+      if(step>=2)at(64,16,()=>{tripod(false);rect(-4,-51,8,3,shade)});
+      if(step>=3){
+        mic(-14,0,-1);mic(14,0,1);
+        if(two)mic(1,-6,1)
+      }
+    }
+    seed=oldSeed;c=prev;return sheet
+  }
+  function podcast(ctx,scene,time,layer){
+    const front=layer==='front',two=scene.count===2,m=scene.minutes;
+    const step=m<-12||m>=64?0:m<-10||m>=63?1:m<-8||m>=62?2:3;
+    const key=layer+Number(two)+(front?step:0);
+    if(!podcastLayers.has(key))podcastLayers.set(key,podcastSet(front,two,step));
+    ctx.drawImage(podcastLayers.get(key),-416,120);
+    if(!front||scene.phase!=='recording')return;
+    const prev=c;c=ctx;c.save();c.translate(-320,240);
+    const on=Math.sin(time*4)>-.55;
+    rect(60,-35,8,3,on?'#ff3a52':'#a5264e');
+    c.save();c.translate(0,-6);
+    rect(-15,-58,31,11,'#4e193f');rect(-14,-57,29,9,'#c91f44');
+    oval(-9,-53,2,2,on?white:'#ff8291');
+    const rec=['11001110111','10101000100','11001100100','10101000100','10101110111'];
+    rec.forEach((s,j)=>{for(let i=0;i<s.length;i++)if(s[i]==='1')rect(i-3,-55+j,1,1,white)});
+    c.restore();
+    for(let i=0;i<7;i++){
+      const n=1+Math.floor(2.4*(1+Math.sin(i*1.6+time*8)*Math.cos(i+time*3)));
+      rect(i*3-9,12-n,2,n,'#32f8c3');if(n>3)rect(i*3-9,12-n,2,1,'#ffba3d')
+    }
+    c.restore();c=prev
+  }
+  return {project,build,skyline,stations,tower,windows,lighting,podcast}
 })();

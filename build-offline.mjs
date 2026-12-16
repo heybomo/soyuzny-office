@@ -1,0 +1,18 @@
+// Build only from game files. No directory traversal, contacts or third party dependencies.
+import {readFileSync,writeFileSync} from 'node:fs';
+const read=file=>readFileSync(new URL(file,import.meta.url),'utf8').replace(/\r\n/g,'\n');
+const write=(file,value)=>writeFileSync(new URL(file,import.meta.url),value);
+const uri=(file,type)=>'data:'+type+';base64,'+readFileSync(new URL(file,import.meta.url)).toString('base64');
+const html=read('office.html');
+write('index.html',html);
+const css=read('office.css').replace(/url\((nunito-[\w-]+\.woff2)\)/g,(_,name)=>'url('+uri(name,'font/woff2')+')');
+const scripts=[];
+const single=html.replace(/<a href="\.\/soyuzny-office-offline.html".*?<\/a>/,'')
+  .replace('<link rel="stylesheet" href="office.css?v=37">',()=>'<style>'+css+'</style>')
+  .replace('href="sign.svg"','href="'+uri('sign.svg','image/svg+xml')+'"')
+  .replace('src="soyuzny.svg"','src="'+uri('soyuzny.svg','image/svg+xml')+'"')
+  .replace('title="Все игры"','title="Все игры · Нужен интернет"')
+  .replace(/<script defer src="(office[\w-]*\.js)\?v=\d+"><\/script>/g,(_,name)=>{scripts.push(read(name));return ''})
+  .replace('</body>',()=>'<script>\n'+scripts.join('\n;\n')+'\n</script>\n</body>');
+if(scripts.length!==8||single.includes('<script defer')||single.includes('<link rel="stylesheet"'))throw Error('Missing office resources');
+write('soyuzny-office-offline.html',single);

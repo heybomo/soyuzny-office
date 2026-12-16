@@ -140,3 +140,74 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 .tools a{color:var(--cyan);border-radius:7px;border-top:2px solid #14234e}
 .tools a:hover{background:#0077ff66;color:white}
 @media(max-height:500px){.tools a{min-height:32px}}
+
+/* Spectator controls */
+#podButton{position:fixed;right:var(--pad);top:calc(var(--top) + 71px);padding:6px 12px;gap:8px;text-align:left;font-size:15px}
+#podButton small{color:#8bfaff;font-size:12px}
+#podButton svg{color:var(--cyan)}
+#podButton[data-phase=recording]{border-color:#ff859c}
+#podButton[data-phase=recording] svg{color:#ff8293}
+#podButton[aria-pressed=true]{background:linear-gradient(#392779,#211d58)}
+@media(max-width:680px),(max-height:500px){
+  #podButton{top:calc(var(--top) + 57px);font-size:12px;gap:4px;padding:3px 6px;min-height:37px}
+  #podButton small{font-size:10px}
+  #podButton svg{width:17px}
+}
+@media(max-height:400px){#podButton{left:var(--pad);right:auto;top:calc(var(--top) + 49px)}#podButton b{display:none}}
+#demoSwitch{gap:7px;background:linear-gradient(#107dff,#0953c8);box-shadow:inset 0 1px #93e8ff,inset 0 -3px #153d92;margin-right:5px}
+#demoSwitch svg{width:21px}
+.observing :is(#wallet,footer>.menu,footer>.report,footer>.mission){display:none}
+.observing #demoSwitch{background:#3358a6}
+.observing #speed{min-width:56px;padding-inline:5px;font-size:16px}
+.observing .time>div{min-width:75px}
+.observing footer{display:flex;justify-content:center}
+#watchBar{width:min(740px,100%);min-height:76px;padding:4px;gap:4px}
+#watchBar button{gap:9px;min-height:62px;padding:4px 15px}
+#watchBar small{font-size:13px;font-weight:800;line-height:1.15}
+#watchPlan,#watchTeam{flex:none;background:#3158a5;box-shadow:inset 0 2px #6495dd,inset 0 -3px #112c64}
+#watchBar #watchInfo{flex:1;min-width:0;text-align:center;padding:0 6px}
+#watchInfo b{display:block;font-size:19px;line-height:1.24}
+#watchBar #watchPhase{color:#71f6f9;font-size:11px;text-transform:uppercase;letter-spacing:1.6px}
+#watchBar[data-phase=rush]{border-color:#ffb741}
+#watchBar[data-phase=rush] #watchPhase{color:#ffdc76}
+#watchBar[data-phase=live]{border-color:#ff606b;background:linear-gradient(180deg,#623068,#33275d)}
+#watchBar[data-phase=live] #watchPhase{color:#fff3b1}
+#watchBar[data-phase=sleep]{background:linear-gradient(#293774,#1d1b53)}
+#watchBar[data-phase=party]{border-color:#fa8fea}
+.observing #watchBar button:focus-visible,#demoSwitch:focus-visible{outline:2px solid #ffeb68}
+#body h3{margin:9px 0 2px;color:#91f6ff;font-size:16px}
+@media(max-width:750px){
+  #watchBar button{padding:4px 10px}
+  #watchBar #watchDetail{font-size:12px}
+  #watchInfo b{font-size:16px}
+  #watchBar #watchPlan,#watchBar #watchTeam{flex-direction:column;gap:2px}
+  #watchPlan b,#watchTeam b{font-size:13px}
+  #watchPlan small,#watchTeam small{display:none}
+  .observing .time>div{min-width:64px}
+}
+@media(max-width:660px){
+  body:not(.observing) #demoSwitch{position:fixed;top:calc(var(--top) + 65px);left:var(--pad);border:2px solid #6f9bff;box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0f1739;min-height:38px}
+  .observing #demoSwitch svg{display:none}
+  .observing #speed{min-width:44px;font-size:14px}
+  #watchBar{min-height:74px}
+  #watchBar #watchPlan,#watchBar #watchTeam{width:54px;padding:2px}
+  #watchPlan span{font-size:0}
+  #watchPlan b{font-size:0}
+  #watchPlan b::after{content:'План';font-size:12px}
+  #watchBar #watchPhase{font-size:10px;letter-spacing:.7px}
+  #watchBar #watchInfo b{font-size:15px}
+  #watchBar #watchDetail{line-height:1.12}
+  #watchBar #watchTeam small{display:block;font-size:11px}
+}
+@media(max-width:365px){
+  .observing .time>div{min-width:52px}
+  .observing #demoSwitch{padding-inline:6px;margin-right:1px;font-size:14px}
+  #watchBar #watchDetail{font-size:11px}
+}
+@media(max-height:500px){
+  #watchBar{min-height:48px}
+  #watchBar button{min-height:38px}
+  #watchBar #watchDetail,#watchBar #watchTeam small{display:none}
+  #watchBar svg{width:18px;height:18px}
+  body:not(.observing) #demoSwitch{top:calc(var(--top) + 60px)}
+}

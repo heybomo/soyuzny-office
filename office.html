@@ -6,15 +6,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#172658">
-<meta name="description" content="Симулятор телередакции. Знакомьтесь с 27 коллегами, готовьте три выпуска новостей и успейте к эфиру. Играйте прямо в браузере без регистрации.">
+<meta name="description" content="Симулятор телередакции. Готовьте новости или наблюдайте за 59 героями круглосуточно в режиме демонстрации по московскому времени.">
 <title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
 <link rel="icon" href="sign.svg">
-<link rel="stylesheet" href="office.css?v=36">
-<script defer src="office-art.js?v=34"></script>
-<script defer src="office-cast.js?v=34"></script>
+<link rel="stylesheet" href="office.css?v=37">
+<script defer src="office-art.js?v=37"></script>
+<script defer src="office-cast.js?v=37"></script>
 <script defer src="office-crew.js?v=34"></script>
 <script defer src="office-shift.js?v=34"></script>
-<script defer src="office.js?v=35"></script>
+<script defer src="office-roster.js?v=37"></script>
+<script defer src="office-podcast.js?v=37"></script>
+<script defer src="office-demo.js?v=37"></script>
+<script defer src="office.js?v=37"></script>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -35,12 +38,23 @@
 <header>
 <div class="block brand"><a class="allGames" href="https://nardoshahmaty.steelybookmark128.chatgpt.site/" target="_blank" rel="noopener noreferrer" title="Все игры" aria-label="Все игры"><svg aria-hidden="true"><use href="#grid"/></svg><span>Все игры</span></a><h1><img src="soyuzny.svg" alt="Союзный"> ОФИС</h1></div>
 <div class="block time"><div><small id="day"></small><b><svg><use href="#clock"/></svg><span id="time"></span></b></div><button id="pauseBtn" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button id="speed" title="Скорость смены">1×</button></div>
-<div class="block right"><button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
+<div class="block right">
+<button id="demoSwitch" title="Демонстрация по московскому времени"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v16H1zM3 5v12h18V5zM10 7l7 4-7 4zM7 20h10v2H7z"/></svg><span>Демо</span></button>
+<button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
 </header>
+<button id="podButton" class="block" hidden title="Приблизить место съёмки в опенспейсе" aria-pressed="false">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6v2h2v8h-2v2H9v-2H7V4h2zM4 10h2v4h2v2h8v-2h2v-4h2v5h-2v2h-2v1h-3v2h4v2H7v-2h4v-2H8v-1H6v-2H4z"/></svg>
+  <span><small id="podPhase"></small><b id="podName"></b></span>
+</button>
 <div id="paused" hidden>Пауза</div>
 <div id="hover" hidden></div>
 <div id="toast" role="status" hidden></div>
 <footer>
+<div id="watchBar" class="block" hidden>
+  <button id="watchPlan" title="Расписание и переход ко времени"><svg aria-hidden="true"><use href="#clock"/></svg><span><b>Расписание</b><small>13 · 15 · 19</small></span></button>
+  <button id="watchInfo" title="Открыть расписание"><span><small id="watchPhase"></small><b id="watchTitle"></b><small id="watchDetail"></small></span></button>
+  <button id="watchTeam" title="Состав редакции"><svg aria-hidden="true"><use href="#people"/></svg><span><b>59</b><small>Коллеги</small></span></button>
+</div>
 <button class="block report" id="report" title="Вёрстка выпуска"><svg><use href="#sheet"/></svg><span><b>Эфир <span id="slot"></span></b><small id="count"></small><i><em id="bar"></em></i></span></button>
 <button class="block mission" id="mission" title="Подойти к коллеге"><canvas width="48" height="48" id="face"></canvas><span><small id="role"></small><b id="task"></b></span></button>
 <div class="block menu"><button id="team"><svg><use href="#people"/></svg>Коллеги</button><button id="growth"><svg><use href="#up"/></svg>Развитие</button></div>

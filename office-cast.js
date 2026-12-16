@@ -57,8 +57,38 @@ window.OfficeCast=(()=>{
     intern:   [0,blond,sea,gold,'player','montage'],
     stage:    [2,cocoa,berry,lemon,'artist','reporter','slate']
   };
-  const sprites=new Map(), phases=Object.keys(types), round=Math.round;
-  function paint(person,back,moving,working,f,avatar){
+  // The demo cast is fictional. Its stable permutations don't need a directory or a seed.
+  const rigs=[
+    ['editor','stylist','reporter','copy','artist','crew','host','cut','makeup','producer2','plan','stage','archive','sound2'],
+    ['producer','montage','driver','coord','operator','intern','anchor','design','field','sound','light','shoot','fact']
+  ];
+  const hairTones=[cocoa,ginger,navy,blond,raven,plum,silver,types.editor[1],types.reporter[1],types.sound[1],pink];
+  const outfits=[sea,types.host[2],jade,berry,teal,denimCoat,mango,cobalt,types.montage[2],mint,types.editor[2],plum,types.producer[2],types.operator[2],types.makeup[2]];
+  const complexions=[0,1,1,2,0,2,1,3,2],demoRigs={};
+  for(let i=0;i<59;i++){
+    const n=i>>1,pool=rigs[i%2],base=pool[n%pool.length];
+    const [,,,trim,jacket=base,cut=jacket,prop=jacket]=types[base];
+    demoRigs['demo'+i]=base;
+    types['demo'+i]=[complexions[i*5%complexions.length],hairTones[i%hairTones.length],
+      outfits[i*7%outfits.length],trim,jacket,cut,prop];
+  }
+  // Visitors have their own wardrobe and portraits, independent of the staff roster.
+  Object.assign(types,{
+    guest0:[1,['#562947','#91353e','#cf5732','#ffb76a'],teal,gold,'editor','editor'],
+    guest1:[2,raven,mango,ice,'operator','montage'],
+    guest2:[3,['#71415d','#c98662','#f7c28e','#fff4ba'],types.host[2],aqua,'host','artist'],
+    guest3:[0,silver,['#422949','#603659','#855881','#cf88ac'],cream,'producer','producer'],
+    guest4:[0,['#241d46','#503877','#7a50a3','#e095f8'],mint,lemon,'artist','reporter'],
+    guest5:[1,types.sound[1],berry,white,'montage','player']
+  });
+  const tools={
+    editor:'script',reporter:'reporter',producer:'tablet',studio:'operator',montage:'montage',
+    design:'artist',archive:'book',tech:'laptop',social:'phone',management:'folder',
+    admin:'editor',finance:'calculator',network:'phone',hr:'badge',law:'book'
+  };
+  const rates={talk:5,dance:7,drink:2,play:6,eat:2.5,sleep:1.2,live:4,podcast:1.6,speaking:4};
+  const sprites=new Map(), demoSprites=new Map(), phases=Object.keys(types), round=Math.round;
+  function paint(person,back,moving,working,f,avatar,activity,prop){
     const c=document.createElement('canvas');
     c.width=44;c.height=52;
     const g=c.getContext('2d');
@@ -79,20 +109,38 @@ window.OfficeCast=(()=>{
     function box(x,y,w,h,color){
       r(x+1,y,w-2,h,color);r(x,y+1,w,h-2,color);
     }
-    const [tone,hair,jacket,accent,id=person,cut=id,item=id]=types[person], [shade,skinMid,face,light,blush]=skin[tone],
+    const costume=types[person];
+    person=demoRigs[person]||person;
+    const [tone,hair,jacket,accent,id=person,cut=id,baseItem=id]=costume, [shade,skinMid,face,light,blush]=skin[tone],
+      item=prop||baseItem,sleep=activity==='sleep',dance=activity==='dance',play=activity==='play',
+      eat=activity==='eat',drink=activity==='drink',talk=activity==='talk',live=activity==='live',
+      speaking=activity==='speaking',podcast=speaking||activity==='podcast',
+      seated=sleep||play||eat||podcast,
       [dark,mid,lit,shine]=hair, [deep,low,cloth,high]=jacket,
       brisk=['intern','crew','field','stage','cut'].includes(person),
       steady=['anchor','driver','coord','copy','archive'].includes(person),
       female=['editor','host','artist','makeup','reporter'].includes(cut), step=moving?[0,2,3,2,0,-2,-3,-2][f]:0,
-      bob=moving?(brisk?[-2,0,0,-1,-2,0,0,-1]:steady?[0,0,1,0,0,0,1,0]:[-1,0,0,-1,-1,0,0,-1])[f]:working?[0,0,1,0][f]:f===1?-1:0,
-      blink=!moving&&!working&&f===2,lean=working&&f===2?1:0,
+      bob=moving?(brisk?[-2,0,0,-1,-2,0,0,-1]:steady?[0,0,1,0,0,0,1,0]:[-1,0,0,-1,-1,0,0,-1])[f]:
+        dance?[0,-2,0,-1][f]:seated?(sleep?6:3)+(f===2?1:0):working?[0,0,1,0][f]:f===1?-1:0,
+      blink=sleep||(!moving&&!working&&!talk&&f===2&&!speaking),
+      lean=sleep?3:dance?[-2,0,2,0][f]:speaking?[0,1,2,1][f]:working&&f===2?1:0,
       skirt=id==='editor'||id==='host', phones=['montage','sound','cut','sound2','coord','shoot'].includes(person);
     const armMove=working?[0,1,3,1][f]:0;
     function legs(){
+      if(seated){
+        // Bent knees and a visible seat edge keep the feet on the same tile.
+        box(-10,-8,20,8,ink);box(-9,-7,18,6,'#374974');r(-8,-7,16,2,'#6784b1');
+        for(const d of [-1,1]){
+          const x=d*5+(back?-1:1)*2;
+          box(x-4,-7,9,7,ink);r(x-3,-6,7,4,denim);r(x-2,-6,5,1,'#768bc2');
+          box(x-3,-3,8,5,ink);r(x-2,-2,6,2,low);r(x-2,0,6,1,high);
+        }
+        return;
+      }
       const chino=id==='producer'||id==='operator';
       for(const side of [1,-1]){
         const phase=(f+(side===1?0:4))%8;
-        const lift=moving?Math.max(0,[3,2,0,0,0,0,1,2][phase]-(steady?1:0)):0;
+        const lift=dance?(f===(side===1?1:3)?4:0):moving?Math.max(0,[3,2,0,0,0,0,1,2][phase]-(steady?1:0)):0;
         const x=side*3+(back?-1:1)*round(step*side*.6);
         line(side*3-3,-11,x-3,-7-lift,ink,6);
         line(side*3-2,-10,x-2,-6-lift,chino?'#84544c':denim,4);
@@ -169,6 +217,17 @@ window.OfficeCast=(()=>{
         r(-3,-15,8,5,cloth);r(-3,-15,8,1,high);
         r(-2,-13,6,3,low);dot(-2,-12,white);dot(2,-13,scarlet);dot(0,-11,aqua);
       }
+      if(person.startsWith('guest')){
+        // A contrast scarf, pocket square, pearl pendant, bow tie, brooch or varsity stripes.
+        switch(person){
+          case 'guest0':r(-5,-19,10,3,'#ec643d');r(-4,-18,8,1,gold);r(-4,-16,3,4,scarlet);dot(-3,-13,lemon);break;
+          case 'guest1':r(-2,-18,5,8,teal[1]);r(-2,-16,5,1,ice);r(3,-15,3,1,cream);dot(4,-16,white);break;
+          case 'guest2':line(-3,-18,0,-15,cream);line(3,-18,0,-15,cream);box(-1,-15,3,3,low);dot(0,-14,aqua);break;
+          case 'guest3':box(-4,-18,4,4,ink);box(1,-18,4,4,ink);r(-3,-17,7,2,scarlet);dot(0,-17,gold);break;
+          case 'guest4':box(-5,-16,5,5,deep);r(-3,-16,1,5,lemon);r(-5,-14,5,1,gold);dot(-3,-14,white);break;
+          case 'guest5':r(-4,-12,9,1,cream);r(-4,-10,9,1,cream);r(0,-17,1,6,deep);break;
+        }
+      }
       g.restore();
     }
     function logo(x,y,color){
@@ -177,10 +236,22 @@ window.OfficeCast=(()=>{
     // The near hand and its prop must overlap the face, the far one sits behind it.
     let nearHand;
     function arm(d){
-      const hold=!avatar&&d===1&&(working||(!back&&(item==='reporter'||item==='producer')));
+      const hold=!avatar&&d===1&&(working||drink||eat||(!activity&&!back&&(item==='reporter'||item==='producer')));
       const swing=(back?-1:1)*round(step*(brisk?.88:steady?.45:.65));
-      const x=hold?9+lean:d*8-swing*d;
-      const y=hold?-14-armMove:(working?-12-armMove:-11+Math.min(swing*d,0));
+      let x=hold?9+lean:d*8-swing*d;
+      let y=hold?-14-armMove:(working?-12-armMove:-11+Math.min(swing*d,0));
+      if(dance){
+        const beat=(f+(d<0?2:0))%4;
+        x=d*[14,14,12,13][beat];y=[-19,-26,-20,-14][beat];
+      }else if(speaking){
+        x=d>0?[10,13,16,14][f]:[-9,-10,-11,-10][f];
+        y=d>0?[-13,-18,-22,-17][f]:[-12,-14,-13,-12][f];
+      }else if(podcast){x=d*8;y=-12}
+      else if(sleep){x=d*6;y=-11}
+      else if(play){x=d*7;y=-13+f%2}
+      else if(eat&&d===1){x=[11,8,6,9][f];y=[-14,-17,-20,-16][f]}
+      else if(drink&&d===1){x=[11,14,13,12][f];y=[-15,-19,-22,-18][f]}
+      else if(talk&&d===1){x=[10,13,14,12][f];y=[-13,-19,-17,-15][f]}
       line(d*6-3,-20,x-3,y-3,ink,6);
       line(d*6-2,-19,x-2,y-2,low,4);
       line(d*6-2,-19,x-2,y-3,cloth,3);
@@ -199,7 +270,35 @@ window.OfficeCast=(()=>{
       else hand();
     }
     function tool(x,y){
-      if(item==='keys'){
+      if(drink){
+        // A sparkling, stemmed glass raised for a toast.
+        r(x-1,y-6,3,7,ink);r(x,y-5,1,6,ice);
+        box(x-4,y-11,9,8,ink);box(x-3,y-10,7,6,ice);
+        r(x-3,y-9,7,3,'#ec9330');r(x-2,y-6,5,2,gold);
+        r(x-2,y-9,1,4,lemon);r(x-3,y-10,7,1,white);
+        dot(x+1,y-6-f%3,cream);dot(x+2,y-11-f,lemon);
+        if(f===2){r(x+3,y-13,5,1,lemon);r(x+5,y-15,1,5,white)}
+      }else if(eat){
+        box(x-5,y-7,11,8,ink);r(x-4,y-5,9,5,'#c1612c');r(x-4,y-5,9,1,jade[2]);
+        r(x-4,y-3,9,1,lemon);r(x-4,y-6,9,2,gold);r(x-3,y-7,7,1,gold);
+        dot(x-2,y-6,cream);dot(x+1,y-6,cream);
+      }else if(item==='calculator'){
+        box(x-3,y-8,8,10,ink);r(x-2,y-7,6,2,aqua);
+        for(let i=0;i<6;i++)r(x-2+i%3*2,y-4+(i>2?2:0),1,1,i===5?gold:white);
+      }else if(item==='book'||item==='folder'){
+        box(x-3,y-8,10,9,ink);r(x-2,y-7,8,7,item==='book'?berry[1]:gold);
+        r(x-1,y-7,1,7,item==='book'?gold:'#bf651d');r(x,y-6,5,2,cream);
+        if(item==='book')r(x+3,y-3,2,3,lemon);
+      }else if(item==='laptop'){
+        box(x-5,y-9,14,9,ink);r(x-4,y-8,12,7,denim);
+        for(let i=0;i<4;i++)r(x-2+i*2,y-3-(f+i)%4,1,2+(f+i)%4,aqua);
+        r(x-6,y,16,2,ink);r(x-5,y,14,1,ice);
+      }else if(item==='phone'||item==='tablet'||item==='badge'){
+        const w=item==='tablet'?9:6;
+        box(x-2,y-9,w+2,11,ink);r(x-1,y-8,w,8,item==='badge'?cream:denim);
+        box(x,y-7,4,4,item==='badge'?cobalt[2]:aqua);
+        r(x,y-2,w-2,1,item==='badge'?denim:gold);
+      }else if(item==='keys'){
         oval(x+2,y-5,3,3,ink);oval(x+2,y-5,2,2,ice);oval(x+2,y-5,1,1,night);
         line(x+4,y-4,x+7,y,ink,3);line(x+4,y-4,x+7,y,gold,2);r(x+5,y,3,2,gold);
       }else if(item==='lamp'){
@@ -217,6 +316,7 @@ window.OfficeCast=(()=>{
         r(x,y-7,3,9,ink);r(x+1,y-6,1,8,denim);
         box(x-2,y-9,7,6,ink);r(x-1,y-8,5,3,denim);r(x,y-8,3,1,ice);
         r(x-1,y-5,5,3,'#0064df');r(x,y-4,3,1,white);
+        if(live)r(x+3,y-7,2,2,scarlet);
       }else if(item==='operator'){
         box(x-4,y-8,10,9,ink);r(x-3,y-7,8,4,denim);
         r(x-2,y-6,3,2,night);dot(x+3,y-6,f===0?'#752e40':scarlet);
@@ -231,6 +331,25 @@ window.OfficeCast=(()=>{
         box(x-2,y-7,8,10,ink);r(x-1,y-6,6,7,screen?denim:cream);
         r(x,y-5,4,1,screen?aqua:'#527194');r(x,y-3,3,1,screen?gold:ice);
         if(!screen)r(x,y-8,4,2,'#aa6c41');
+        if(item==='script')line(x+2,y-1,x+6,y-5,gold,2);
+      }
+    }
+    function pastime(){
+      if(play&&!back){
+        const y=-15+f%2;
+        for(const d of [-1,1]){
+          box(d*5-2,y,5,8,ink);
+          r(d*5-1,y+2,3,5,'#7485b5');
+        }
+        box(-7,y-1,15,7,ink);box(-6,y,13,5,white);
+        r(-5,y+2,4,1,night);r(-4,y+1,1,3,night);
+        r(3,y+1,2,2,f%2?scarlet:gold);dot(2,y+3,'#0077ff');
+        dot(0,y+1,teal[2]);
+      }else if(sleep){
+        box(-10,-13,22,10,ink);box(-9,-12,20,8,low);
+        r(-8,-11,18,3,cloth);r(-7,-12,14,1,high);
+        for(let i=-6;i<=6;i+=4){r(i,-11,2,6,deep);r(i,-10,2,1,accent)}
+        r(-8,-6,18,1,cloth);r(-7,-5,16,1,high);
       }
     }
     function hairBehind(){
@@ -256,7 +375,7 @@ window.OfficeCast=(()=>{
       }
     }
     function eyes(){
-      const glasses=['editor','copy','design','archive','fact','intern'].includes(person);
+      const glasses=['editor','copy','design','archive','fact','intern','guest0','guest3'].includes(person);
       for(const d of [-1,1]){
         const x=d*4;
         if(!blink){
@@ -267,28 +386,31 @@ window.OfficeCast=(()=>{
         }else r(x-1,2,3,1,ink);
         r(x-1+d,4,3,1,blush);
         if(glasses){
-          const frame=person==='editor'?'#9b2743':person==='archive'?'#973e26':night;
+          const frame=person==='editor'?'#9b2743':person==='archive'?'#973e26':person==='guest0'?plum[0]:person==='guest3'?'#68402c':night;
           r(x-3,-1,7,1,frame);r(x-3,0,1,4,frame);r(x+3,0,1,4,frame);
           r(x-2,4,5,1,frame);dot(x-2,0,white);dot(x+3*d,-1,scarlet);
         }
       }
       if(glasses)r(0,0,1,1,night);
-      if(['cut','plan','field','intern','copy'].includes(person))for(const d of [-1,1]){dot(d*3,4,shade);dot(d*5,5,shade);}
+      if(['cut','plan','field','intern','copy','guest4'].includes(person))for(const d of [-1,1]){dot(d*3,4,shade);dot(d*5,5,shade);}
       dot(0,3,skinMid);
-      if(['producer','operator','light','fact'].includes(person)){
+      if(['producer','operator','light','fact','guest1'].includes(person)){
         for(const d of [-1,1]){
           r(6*d-1,3,2,4,dark);r(5*d-1,5,3,3,mid);r(4*d-1,6,3,3,dark);
           r(2*d-1,5,3,2,dark);
         }
         r(-3,7,7,3,dark);r(-2,8,5,1,mid);r(-1,6,3,1,ink);dot(2,5,cream);
       }else{
-        if(['sound','shoot','design'].includes(person)){r(-2,8,5,2,dark);r(-1,8,3,1,lit);}
+        if(['sound','shoot','design','guest5'].includes(person)){r(-2,8,5,2,dark);r(-1,8,3,1,lit);}
         r(-1,6,3,1,female?'#b53e4a':'#853e40');
         if(!blink&&id!=='sound')dot(2,5,shade);
-        if(['driver','coord'].includes(person)){
+        if(['driver','coord','guest3'].includes(person)){
           r(-4,5,9,1,mid);r(-3,4,7,1,dark);r(-5,5,2,2,dark);r(4,5,2,2,dark);
         }
       }
+      if((talk||live||speaking)&&f%2){r(-1,5,4,3,ink);r(-1,5,3,1,cream);r(0,7,2,1,scarlet)}
+      if(podcast&&f===2){r(-2,6,5,2,ink);r(-1,6,3,1,white);dot(-3,5,shade);dot(3,5,shade);}
+      if(dance||drink){r(-2,5,5,2,ink);r(-1,5,3,1,cream);r(-1,7,3,1,scarlet)}
     }
     // Local to the eye line. Each fringe and crown has its own silhouette.
     function fringe(){
@@ -336,6 +458,30 @@ window.OfficeCast=(()=>{
       }
     }
     function accessories(){
+      if(!back){
+        if(person==='guest0'){line(-8,-9,-5,-6,gold,2);dot(-8,-9,lemon);dot(-5,-6,cream)}
+        if(person==='guest1'){line(2,-10,5,-11,ginger[2],2);dot(4,-11,gold)}
+        if(person==='guest2'){
+          line(-4,-6,-2,-6,cream);line(-3,-7,-3,-5,cream);
+          box(-11,5,4,5,gold);r(-10,6,2,3,aqua);dot(-10,6,cream);
+        }
+        if(person==='guest3'){line(-5,-4,1,-9,shine,2);r(5,-9,2,4,mid);r(7,-7,1,3,lit)}
+        if(person==='guest4'){box(4,-9,5,5,gold);r(6,-10,1,7,lemon);r(3,-7,7,1,lemon);dot(6,-7,white)}
+        if(person==='guest5'){line(-4,-6,0,-10,'#16d5d9',2);line(-4,-6,-2,-8,aqua)}
+      }
+      if(podcast){
+        // Padded headband, brushed steel yokes, and two full-size isolating ear cups.
+        box(-8,-15,17,5,ink);r(-6,-14,13,2,denim);r(-5,-14,10,1,ice);
+        for(const d of [-1,1]){
+          const x=d*12;
+          line(d*7-1,-14,x-1,-8,ink,3);line(d*7,-13,x,-7,ice);
+          r(x-1,-8,3,8,ink);r(x,-7,1,5,white);
+          box(x-3,-4,7,11,ink);box(x-2,-3,5,9,denim);
+          r(x-1,-3,3,1,ice);r(x-1,4,3,1,night);
+          box(x-2,-1,5,5,night);box(x-1,0,3,3,speaking?gold:aqua);dot(x,1,white);
+        }
+        return;
+      }
       if(['operator','driver','artist','stage'].includes(person)){
         const cap=id==='operator',red=person==='driver'?low:cap?'#b02a3b':'#9e205d',pink=person==='driver'?cloth:cap?scarlet:'#fc4583';
         oval(cap?0:-1,-8,11,5,ink);
@@ -391,7 +537,7 @@ window.OfficeCast=(()=>{
     }
     function head(){
       // Tilting the work pose doesn't change the soles or the pathing anchor.
-      g.save();g.translate(lean,-30);
+      g.save();g.translate(lean,sleep?-27:podcast?-30+(speaking?[0,-1,0,0][f]:[0,0,1,-1][f]):play||eat?-29:-30);
       oval(0,0,11,10,ink);oval(0,-2,11,10,ink);
       oval(0,-1,10,10,dark);oval(0,-3,10,8,mid);
       oval(-2,-6,7,5,lit);r(-5,-10,5,1,shine);
@@ -438,7 +584,7 @@ window.OfficeCast=(()=>{
       g.restore();
     }
     if(!avatar)legs();
-    g.translate(0,bob);
+    g.translate(dance?lean:0,bob);
     hairBehind();
     if(!back)arm(1);
     torso();
@@ -446,21 +592,33 @@ window.OfficeCast=(()=>{
     arm(-1);
     head();
     if(nearHand)nearHand();
+    pastime();
     return c;
   }
-  function frame(id,back,moving,working,f,avatar=false){
+  function frame(id,back,moving,working,f,avatar=false,activity='',prop=''){
     if(!phases.includes(id))id='player';
-    const key=id+':'+(+back)+(moving?'m':working?'w':avatar?'a':'i')+f;
-    if(!sprites.has(key))sprites.set(key,paint(id,back,moving,working,f,avatar));
-    return sprites.get(key);
+    const key=id+':'+(+back)+(moving?'m':working?'w':avatar?'a':'i')+f+activity+':'+prop;
+    const cache=demoRigs[id]||id.startsWith('guest')?demoSprites:sprites;
+    let sprite=cache.get(key);
+    if(!sprite){
+      sprite=paint(id,back,moving,working,f,avatar,activity,prop);
+      // Keep at most one full two-direction walk cycle per demo employee plus portraits.
+      if(cache===demoSprites&&cache.size>=1024)cache.delete(cache.keys().next().value);
+      cache.set(key,sprite);
+    }
+    return sprite;
   }
   function draw(ctx,actor,x,y,t=0){
-    const moving=!!actor.moving, working=!moving&&!!actor.working, back=actor.dy<0;
+    const moving=!!actor.moving||actor.activity==='walk', back=actor.dy<0;
+    const activity=moving?'':actor.activity||'';
+    const working=!moving&&(activity?activity==='work'||activity==='live':!!actor.working);
+    const prop=working&&activity?tools[actor.onCamera&&activity==='live'?'reporter':actor.team]||'':'';
     const index=Math.max(0,phases.indexOf(actor.id));
     const phase=Math.max(0,t)+index*.237;
-    const f=moving?Math.floor(phase*(index<10?12:10+index%5))%8:working?Math.floor(phase*6)%4:
+    const f=moving?Math.floor(phase*(index<10?12:10+index%5))%8:
+      rates[activity]?Math.floor(phase*rates[activity])%4:working?Math.floor(phase*6)%4:
       phase%3.6>3.48?2:phase%2.1>1.3?1:0;
-    const s=frame(actor.id,back,moving,working,f);
+    const s=frame(actor.id,back,moving,working,f,false,activity,prop);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     ctx.translate(round(x),round(y));
@@ -469,6 +627,19 @@ window.OfficeCast=(()=>{
     ctx.fillRect(-5,-3,11,1);ctx.fillRect(-9,-2,19,1);ctx.fillRect(-11,-1,23,3);
     ctx.fillRect(-9,2,19,1);ctx.fillRect(-5,3,11,1);
     ctx.drawImage(s,-22,-48);
+    // Occasional marks above heads stay readable even for mirrored sprites.
+    if((activity==='sleep'||activity==='dance')&&phase%6<1.6){
+      if(actor.dx<0)ctx.scale(-1,1);
+      const u=actor.dx<0?-19:13,v=(activity==='sleep'?-35:-39)-Math.floor(phase%6*5);
+      ctx.fillStyle=ink;
+      ctx.fillRect(u-1,v-1,8,8);
+      if(activity==='sleep'){
+        ctx.fillStyle=ice;ctx.fillRect(u,v,6,1);ctx.fillRect(u,v+5,6,1);
+        for(let i=1;i<5;i++)ctx.fillRect(u+4-i,v+i,2,1);
+      }else{
+        ctx.fillStyle=lemon;ctx.fillRect(u,v+4,4,2);ctx.fillRect(u+3,v,1,5);ctx.fillRect(u+3,v,3,2);
+      }
+    }
     ctx.restore();
   }
   function portrait(ctx,id,x,y,size){

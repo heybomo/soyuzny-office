@@ -38,8 +38,174 @@
   const person=id=>v.people[id]||crew.describe(groups,id);
   let v=shift.view(game),time=0,last=0,paused=false,speed=1,goal=null,marker=null,timer,focusId='',hovered=null,hoverAt=null,keys=new Set(),
     width,height,dpr,sky,scale,cx,cy,manual=false,follow=true,zoom=1,catAt=4,saveAt=0,chatter=6,soundCtx;
+  // A separate cast and clock let the regular campaign resume at its own checkpoint.
+  const demoParam=new URLSearchParams(location.search).get('demo');
+  const demo=demoParam===null?null:OfficeDemo.create(OfficeRoster,{free,path,walk,project},demoParam);
+  const crowd=demo?[...demo.staff,cat]:Object.values(actors);
+  const pod=demo?.podcast;
+  const podProps=demo&&props.filter(a=>!(a.x===0&&[10,12].includes(a.y)||a.x===3&&a.y===13||a.x===1&&a.y===11));
+  let watch=null,skyMinute=-1,watchKey='';
+  function switchMode(){
+    const url=new URL(location.href);
+    if(demo)url.searchParams.delete('demo');else url.searchParams.set('demo','1');
+    save();location.assign(url.href)
+  }
+  $('demoSwitch').onclick=switchMode;
+  if(demo){
+    document.body.classList.add('observing');
+    $('watchBar').hidden=false;
+    $('demoSwitch').querySelector('span').textContent='К игре';
+    $('demoSwitch').title='Вернуться к своей смене';
+    $('world').setAttribute('aria-label','Редакция. Выберите коллегу или двигайте карту. Пробел — пауза. F — полный экран.');
+    $('focus').setAttribute('aria-label','Показать весь этаж');
+    $('focus').title='Весь этаж';
+    $('speed').title='Скорость демонстрации';
+    $('watchPlan').onclick=$('watchInfo').onclick=watchSchedule;
+    $('watchTeam').onclick=watchRoster;
+    $('help').setAttribute('aria-label','О демонстрации');
+    for(const a of [...demo.staff,...pod.visitors])cast[a.id]=[a.name,a.role];
+    $('podButton').onclick=()=>$('podButton').getAttribute('aria-pressed')==='true'?recenter():showSet();
+    follow=false
+  }
+  function showSet(){
+    if(!pod?.scene)return;
+    watch=null;follow=false;
+    zoom=1;adjust();
+    zoom=Math.min(3.35,width/208,(height-(height<500?108:168))/169)/scale;
+    cx=-315;cy=206;adjust();
+    $('podButton').setAttribute('aria-pressed','true');
+    $('podButton').title='Показать весь этаж'
+  }
+  function leaveSet(){
+    $('podButton').setAttribute('aria-pressed','false');
+    $('podButton').title='Приблизить место съёмки в опенспейсе'
+  }
+  function podcastHud(){
+    const scene=pod.scene,button=$('podButton');
+    if(!scene&&button.getAttribute('aria-pressed')==='true')recenter();
+    button.hidden=!scene;
+    if(!scene)return;
+    button.dataset.phase=scene.phase;
+    const status={setup:'Подготовка',arrival:'Встреча гостей',recording:'Запись · '+scene.minutes+'/60 мин',wrap:'Завершение'};
+    $('podPhase').textContent='Подкаст · '+status[scene.phase];
+    $('podName').textContent=scene.name+(scene.phase==='wrap'?'':scene.count===1?' · 1 гость':' · 2 гостя')
+  }
+  function updateSky(force=false){
+    const minute=demo?.state().m;
+    const bin=demo?Math.floor(minute/5):0;
+    if(!force&&skyMinute===bin)return;
+    skyMinute=bin;
+    sky=skyline(Math.max(320,round(width/1.6)),Math.max(240,round(height/1.6)),minute)
+  }
+  function watchHud(){
+    const {day,m,phase,edition,ready,speed:rate,headline,sub,live,rush}=demo.state();
+    const k=[day,m,rate,headline,paused,modal.open].join('/');
+    if(k===watchKey)return;
+    watchKey=k;
+    const isNow=rate===1;
+    $('time').textContent=OfficeDemo.clock(m);
+    $('day').textContent=isNow?'Москва':'Показ';
+    $('speed').textContent=rate+'×';
+    $('paused').hidden=!paused||modal.open;
+    $('pauseBtn').querySelector('use').setAttribute('href',paused?'#play':'#pause');
+    $('pauseBtn').setAttribute('aria-label',paused?'Продолжить':'Пауза');
+    $('watchBar').dataset.phase=phase;
+    $('watchPhase').textContent=(live?'● ЭФИР':rush?'● ПЕРЕД ЭФИРОМ':'● ДЕМО')+' · '+(isNow?'МСК':'ускорено');
+    $('watchTitle').textContent=headline;
+    $('watchDetail').textContent=edition&&!live?ready+' из '+edition.rows+' строк · '+sub:sub;
+    podcastHud();
+    updateSky()
+  }
+  function rateUp(){
+    const rates=[1,60,300,900],i=rates.indexOf(demo.state().speed);
+    const rate=rates[(i+1)%rates.length];
+    demo.setRate(rate);paused=false;watchHud();
+    toast(rate===1?'Сейчас в Москве':rate===60?'Минута за секунду':rate===300?'Пять минут за секунду':'Сутки за 96 секунд')
+  }
+  function watchSchedule(){
+    show('Расписание','Демонстрация · 24-й этаж');
+    const {m,speed:rate}=demo.state();
+    choice('Сейчас в Москве · '+OfficeDemo.clock(OfficeDemo.moscow()),'Вернуться к реальному времени',()=>{
+      paused=false;demo.setRate(1);close()
+    },rate===1);
+    note('Выберите сцену. В показе минута пройдёт за секунду. Скорость меняется кнопкой рядом с часами.');
+    for(const [at,label,hint] of OfficeDemo.schedule){
+      const b=choice(OfficeDemo.clock(at)+'  ·  '+label,hint,()=>{
+        paused=false;demo.seek(at);watch=null;recenter();if(pod.scene)showSet();close()
+      });
+      if(rate!==1&&at===m)b.classList.add('main')
+    }
+  }
+  function watchRoster(){
+    show('Коллеги','59 героев · 10 подразделений');
+    note('Выберите сотрудника, чтобы найти его на этаже.');
+    const departments=new Set(demo.staff.map(p=>p.dept));
+    for(const dept of departments){
+      const group=demo.staff.filter(p=>p.dept===dept);
+      $('body').append(element('h3',dept+' · '+group.length));
+      for(const p of group){
+        const b=choice('','',()=>watchPerson(p)),image=element('canvas','','face'),span=element('span');
+        b.className='person';image.width=image.height=46;face(p.id,image);
+        span.append(element('strong',p.name),element('small',p.role));b.append(image,span)
+      }
+    }
+  }
+  function watchPerson(a){
+    show(a.name,a.role,a.id);note(a.dept);
+    row('На этаже',demo.description(a),true);
+    if(a.activity!=='sleep')note('«'+(a.until>time?a.say:demo.line(a))+'»');
+    choice('Следить за героем','Перетащите карту, чтобы снять фокус',()=>{
+      if(a.team==='guest'&&!pod.guests.includes(a)){close();toast('Гость уже покинул этаж');return}
+      leaveSet();watch=a;zoom=Math.max(1.5,zoom);if(a.activity!=='sleep')demo.speak(a);close()
+    },true);
+    choice('Все коллеги','',watchRoster)
+  }
+  function watchHelp(){
+    show('Офис круглые сутки','Демонстрация · Москва');
+    note('59 героев работают с 10:00 до 19:30. Новости выходят в 13:00, 15:00 и 19:00. С 15:00 до 16:00 — обед. Дежурная группа присоединяется после выпуска.');
+    note('В 11:00, 13:30 и 16:30 в опенспейсе записывают часовые подкасты с одним или двумя гостями. Нажмите на микрофон, чтобы увидеть съёмку крупно.');
+    note('После смены начинаются игры и танцы, ночью все отдыхают. Утром цикл повторяется сам. Бюджет и прогресс вашей игры не меняются.');
+    note('Кнопка у часов меняет скорость. В расписании можно выбрать сцену. Нажмите на коллегу, чтобы увидеть его должность. Пробел — пауза, F — полный экран.');
+    choice('Открыть расписание','',watchSchedule,true);
+    choice('Вернуться к игре','Продолжить свою смену',switchMode);
+    $('body').append(element('small','Состав отделов основан на штатном списке. Имена, реплики, действия, длительность выпусков, темы и время подкастов, гости и досуг вымышлены.'))
+  }
+  function watchTick(dt){
+    if(!paused){
+      demo.tick(dt);
+      time=demo.state().now;
+      if(time>=catAt){
+        catAt=time+9+Math.random()*7;
+        const [x,y]=[[3,12],[12,11],[7,9],[4,2],[9,9],[10,5]][Math.floor(Math.random()*6)];
+        cat.route=path(cat,{x,y})
+      }
+      walk(cat,dt,2.4)
+    }
+    watchHud();
+    if(watch?.team==='guest'&&!pod.guests.includes(watch))recenter();
+    if(watch){
+      const [x,y]=project(watch.x,watch.y);
+      cx=x;cy=y-22
+    }
+  }
+  function watchBubbles(){
+    const visible=[],pad=14,top=height<500?62:81,bottom=height-(width<=585?106:104);
+    const candidates=[...demo.staff,...pod.guests].filter(p=>p===watch||p.until>time).sort((a,b)=>(b===watch)-(a===watch)||b.until-a.until);
+    for(const p of candidates){
+      let [x,y]=screen(p.u,p.v-46);y-=19;
+      if(x<0||x>width||y<top||y>bottom)continue;
+      const text=p.until>time?p.say:p.name;
+      ctx.font='1000 14px Nunito, sans-serif';
+      const w=Math.min(width-10,ctx.measureText(text).width+18);
+      const clamped=clamp(x,w/2+4,width-w/2-4);
+      if(visible.some(q=>Math.abs(q.x-clamped)<(w+q.w)/2+4&&Math.abs(q.y-y)<34))continue;
+      visible.push({x:clamped,y,w});
+      tag(x,y,text,p===watch?'#73f8ff':'#fff6dc','#17244a');
+      if(visible.length>=(width<640?2:4))break
+    }
+  }
   function save(){
-    if(!available)return;
+    if(demo||!available)return;
     try{localStorage.setItem(key,JSON.stringify({version:1,game,social,pos:[round(me.x),round(me.y)]}))}catch{available=false}
   }
   function beep(freq=520){
@@ -63,6 +229,7 @@
     const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);OfficeCast.portrait(c,id,0,0,el.width)
   }
   function hud(){
+    if(demo)return watchHud();
     v=shift.view(game);
     for(const k of ['time','slot','budget','trust'])$(k).textContent=v[k];
     $('day').textContent='День '+v.day;
@@ -80,7 +247,7 @@
   }
   // Breadth-first routes on the walkable part of the office. The shortest
   // accessible tile next to a prop also works for multi-tile furniture.
-  function path(a,to,radius=0){
+  function path(a,to,radius=0,avoidSet=false){
     const x=round(a.x),y=round(a.y),queue=[{x,y}],seen=new Set([x+','+y]);
     let best=queue[0];
     for(let i=0;i<queue.length;i++){
@@ -88,6 +255,7 @@
       if(dist(n,to)<=radius+.01){best=n;break}
       for(const [u,w] of [[1,0],[0,1],[-1,0],[0,-1]]){
         const x=n.x+u,y=n.y+w,s=x+','+y;
+        if(avoidSet&&OfficePodcast.inSet(x,y)&&!OfficePodcast.inSet(n.x,n.y))continue;
         if(!seen.has(s)&&free(x,y)){seen.add(s);queue.push({x,y,from:n})}
       }
     }
@@ -177,9 +345,10 @@
     width=canvas.clientWidth;height=canvas.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
     canvas.width=round(width*dpr);canvas.height=round(height*dpr);
     ctx.imageSmoothingEnabled=false;
-    sky=skyline(Math.max(320,round(width/1.6)),Math.max(240,round(height/1.6)));
+    updateSky(true);
     // Fullscreen and orientation changes keep the current map position.
     adjust(cx===undefined);
+    if(pod?.scene&&$('podButton').getAttribute('aria-pressed')==='true')showSet();
     if(modal.open)draw()
   }
   function fit(){return Math.min(width/1060,(height-64)/610)}
@@ -200,6 +369,7 @@
     zoom*=scale/clamp(old*n,.001,100);adjust()
   }
   function recenter(){
+    if(demo){leaveSet();watch=null;zoom=1;follow=false;adjust(true);return}
     manual=false;follow=true;zoom=1;adjust(true);
     if(width/scale<850)[cx,cy]=project(me.x,me.y)
   }
@@ -222,10 +392,41 @@
   }
   function tag(x,y,text,bg,fg){
     ctx.font='1000 14px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    let w=Math.max(24,Math.ceil(ctx.measureText(text).width+14));
+    let w=Math.min(width-8,Math.max(24,Math.ceil(ctx.measureText(text).width+14)));
     x=round(clamp(x,w/2+3,width-w/2-3));y=round(y);
     r(x-w/2-2,y-14,w+4,27,'#151e40');r(x-w/2,y-12,w,23,bg);r(x-4,y+11,8,4,'#151e40');r(x-2,y+11,4,2,bg);
-    ctx.fillStyle=fg;ctx.fillText(text,x,y)
+    ctx.fillStyle=fg;ctx.fillText(text,x,y,width-24)
+  }
+  function demoEffects(){
+    const {phase,live,rush}=demo.state();
+    if(!live)r(-19,-96,38,14,'#121a48a6');
+    if(live||rush){
+      const led=live?'#ff3656':'#ffb840';
+      for(const side of [-1,1]){
+        r(side*48-3,-90,7,8,'#1b2646');
+        r(side*48-2,-89,5,5,live||Math.sin(time*5)>0?led:'#783643')
+      }
+      if(live){
+        ctx.save();
+        ctx.fillStyle='#fffdbe20';
+        for(const k of [-1,1]){
+          ctx.beginPath();ctx.moveTo(k*125,6);ctx.lineTo(k*37,72);ctx.lineTo(-k*28,59);ctx.closePath();ctx.fill()
+        }
+        ctx.restore()
+      }
+    }else if(phase==='party'||phase==='late'){
+      const colors=['#fc6fc2','#66efff','#ffcf4f','#7aff96','#ad73ff'];
+      for(let i=0;i<32;i++){
+        const [x,y]=project(5+i%6,6+Math.floor(i/6));
+        ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+26,y);ctx.lineTo(x,y+13);ctx.lineTo(x-26,y);ctx.closePath();
+        ctx.fillStyle=colors[(i+Math.floor(time*1.6))%5]+'44';ctx.fill()
+      }
+      for(let i=-16;i<=16;i++){
+        const y=-78+Math.abs(i)*12+Math.sin(i*.65)**2*10;
+        const col=colors[(i+20+Math.floor(time))%5];
+        r(i*24-3,y-2,7,9,col);r(i*24-1,y,3,4,'#fffada')
+      }
+    }
   }
   let order=[];
   function draw(){
@@ -233,7 +434,8 @@
     const [ox,oy]=screen(0,0);ctx.translate(round(ox),round(oy));ctx.scale(scale,scale);
     ctx.drawImage(facade,-560,-128);ctx.drawImage(floor,-560,-128);
     // Warm sky around the third bulletin. The control-room meters follow the clock.
-    if(game.minute>990){
+    if(demo)OfficeArt.windows(ctx,demo.state().m);
+    else if(game.minute>990){
       ctx.fillStyle='rgba(245,105,72,'+Math.min(.18,(game.minute-990)/850)+')';
       ctx.fillRect(-1200,-1000,2400,2000)
     }
@@ -241,13 +443,17 @@
       const n=1+Math.round(4*(1+Math.sin(i*3.1+time*5)+.4*Math.cos(i+time)));
       r(370+i*5,Math.round((370+i*5)/2-26)-n,3,n,i%5?'#5edbb6':'#ffb53c')
     }
-    if(v.minutesLeft<10&&!v.ended&&Math.cos(time*7)>0)r(-20,-97,40,16,'#fffaae44');
-    order=props.concat(Object.values(actors));
-    for(const a of Object.values(actors)){
+    if(demo)demoEffects();
+    else if(v.minutesLeft<10&&!v.ended&&Math.cos(time*7)>0)r(-20,-97,40,16,'#fffaae44');
+    if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'back');
+    const onFloor=pod?.guests.length?crowd.concat(pod.guests):crowd;
+    order=(pod?.scene?podProps:props).concat(onFloor);
+    for(const a of onFloor){
       [a.u,a.v]=project(a.x,a.y).map(round);a.depth=a.x+a.y+.27
     }
     order.sort((a,b)=>a.depth-b.depth);
     if(marker)diamond(...project(marker.x,marker.y),'#faffff');
+    if(watch)diamond(watch.u,watch.v,'#4deffc');
     if(hovered&&hovered!==me)diamond(hovered.u,hovered.v,'#fff99a');
     for(const a of order){
       const x=a.u,y=a.v;
@@ -268,9 +474,12 @@
       if(a===me&&social.coffee){r(x+8,y-17,7,7,'#fff4d9');r(x+9,y-17,5,2,'#95462d');r(x+9,y-14,5,2,'#0077ff')}
       if(a===me&&social.hat){r(x-10,y-44,20,4,'#122653');r(x-7,y-50,14,7,social.hat===1?'#ff477a':'#ffcc39');r(x-2,y-53,4,3,'#fff8df')}
     }
-    crew.draw(groups,ctx);
+    if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'front');
+    if(demo)OfficeArt.lighting(ctx,demo.state().m,time);
+    else crew.draw(groups,ctx);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    for(const a of Object.values(actors)){
+    if(demo)watchBubbles();
+    else for(const a of crowd){
       let [x,y]=screen(a.u,a.v-(a===cat?20:45));y-=18;
       if(x<-15||x>width+15||y<0||y>height)continue;
       if(a.until>time)tag(x,y-6,a.say,'#fff6dc','#272046');
@@ -283,7 +492,7 @@
   }
   function pick(px,py){
     const x=(px-width/2)/scale+cx,y=(py-height/2)/scale+cy;
-    for(const a of Object.values(actors)){
+    if(!demo)for(const a of crowd){
       if(v.people[a.id]?.urgent&&Math.abs(x-a.u)<Math.max(14,14/scale)&&y-a.v<=1&&y-a.v>=-45-32/scale)return a
     }
     for(let i=order.length-1;i>=0;i--){
@@ -307,7 +516,8 @@
   function unhover(){hoverAt=hovered=null;$('hover').hidden=true}
   function loop(now){
     const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
-    if(!modal.open&&!paused&&!document.hidden&&!v.ended)simulate(dt);
+    if(demo){if(!document.hidden)watchTick(dt)}
+    else if(!modal.open&&!paused&&!document.hidden&&!v.ended)simulate(dt);
     if(!document.hidden&&!modal.open)draw();
     requestAnimationFrame(loop)
   }
@@ -442,13 +652,16 @@
       const {sound,hat}=social;social={...fresh(),sound,hat};paused=false;speed=1;perform('nextDay');recenter()
     },true);
     choice('Развитие канала',v.budget+' монет',growth)
+    choice('Демонстрация','Посмотреть жизнь редакции в реальном времени',switchMode);
   }
   function help(){
+    if(demo)return watchHelp();
     show('Как играть','СОЮЗНЫЙ ОФИС · 24-й этаж','player');
     note('Нажмите на пол, чтобы идти, или на коллегу, чтобы подойти и поговорить. Кнопка с портретом сразу ведёт к текущей задаче.');
     note('Успейте собрать выпуски к 13:00, 15:00 и 19:00. Сначала решайте вопросы с жёлтым «!». В меню время останавливается.');
     note('Загляните в «Коллеги». Девять улыбок приносят 20 монет, доставка папки — ещё 5. Загляните на кухню, в гримёрку и к коту Титру.');
     note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом. Для полного экрана нажмите кнопку с четырьмя уголками или клавишу F.');
+    choice('Демонстрация','59 героев · Жизнь офиса по Москве',switchMode);
     choice(social.sound?'Выключить звуки':'Включить звуки','',()=>{social.sound=!social.sound;save();help()});
     choice('В редакцию',available?'Смена сохраняется на этом устройстве':'Сохранение на устройстве отключено',close,true);
     $('body').append(element('small','Расписание и типы работы основаны на обезличенной статистике редакции. Коллеги, сюжеты, экономика и планировка вымышлены.'))
@@ -487,7 +700,7 @@
   document.addEventListener('webkitfullscreenchange',syncFullscreen);
   function pause(){paused=!paused;keys.clear();save();hud()}
   for(const [id,fn] of Object.entries({close,mission,report,team,growth,help,wallet:growth,focus:recenter,pauseBtn:pause,plus:()=>changeZoom(1.2),minus:()=>changeZoom(1/1.2),speed:()=>{speed=speed===1?2:speed===2?5:1;hud()}})){
-    $(id).onclick=()=>{if(v.ended&&id!=='close'&&id!=='growth'&&id!=='wallet'&&id!=='help')return summary();fn()}
+    $(id).onclick=()=>{if(demo&&id==='speed')return rateUp();if(!demo&&v.ended&&id!=='close'&&id!=='growth'&&id!=='wallet'&&id!=='help')return summary();fn()}
   }
   modal.oncancel=e=>{e.preventDefault();close()};
   modal.onclick=e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)close()}};
@@ -504,7 +717,7 @@
     }
     const [x,y]=pointers.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y;
     if(!dragged&&Math.hypot(dx,dy)<6)return;
-    dragged=true;follow=false;manual=true;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+    dragged=true;follow=false;manual=true;watch=null;if(demo)leaveSet();pointers.set(e.pointerId,[e.clientX,e.clientY]);
     if(pointers.size===2){
       const [[a,b],[u,w]]=pointers.values(),d=Math.hypot(a-u,b-w);
       if(span>5&&d>5)changeZoom(d/span,(a+u)/2,(b+w)/2);span=d
@@ -512,8 +725,14 @@
   });
   canvas.addEventListener('pointerup',e=>{
     if(!pointers.delete(e.pointerId)||dragged)return;
-    if(v.ended)return summary();
+    if(!demo&&v.ended)return summary();
     const a=pick(e.clientX,e.clientY);
+    if(demo){
+      if(a.team)watchPerson(a);
+      else if(a===cat)toast('Титр · На должности главного по уюту');
+      else watch=null;
+      return
+    }
     if(a.id||a.key)approach(a);else if(a.x>=0&&a.x<16&&a.y>=0&&a.y<16)go(a.x,a.y)
   });
   canvas.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
@@ -525,21 +744,24 @@
   addEventListener('keydown',e=>{
     if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return;
     if(movement.includes(e.code)){
-      e.preventDefault();if(e.repeat)return;cancel();if(paused)pause();keys.add(e.code)
+      e.preventDefault();
+      if(demo){leaveSet();watch=null;cx+=(+['ArrowRight','KeyD'].includes(e.code)-['ArrowLeft','KeyA'].includes(e.code))*28/scale;
+        cy+=(+['ArrowDown','KeyS'].includes(e.code)-['ArrowUp','KeyW'].includes(e.code))*28/scale;return}
+      if(e.repeat)return;cancel();if(paused)pause();keys.add(e.code)
     }else if(!e.repeat){
       if(e.code==='Space'){e.preventDefault();pause()}
-      if(e.code==='KeyE')near();
+      if(e.code==='KeyE'&&!demo)near();
       if(e.code==='KeyF'){e.preventDefault();toggleFullscreen()}
       if(e.code==='Escape'){
         if(inFullscreen())toggleFullscreen();
         else help()
       }
-      if(e.code==='KeyM')team()
+      if(e.code==='KeyM')demo?watchRoster():team()
     }
   });
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{keys.clear();save()});
   document.addEventListener('visibilitychange',()=>{last=performance.now();save()});
   addEventListener('pagehide',save);addEventListener('resize',resize);
-  resize();hud();save();draw();if(v.ended)summary();requestAnimationFrame(loop)
+  resize();hud();if(pod?.scene&&demoParam!=='1')showSet();save();draw();if(!demo&&v.ended)summary();requestAnimationFrame(loop)
 })();
