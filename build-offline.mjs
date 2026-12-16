@@ -3,7 +3,9 @@ import {readFileSync,writeFileSync} from 'node:fs';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const write=(file,value)=>writeFileSync(new URL(file,import.meta.url),value);
 const uri=(file,type)=>'data:'+type+';base64,'+readFileSync(new URL(file,import.meta.url)).toString('base64');
-const html=read('office.html');
+// The standalone site and download start live. The catalogue still opens office.html in play mode.
+const html=read('office.html').replace('<html ','<html data-start="demo" ');
+if(!html.includes('<html data-start="demo"'))throw Error('Missing office start mode');
 write('index.html',html);
 const css=read('office.css').replace(/url\((nunito-[\w-]+\.woff2)\)/g,(_,name)=>'url('+uri(name,'font/woff2')+')');
 const scripts=[];

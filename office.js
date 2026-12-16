@@ -39,7 +39,9 @@
   let v=shift.view(game),time=0,last=0,paused=false,speed=1,goal=null,marker=null,timer,focusId='',hovered=null,hoverAt=null,keys=new Set(),
     width,height,dpr,sky,scale,cx,cy,manual=false,follow=true,zoom=1,catAt=4,saveAt=0,chatter=6,soundCtx;
   // A separate cast and clock let the regular campaign resume at its own checkpoint.
-  const demoParam=new URLSearchParams(location.search).get('demo');
+  const startsLive=document.documentElement.dataset.start==='demo';
+  const modeParams=new URLSearchParams(location.search);
+  const demoParam=modeParams.get('game')==='1'?null:modeParams.get('demo')??(startsLive?'1':null);
   const demo=demoParam===null?null:OfficeDemo.create(OfficeRoster,{free,path,walk,project},demoParam);
   const crowd=demo?[...demo.staff,cat]:Object.values(actors);
   const pod=demo?.podcast;
@@ -48,7 +50,9 @@
   let watch=null,skyMinute=-1,watchKey='',nightZone='';
   function switchMode(){
     const url=new URL(location.href);
-    if(demo)url.searchParams.delete('demo');else url.searchParams.set('demo','1');
+    for(const key of ['game','demo','view'])url.searchParams.delete(key);
+    if(demo&&startsLive)url.searchParams.set('game','1');
+    if(!demo&&!startsLive)url.searchParams.set('demo','1');
     save();location.assign(url.href)
   }
   $('demoSwitch').onclick=switchMode;
