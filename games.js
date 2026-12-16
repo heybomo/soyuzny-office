@@ -123,14 +123,14 @@
   $('#closeButton').onclick=()=>dialog.close();
   $('.save',dialog).onclick=()=>toggle(dialog.dataset.id);
   const saves=$('#saveSheet');
-  const keys={office:'soyuz.office.v1', gallop:'soyuz.gallop.v1', farm:'tri-dvora.v1',
+  const keys={office:'soyuz.office.walk.v1', gallop:'soyuz.gallop.v1', farm:'tri-dvora.v1',
               chess:'shardy.v2.main', gems:'puziblinchiki.v1', kontur:'kontur.v1'};
   function showSaveStatus(){
     if(!saves.open)return;
     for(const key of order){
       const label=games[key].saveLabel;
       try{
-        const found=localStorage.getItem(keys[key])!==null;
+        const found=localStorage.getItem(keys[key])!==null||key==='office'&&localStorage.getItem('soyuz.office.v1')!==null;
         label.dataset.status=found?'local':'unknown';
         label.textContent=found?'Есть данные в этом браузере':'Нет данных в этом браузере';
       }catch{label.textContent='Хранилище браузера недоступно';}
