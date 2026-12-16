@@ -22,7 +22,8 @@ header .block{min-height:54px}
 .brand h1{font-size:20px;letter-spacing:1px;margin:0 13px 0 0;line-height:1;text-align:center}
 .brand img{width:85px;display:block;margin-bottom:3px}
 .brand a,.right #wallet{margin-right:3px;border-right:2px solid #122356;border-radius:6px 0 0 6px}
-.brand a{margin-right:11px}
+.brand a{margin-right:11px;gap:7px}
+@media(max-width:1210px){.brand a span{display:none}}
 .time{gap:4px;padding:3px 4px 3px 12px}
 .time b,#wallet,.row b{display:flex;align-items:center;gap:6px}
 .time b{font-size:20px}
@@ -135,3 +136,7 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
   .tools{flex-direction:row;bottom:calc(100% + 12px)}
   #toast{top:calc(var(--top) + 62px);bottom:auto}
 }
+
+.tools a{color:var(--cyan);border-radius:7px;border-top:2px solid #14234e}
+.tools a:hover{background:#0077ff66;color:white}
+@media(max-height:500px){.tools a{min-height:32px}}

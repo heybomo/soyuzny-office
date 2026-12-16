@@ -9,7 +9,7 @@
 <meta name="description" content="Симулятор телередакции. Знакомьтесь с 27 коллегами, готовьте три выпуска новостей и успейте к эфиру. Играйте прямо в браузере без регистрации.">
 <title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
 <link rel="icon" href="sign.svg">
-<link rel="stylesheet" href="office.css?v=35">
+<link rel="stylesheet" href="office.css?v=36">
 <script defer src="office-art.js?v=34"></script>
 <script defer src="office-cast.js?v=34"></script>
 <script defer src="office-crew.js?v=34"></script>
@@ -33,7 +33,7 @@
 </defs></svg>
 <canvas id="world" tabindex="0" aria-label="Редакция. Ходите кликом, стрелками или WASD. E — поговорить, пробел — пауза. F — полный экран."></canvas>
 <header>
-<div class="block brand"><a href="./soyuzny-office-offline.html" download="soyuzny-office-offline.html" title="Скачать игру для запуска без интернета" aria-label="Скачать автономную версию"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1h4v8h4l-6 6-6-6h4zM1 14h3v2h12v-2h3v5H1z"/></svg></a><h1><img src="soyuzny.svg" alt="Союзный"> ОФИС</h1></div>
+<div class="block brand"><a class="allGames" href="https://nardoshahmaty.steelybookmark128.chatgpt.site/" target="_blank" rel="noopener noreferrer" title="Все игры" aria-label="Все игры"><svg aria-hidden="true"><use href="#grid"/></svg><span>Все игры</span></a><h1><img src="soyuzny.svg" alt="Союзный"> ОФИС</h1></div>
 <div class="block time"><div><small id="day"></small><b><svg><use href="#clock"/></svg><span id="time"></span></b></div><button id="pauseBtn" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button id="speed" title="Скорость смены">1×</button></div>
 <div class="block right"><button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
 </header>
@@ -44,7 +44,7 @@
 <button class="block report" id="report" title="Вёрстка выпуска"><svg><use href="#sheet"/></svg><span><b>Эфир <span id="slot"></span></b><small id="count"></small><i><em id="bar"></em></i></span></button>
 <button class="block mission" id="mission" title="Подойти к коллеге"><canvas width="48" height="48" id="face"></canvas><span><small id="role"></small><b id="task"></b></span></button>
 <div class="block menu"><button id="team"><svg><use href="#people"/></svg>Коллеги</button><button id="growth"><svg><use href="#up"/></svg>Развитие</button></div>
-<aside class="block tools"><button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F" aria-keyshortcuts="F" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button></aside>
+<aside class="block tools"><button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F" aria-keyshortcuts="F" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button><a href="./soyuzny-office-offline.html" download="soyuzny-office-offline.html" title="Скачать игру для запуска без интернета" aria-label="Скачать автономную версию"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1h4v8h4l-6 6-6-6h4zM1 14h3v2h12v-2h3v5H1z"/></svg></a></aside>
 </footer>
 <dialog id="modal" aria-labelledby="heading"><div class="top"><canvas id="avatar" width="56" height="56"></canvas><div><small id="overline"></small><h2 id="heading"></h2></div><button aria-label="Закрыть" id="close">×</button></div><div id="body"></div></dialog>
 </body></html>
