@@ -1,0 +1,38 @@
+#modal.reelDialog {width:min(96vw,860px);max-height:96svh}
+#modal.reelDialog #modalBody {padding:14px 18px 18px}
+.reelLayout {display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,27%);gap:18px}
+.reelViewer,.reelShelf {display:flex;flex-direction:column;min-width:0;gap:8px}
+.reelShelf {border-left:1px solid var(--line);padding-left:16px}
+.reelShelf>div {display:flex;flex-direction:column;gap:6px;max-height:min(65svh,575px);overflow:auto;padding-right:3px}
+.reelLayout .reelShelf h4 {margin:0 0 6px!important;color:var(--accent)}
+.reelTabs,.reelControls,.reelLine {display:flex;justify-content:center;align-items:center;gap:6px}
+.reelLayout button {font-size:14px;min-height:40px;padding:7px 12px;border-radius:6px;background:#100e12a6;box-shadow:inset 0 0 0 1px var(--line)}
+.reelLayout button[aria-pressed=true] {color:var(--accent);background:var(--rim);box-shadow:inset 0 0 0 1px var(--trim)}
+.reelTabs button {flex:1}
+.reelShelf button[data-game] {display:grid;justify-items:start;justify-content:start;gap:3px;text-align:left;min-height:57px;flex-shrink:0}
+.reelShelf span,.reelLine small {font-size:13px;font-weight:500;color:#e3d8c6}
+.reelLine {justify-content:space-between;font-variant-numeric:tabular-nums}
+.reelLine strong {display:block;font:700 19px/1.15 Georgia,serif;color:var(--accent)}
+.reelLine span {font-size:14px;white-space:nowrap}
+.reelStage {position:relative;isolation:isolate;overflow:hidden;width:min(100%,max(238px,96svh - 295px));align-self:center;aspect-ratio:1;border:2px solid var(--trim);background:#121015;border-radius:5px}
+.reelStage::after {content:"";position:absolute;inset:0;box-shadow:inset 0 0 25px #0c08157a;pointer-events:none}
+.reelBoard {position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.reelBoard .sq,.reelMover,.reelVictim,.pawnBefore,.becomes {display:grid;grid-template:100% / 100%;place-items:center}
+.reelMover,.reelVictim,.pawnBefore,.becomes,.reelHalo {position:absolute;inset:0}
+.reelHalo {border:2px solid #fff3c9;border-radius:50%;box-shadow:inset 0 0 8px #ffbc54,0 0 10px #ffcc72}
+.reelSpark {position:absolute;width:6%;height:6%;background:#ffedab;border-radius:50%;box-shadow:0 0 4px #ff9a25}
+.reelControls .reelPlay {background:linear-gradient(#ffe1a3,#d19b54);color:#32220f;min-width:125px}
+.reelPrev .icon {transform:rotate(180deg)}
+.reelRate {min-width:55px}
+.reelViewer .reelSeek {width:100%;height:22px;min-height:0;padding:0;accent-color:var(--trim);cursor:ew-resize}
+@media(max-width:680px){
+  #modal.reelDialog #modalBody {padding:10px}
+  .reelLayout {grid-template-columns:100%;gap:12px}
+  .reelLayout button {padding:6px 9px}
+  .reelShelf {padding:0;border:0}
+  .reelShelf>div {flex-direction:row;overflow-x:auto;scroll-snap-type:x proximity}
+  .reelShelf button[data-game] {scroll-snap-align:start}
+  .reelLayout .reelShelf h4 {font-size:15px;margin:0!important}
+  .reelControls .reelPlay {min-width:111px}
+  .reelStage {width:min(100%,max(220px,96svh - 355px))}
+}

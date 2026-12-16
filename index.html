@@ -1,69 +1,162 @@
 <!doctype html>
-<html data-start="demo" lang="ru">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#172658">
-<meta name="description" content="Симулятор телередакции. Готовьте новости или наблюдайте за 59 героями круглосуточно в режиме демонстрации по московскому времени.">
-<title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
-<link rel="icon" href="sign.svg">
-<link rel="stylesheet" href="office.css?v=38">
-<script defer src="office-art.js?v=38"></script>
-<script defer src="office-cast.js?v=38"></script>
-<script defer src="office-crew.js?v=34"></script>
-<script defer src="office-shift.js?v=34"></script>
-<script defer src="office-roster.js?v=38"></script>
-<script defer src="office-jobs.js?v=38"></script>
-<script defer src="office-podcast.js?v=37"></script>
-<script defer src="office-demo.js?v=38"></script>
-<script defer src="office.js?v=39"></script>
+<meta name="theme-color" content="#0b1042">
+<meta name="description" content="Шесть игр в браузере. Готовьте новости к эфиру, участвуйте в скачках, стройте ферму, бросайте кубик на шахматной доске, собирайте фишки и защищайте базу в лабиринте.">
+<title>Союзные игры</title>
+
+<meta property="og:title" content="Союзные игры">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://heybomo.github.io/soyuzny-office/">
+<meta property="og:image" content="https://heybomo.github.io/soyuzny-office/soyuznye-igry-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Союзные игры — каталог из шести игр">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Союзный офис, Союзные скачки, Три двора, Союзные Шнарды, Пузиблинчики и Контур. Играйте в браузере с друзьями или в одиночку.">
+<meta name="referrer" content="no-referrer">
+<script>
+  // Preserve old game links without a server-side router.
+  (() => {
+    const p = new URLSearchParams(location.search);
+    const chess = ['start','play','iris','tg','mode','embed','slot','save','brand','v'].some(k=>p.has(k))
+      || /^#(?:table|examples|join=[a-f0-9]{32})$/i.test(location.hash);
+    const page = p.has('demo') ? 'office' : chess ? 'shnardy' :
+      p.has('visit') || /^#farm=[a-f0-9]{32}$/i.test(location.hash) ? 'ferma' : '';
+    if (page) location.replace('./'+page+'.html'+location.search+location.hash);
+  })();
+</script>
+<script>
+  // Apply the saved palette before the stylesheet and the first paint.
+  function setLauncherTheme(value){
+    const light=value==='light';
+    document.documentElement.dataset.theme=light?'light':'dark';
+    document.querySelector('meta[name="theme-color"]').content=light?'#e4f3ff':'#0b1042';
+  }
+  try{setLauncherTheme(JSON.parse(localStorage.getItem('soyuz.games.theme.v1')));}
+  catch{setLauncherTheme('dark');}
+</script>
+<link rel="icon" type="image/svg+xml" href="catalog.svg?v=21">
+<link rel="preload" href="nunito-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="games.css?v=39">
+<script defer src="cover-office.js?v=39"></script>
+<script defer src="cover-kontur.js?v=39"></script>
+<script defer src="cover-gems.js?v=39"></script>
+<script defer src="cover-motion.js?v=39"></script>
+<script defer src="games.js?v=39"></script>
 </head>
 <body>
-<svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
-<symbol id="grid" viewBox="0 0 20 20"><path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z"/></symbol>
-<symbol id="clock" viewBox="0 0 20 20"><path fill="#24f1ff" d="M6 1h8v2h3v3h2v8h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3z"/><path fill="#15346d" d="M9 4h2v6h4v2H9z"/></symbol>
-<symbol id="coin" viewBox="0 0 20 20"><path fill="#fe9c26" d="M5 2h10v2h2v2h2v9h-2v2h-2v2H5v-2H3v-2H1V6h2V4h2z"/><path fill="#ffdd4f" d="M5 1h10v2h2v2h2v8h-2v2h-2v2H5v-2H3v-2H1V5h2V3h2z"/><path fill="#fff3ac" d="M6 2h8v2H6v2H4v4H2V6h2V4h2z"/><path fill="#d97824" d="M9 5h2v2h2v4h-2v2H9v-2H7V7h2z"/></symbol>
-<symbol id="heart" viewBox="0 0 20 20"><path fill="#ff567a" d="M3 3h5v2h4V3h5v2h2v6h-2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3v-2H1V5h2z"/><path fill="#ffd7d9" d="M4 5h3v2H5v2H3V6h1z"/></symbol>
-<symbol id="pause" viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></symbol>
-<symbol id="play" viewBox="0 0 20 20"><path d="M4 2h3v2h3v2h3v2h3v4h-3v2h-3v2H7v2H4z"/></symbol>
-<symbol id="center" viewBox="0 0 20 20"><path d="M9 0h2v3H9zM0 9h3v2H0zM17 9h3v2h-3zM9 17h2v3H9zM3 4h2V2h10v2H5v12h10V4h2v12h-2v2H5v-2H3zM8 8h4v4H8z"/></symbol>
-<symbol id="people" viewBox="0 0 20 20"><path d="M4 2h6v2h2v5H9v2H5V9H2V4h2zM3 12h8v2h2v4H1v-4h2zM14 4h3v2h2v4h-2v1h-3zM14 12h3v2h2v4h-4v-5h-1z"/></symbol>
-<symbol id="sheet" viewBox="0 0 20 20"><path fill="#ffdb8d" d="M2 3h16v16H2z"/><path fill="#fff9ef" d="M4 4h12v13H4z"/><path fill="#63799d" d="M7 1h6v4H7zM6 7h8v2H6zM6 11h8v2H6z"/></symbol>
-<symbol id="up" viewBox="0 0 20 20"><path fill="#a2e778" d="M1 14h4v4H1zM8 10h4v8H8zM15 5h4v13h-4zM1 8h3V6h2V4H4V2h6v6H8V6L4 10H1z"/></symbol>
-<symbol id="expand" viewBox="0 0 20 20"><path d="M1 1h7v3H4v4H1zM12 1h7v7h-3V4h-4zM1 12h3v4h4v3H1zM16 12h3v7h-7v-3h4z"/></symbol>
-<symbol id="shrink" viewBox="0 0 20 20"><path d="M5 1h3v7H1V5h4zM12 1h3v4h4v3h-7zM1 12h7v7H5v-4H1zM12 12h7v3h-4v4h-3z"/></symbol>
-</defs></svg>
-<canvas id="world" tabindex="0" aria-label="Редакция. Ходите кликом, стрелками или WASD. E — поговорить, пробел — пауза. F — полный экран."></canvas>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></symbol>
+  <symbol id="pad" viewBox="0 0 24 24"><path d="M7 5H17Q21 5 22 13C24 21 20 21 16 16H8C4 21 0 21 2 13Q3 5 7 5Z"/><path d="M7 9v4m-2-2h4M15 12h.1M18 10h.1" stroke-width="2.4"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.7C10 19 2 14 2 8.8A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 22 8.8C22 14 14 19 12 20.7Z"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 6.8V12l3.7 2.4"/></symbol>
+  <symbol id="dice" viewBox="0 0 24 24"><g transform="rotate(-16 12 12)"><rect x="3.3" y="3.3" width="17.4" height="17.4" rx="4"/><path stroke-width="2.8" d="M8.2 8.2h.01M12 12h.01M15.8 15.8h.01"/></g></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M5 4Q5 1 8 2.7L21 10.4Q23.6 12 21 13.6L8 21.3Q5 23 5 20Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 11v5.5M12 7.5h.01" stroke-width="2.3"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8.5 5.5H21M8.5 12H21M8.5 18.5H21M3 5.5h.5M3 12h.5M3 18.5h.5" stroke-width="2.3"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-1.6-9.74A7 7 0 0 1 19 10a4.5 4.5 0 0 1-1 9Z"/><path d="m9 12.5 2.2 2.2 4.4-4.4"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 5.5 0 0 1 14 0v1M16 4a3.5 3.5 0 0 1 0 6.5M17.5 14Q22 15 22 20"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 20a7.5 6.5 0 0 1 15 0"/></symbol>
+  <symbol id="sprout" viewBox="0 0 24 24"><path d="M12 21v-9Q12 3 22 3q0 10-10 10M12 17Q2 17 2 7q10 0 10 10M7 21h10"/></symbol>
+  <symbol id="crown" viewBox="0 0 24 24"><path d="m3 6 4.7 4L12 3l4.3 7L21 6l-2 11H5ZM6 21h12"/></symbol>
+  <symbol id="stone" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M14.5 12H22"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="13" rx="3"/><path d="m15 10 7-4v13l-7-4M6 10h3"/></symbol>
+</svg>
 <header>
-<div class="block brand"><a class="allGames" href="https://nardoshahmaty.steelybookmark128.chatgpt.site/" target="_blank" rel="noopener noreferrer" title="Все игры" aria-label="Все игры"><svg aria-hidden="true"><use href="#grid"/></svg><span>Все игры</span></a><h1><img src="soyuzny.svg" alt="Союзный"> ОФИС</h1></div>
-<div class="block time"><div><small id="day"></small><b><svg><use href="#clock"/></svg><span id="time"></span></b></div><button id="pauseBtn" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button id="speed" title="Скорость смены">1×</button></div>
-<div class="block right">
-<button id="demoSwitch" title="Демонстрация по московскому времени"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v16H1zM3 5v12h18V5zM10 7l7 4-7 4zM7 20h10v2H7z"/></svg><span>Демо</span></button>
-<button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
+  <div class="wrap bar">
+    <h1><a href="#catalog" class="brand"><img width="389" height="128" src="soyuznye-igry.svg?v=22" alt="Союзные игры"></a></h1>
+    <nav aria-label="Коллекция">
+      <a href="#catalog" aria-current="page"><svg><use href="#grid"/></svg>Каталог</a>
+      <a href="#favorites"><svg><use href="#heart"/></svg>Избранное</a>
+      <a href="#recent"><svg><use href="#clock"/></svg>Недавние</a>
+    </nav>
+    <div class="tools">
+      <button id="random" title="Случайная игра" aria-label="Случайная игра"><svg><use href="#dice"/></svg><span>Случайная игра</span></button>
+      <div id="themes" role="group" aria-label="Тема лаунчера">
+        <button data-theme-choice="light" title="Светлая тема" aria-label="Светлая тема">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M12 1v2.3M12 20.7V23M1 12h2.3M20.7 12H23M4.2 4.2l1.6 1.6m12.4 12.4 1.6 1.6M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+        </button>
+        <button data-theme-choice="dark" title="Тёмная тема" aria-label="Тёмная тема">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M20.9 14.2A9.8 9.8 0 0 1 4.4 5.9 10 10 0 0 1 11 2.2Q12 2 11.6 3a8.6 8.6 0 0 0 8.7 10.1q1.2-.1.6 1.1Z"/><path d="M18 2v6m-3-3h6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
 </header>
-<button id="nightButton" class="block" hidden title="Выбрать зону вечеринки">
-  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h4V4h5V3h5v15h-2v2h-5v-2h-1v-3h2v-1h4V8l-10 2v10H8v2H3v-2H2v-3h2v-1h4Z"/></svg>
-  <span><small>Игровая сцена</small><b id="nightLabel">Ночной этаж</b></span>
-</button>
-<button id="podButton" class="block" hidden title="Приблизить место съёмки в опенспейсе" aria-pressed="false">
-  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6v2h2v8h-2v2H9v-2H7V4h2zM4 10h2v4h2v2h8v-2h2v-4h2v5h-2v2h-2v1h-3v2h4v2H7v-2h4v-2H8v-1H6v-2H4z"/></svg>
-  <span><small id="podPhase"></small><b id="podName"></b></span>
-</button>
-<div id="paused" hidden>Пауза</div>
-<div id="hover" hidden></div>
-<div id="toast" role="status" hidden></div>
-<footer>
-<div id="watchBar" class="block" hidden>
-  <button id="watchPlan" title="Расписание и переход ко времени"><svg aria-hidden="true"><use href="#clock"/></svg><span><b>Расписание</b><small>13 · 15 · 19</small></span></button>
-  <button id="watchInfo" title="Открыть расписание"><span><small id="watchPhase"></small><b id="watchTitle"></b><small id="watchDetail"></small></span></button>
-  <button id="watchTeam" title="Состав редакции"><svg aria-hidden="true"><use href="#people"/></svg><span><b>59</b><small>Коллеги</small></span></button>
-</div>
-<button class="block report" id="report" title="Вёрстка выпуска"><svg><use href="#sheet"/></svg><span><b>Эфир <span id="slot"></span></b><small id="count"></small><i><em id="bar"></em></i></span></button>
-<button class="block mission" id="mission" title="Подойти к коллеге"><canvas width="48" height="48" id="face"></canvas><span><small id="role"></small><b id="task"></b></span></button>
-<div class="block menu"><button id="team"><svg><use href="#people"/></svg>Коллеги</button><button id="growth"><svg><use href="#up"/></svg>Развитие</button></div>
-<aside class="block tools"><button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F" aria-keyshortcuts="F" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button><a href="./soyuzny-office-offline.html" download="soyuzny-office-offline.html" title="Скачать игру для запуска без интернета" aria-label="Скачать автономную версию"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1h4v8h4l-6 6-6-6h4zM1 14h3v2h12v-2h3v5H1z"/></svg></a></aside>
-</footer>
-<dialog id="modal" aria-labelledby="heading"><div class="top"><canvas id="avatar" width="56" height="56"></canvas><div><small id="overline"></small><h2 id="heading"></h2></div><button aria-label="Закрыть" id="close">×</button></div><div id="body"></div></dialog>
-</body></html>
+<main class="wrap">
+  <section id="feature" data-id="office" aria-label="В центре внимания" aria-roledescription="Карусель">
+    <div class="banner" aria-hidden="true">
+      <canvas data-art="office" width="320" height="180"></canvas>
+      <img hidden src="gallop-banner.webp?v=28" width="1670" height="941" data-art="gallop" fetchpriority="high" alt="">
+      <img hidden src="launcher-farm.webp" width="1672" height="941" data-art="farm" fetchpriority="high" alt="">
+      <img src="duel.webp" width="1536" height="1024" data-art="chess" fetchpriority="low" alt="" hidden>
+      <img src="launcher-gems.webp?v=38" width="1672" height="941" data-art="gems" fetchpriority="low" alt="" hidden>
+      <canvas data-art="kontur" width="1280" height="720" hidden></canvas>
+    </div>
+    <div class="pitch">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="meta"></div><h2>Союзный офис</h2><p></p>
+      </div>
+      <div class="actions">
+        <a class="primary" href="./office.html?demo=1"><svg><use href="#play"/></svg>Играть</a>
+        <button id="more" aria-haspopup="dialog"><svg><use href="#info"/></svg>Об игре</button>
+      </div>
+    </div>
+    <div class="carousel">
+      <button id="animateCovers" hidden aria-label="Остановить анимацию обложек">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/><use href="#play"/></svg>
+      </button>
+      <button id="prev" aria-label="Предыдущая игра"><svg><use href="#next"/></svg></button>
+      <div id="slides" role="group" aria-label="Выбрать обложку"></div>
+      <button id="forward" aria-label="Следующая игра"><svg><use href="#next"/></svg></button>
+    </div>
+  </section>
+  <section aria-labelledby="heading" class="collection">
+    <div class="row">
+      <h2><svg aria-hidden="true"><use href="#pad"/></svg><span id="heading">Все игры</span></h2>
+      <button id="saves" type="button" aria-haspopup="dialog" aria-controls="saveSheet"><svg aria-hidden="true"><use href="#list"/></svg>Сохранения</button>
+      <div class="views" role="group" aria-label="Вид каталога">
+        <button data-layout="tiles" aria-label="Плитка" title="Плитка" aria-pressed="true"><svg><use href="#grid"/></svg></button>
+        <button data-layout="rows" aria-label="Список" title="Список" aria-pressed="false"><svg><use href="#list"/></svg></button>
+      </div>
+    </div>
+    <div id="cards">
+      <a href="./office.html?demo=1" data-key="office">Союзный офис</a>
+      <a href="./skachki.html" data-key="gallop">Союзные скачки</a>
+      <a href="./ferma.html" data-key="farm">Три двора</a>
+      <a href="./shnardy.html?start=1" data-key="chess">Союзные Шнарды</a>
+      <a href="./puziblinchiki.html" data-key="gems">Пузиблинчики</a>
+      <a href="./kontur.html" data-key="kontur">Контур</a>
+    </div>
+    <div id="empty" hidden><svg><use href="#heart"/></svg><h3></h3><p></p><a class="primary" href="#catalog">Открыть каталог</a></div>
+  </section>
+</main>
+<dialog id="details" aria-labelledby="dialogTitle">
+  <div class="picture" aria-hidden="true"></div>
+  <button class="float" id="closeButton" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+  <div class="content">
+    <div class="meta"></div><h2 id="dialogTitle"></h2>
+    <p id="rules"></p><h3>Управление</h3><p id="controls"></p>
+    <div class="actions"><a class="primary"><svg><use href="#play"/></svg>Играть</a><button class="save"><svg><use href="#heart"/></svg><span></span></button></div>
+  </div>
+</dialog>
+<dialog id="saveSheet" aria-labelledby="saveTitle">
+  <button class="float" id="closeSaves" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  <div class="content">
+    <h2 id="saveTitle"><svg aria-hidden="true"><use href="#list"/></svg>Сохранения</h2>
+    <p id="saveNote" role="status">Игры хранят данные в этом браузере. Если очистить данные сайта, сохранения исчезнут.</p>
+    <div id="saveList"></div>
+  </div>
+</dialog>
+<template id="saveEntry">
+  <a><span><strong></strong><small></small></span><svg aria-hidden="true"><use href="#next"/></svg></a>
+</template>
+<div id="notice" role="status"></div>
+</body>
+</html>

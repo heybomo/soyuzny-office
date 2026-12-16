@@ -1,0 +1,97 @@
+/* Room setup keeps the choices scrollable while the main action stays in reach. */
+dialog.roomLook {
+  width:min(94vw,850px);max-height:94dvh;overflow:hidden;
+  background:radial-gradient(ellipse at 50% -50%,#69483b66,transparent 70%),#201b1c;
+  box-shadow:inset 0 0 0 1px #e6bd7e8a,inset 0 0 0 5px #0e0a0a55,0 24px 70px #080305aa;
+}
+dialog.roomLook[open] {display:flex;flex-direction:column}
+.roomLook .modalTop {flex:none;padding:14px 20px 10px 24px;border:0}
+.roomLook .modalTop h2 {font:700 clamp(23px,3vw,30px)/1.1 var(--serif);color:#ffe3ac}
+.roomLook #modalBody {display:flex;flex-direction:column;min-height:0;gap:14px;padding:0 20px 20px}
+.lookHead {display:flex;align-items:center;gap:14px;padding:0 4px}
+.lookHead span {flex:none;color:#ffd88e;font-size:13px;font-weight:700;letter-spacing:.04em}
+.roomLook #modalBody .lookHead p {line-height:1.24;font-size:15px;color:#e5d7c6}
+.lookTiles {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
+  overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;min-height:0;padding:4px;
+  scroll-padding:4px;scrollbar-color:#916b48 #0e0c0b59;
+}
+button.lookTile {
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px;align-items:center;
+  text-align:center;min-width:0;padding:5px 5px 6px;border-radius:9px;
+  background:linear-gradient(180deg,var(--rim),#151214 90%);box-shadow:inset 0 0 0 1px #ffe2b337,0 2px 3px #0005;
+  color:#f9edda;font:700 14px/1.16 "Segoe UI",system-ui,sans-serif;text-wrap:balance;
+}
+.lookTile[aria-pressed=true] {
+  color:#ffe6af;background:linear-gradient(var(--rim),#513521);
+  box-shadow:inset 0 0 0 2px #ffd78b,0 0 0 2px #fabe5826;
+}
+.lookTile[aria-pressed=true]::after {
+  content:"✓";position:absolute;display:grid;place-items:center;top:7px;right:7px;z-index:2;
+  width:21px;height:21px;border-radius:50%;font:900 15px/1 system-ui;
+  color:#29190b;background:#ffdd91;box-shadow:0 1px 3px #130a03ad,0 0 0 1px #38231688;
+}
+.lookTile:focus-visible {outline:2px solid #fff;outline-offset:1px}
+.lookTile :is(.lookBoard,.sampleArt) {
+  display:flex;align-items:center;justify-content:center;aspect-ratio:2.24;min-height:0;
+  width:100%;border-radius:5px;overflow:hidden;
+  background:linear-gradient(145deg,#fff1,transparent 55%,#140a092b),
+    conic-gradient(var(--deep) 25%,var(--pale) 0 50%,var(--deep) 0 75%,var(--pale) 0) center / 25% 50%;
+  box-shadow:inset 0 0 0 1px #ffefce22,inset 0 0 8px #1a090555;
+}
+.lookBoard .herald {
+  display:block;width:auto;height:74%;aspect-ratio:1;padding:4%;border:1px solid var(--trim);border-radius:50%;
+  color:var(--trim);background:var(--rim);box-shadow:0 2px 4px #0f070590,0 0 0 2px var(--rim);
+}
+.lookTile .sampleArt {background-size:100% 100%,66.667% 150%;background-position:center bottom}
+.lookTile .sampleArt .piece {
+  position:relative;display:block;flex:none;width:35%;height:auto;aspect-ratio:1;
+  filter:drop-shadow(0 2px 1px #190e0e80);
+}
+.lookTile .sampleArt .piece:nth-child(2) {width:40%;margin-inline:-6%;z-index:1}
+.lookTile .sampleArt .piece i {background-image:var(--army,url(regalia.svg));filter:none}
+.lookTile[data-skin=empire] .sampleArt .piece i {background-image:url(regalia.svg)}
+.lookActions {flex:none;display:flex;justify-content:center;gap:12px}
+.lookActions button {min-width:0;min-height:46px;padding:9px 18px;font-size:17px}
+.lookActions .action {width:min(100%,300px)}
+.lookActions a {align-self:center;white-space:nowrap;font-weight:650;color:#ffdfaa;padding:10px 6px}
+/* A tab on the lower rail, clear of the 64 move buttons and coordinate labels. */
+main .frame #classicView {
+  position:absolute;z-index:8;top:calc(100% - 2px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:122px;
+  padding:4px 14px;min-height:34px;border-radius:0 0 12px 12px;white-space:nowrap;
+  font-size:14px;font-weight:700;color:var(--trim);background:linear-gradient(#100c0ca8,#0004),var(--rim);
+  border:1px solid var(--trim);box-shadow:0 4px 8px #0a050a80;
+}
+#classicView svg {width:18px;height:18px}
+main .frame #classicView[aria-pressed=true] {background:var(--trim);color:#23180e}
+main .frame:has(#classicView:not([hidden])) {margin-bottom:31px}
+[data-arena=on] main .frame:has(#classicView) {margin-bottom:0}
+[data-arena=on] main .frame #classicView {top:2%;left:2%;transform:none;border-radius:8px}
+[data-arena=on] .frame:has(#classicView:not([hidden])) .arenaTip {left:auto;right:2%;transform:none;max-width:49%;white-space:normal}
+@media (max-width:740px) {
+  .lookTiles {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .roomLook #modalBody {padding:0 10px 14px;gap:10px}
+  .roomLook .modalTop {padding:9px 12px 7px 15px}
+}
+@media (max-width:530px) {
+  .lookTiles {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .roomLook #modalBody .lookHead p {font-size:13px}
+  .lookHead {gap:10px}
+  button.lookTile {font-size:12px}
+  .lookTile :is(.lookBoard,.sampleArt) {aspect-ratio:1.95}
+  .lookTile[aria-pressed=true]::after {width:17px;height:17px;font-size:12px;top:5px;right:5px}
+  .lookActions {gap:8px;padding:0 4px}
+  .lookActions .action {flex:1}
+  .lookActions button {font-size:16px}
+  [data-arena=on] .frame:has(#classicView:not([hidden])) .arenaTip {top:calc(2% + 40px);max-width:90%;left:2%;right:auto}
+}
+@media (max-width:355px) {.lookTiles {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:530px) {
+  .roomLook .modalTop {padding:4px 10px 4px 15px}
+  .roomLook #modalBody {gap:6px;padding:0 10px 10px}
+  .lookActions button {min-height:38px;padding-block:6px}
+}
+@media (hover:hover) {
+  .lookTile:hover,#classicView:hover {filter:brightness(1.16)}
+}

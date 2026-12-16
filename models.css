@@ -1,0 +1,108 @@
+/* Chessmen are drawn separately from the clickable grid. The squares, legal marks and
+   keyboard focus keep their original hit areas, including on the two tilted boards. */
+.piece canvas {display:none;width:100%;height:100%;pointer-events:none;flex:none}
+[data-models=solid] .piece.sculpted i {display:none}
+[data-models=solid] .piece.sculpted canvas {display:block}
+[data-models=solid] :is(#board,.demoCells,.sampleArt,.twins) .piece.sculpted {
+  position:relative;isolation:isolate;
+  filter:drop-shadow(0 1px .65px #110c14ab) drop-shadow(1px 2px 1px #0f090c3b);
+}
+[data-models=solid] .demoCells .piece.sculpted {position:absolute}
+[data-models=solid] :is(#board,.demoCells,.twins) .sculpted::before {
+  content:"";position:absolute;inset:73% 10% 1% 13%;z-index:-1;
+  background:radial-gradient(ellipse,#0e080ec7 9%,#1d0e1245 48%,transparent 72%);
+}
+[data-models=solid] :is(#board,.demoCells,.twins) .sculpted[data-man=p]::before {inset-inline:14% 10%}
+[data-models=solid] #board .sq .piece.sculpted canvas {transform-origin:center 85%;transform:scale(1.035)}
+[data-models=solid][data-camera=tilt] #board .sq .sculpted canvas {transform:scale(1.04,1.09)}
+[data-models=solid][data-camera=player] #board .sq .sculpted canvas {transform:scale(1.04,1.18)}
+[data-models=solid][data-camera=player] #board :is(.row0,.row1,.row2) .sculpted canvas {transform:scale(1.04,1.245)}
+[data-models=solid] #board .sq:has(.sculpted)::before {background-image:none}
+[data-models=solid] #board .selected .sculpted {filter:drop-shadow(0 0 2px var(--trim)) drop-shadow(1px 5px 3px #160a128c)}
+[data-models=solid] :is(.twins,.sampleArt) .piece.sculpted {filter:drop-shadow(0 1px .8px #140b0abb)}
+.twins button.tile {min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;width:100%;cursor:zoom-in}
+.twins button.tile:is(:hover,:focus-visible) {box-shadow:inset 0 0 0 2px var(--trim);z-index:1}
+.twins .piece {width:100%;height:100%}
+.wardrobe .viewChoice {width:min(100%,460px)}
+.viewChoice button {min-width:0;padding:0 6px;white-space:nowrap;gap:6px}
+.viewChoice button[data-view=sculpt] {color:#ffd584}
+.viewChoice button[data-view=pieces] {flex:1.13}
+.viewChoice button[data-view=board] {flex:.9}
+.cameraCard .littleTable {display:flex;align-items:flex-end}
+.cameraCard .littleTable .piece {width:33.33%;height:33.33%;position:relative;filter:drop-shadow(0 2px 1px #0009)}
+.cameraCard .littleTable .piece i {position:static;width:100%;height:100%;background-image:var(--soldiers0)}
+#modal.cameraDialog {width:min(94vw,540px)}
+#modal.cameraDialog #modalBody {gap:12px}
+.turnSetting {display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center;padding:0 12px 4px}
+.turnSetting output {text-align:center;font-variant-numeric:tabular-nums;color:var(--accent)}
+.turnSetting label {font-weight:600}
+.turnSetting input {width:100%;height:28px;cursor:ew-resize;accent-color:var(--trim)}
+.turnSetting button {font-size:14px;padding:4px 12px;min-height:34px}
+.exhibit {
+  position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  width:100%;height:100%;padding:10px 12px;overflow:hidden;
+  background:radial-gradient(ellipse at 48% 39%,color-mix(in srgb,var(--flag) 36%,#484148),transparent 67%),
+    linear-gradient(160deg,#24232a,#17151b 61%,#0f0d11);
+  box-shadow:inset 0 0 0 1px #f7ce924a,inset 0 0 40px #09090b66,0 6px 12px #08070866;border-radius:9px;
+}
+.exhibitHead {display:flex;align-items:center;justify-content:center;position:relative}
+.viewSide {display:flex;gap:3px;padding:3px;border-radius:6px;background:#0e0e12bf;box-shadow:inset 0 0 0 1px #ffefce38}
+.viewSide button,.spinFooter button,.homePose {
+  min-height:34px;padding:5px 14px;box-shadow:none;border-radius:5px;
+  color:#e7dfd7;font:600 14px/1.1 "Segoe UI",sans-serif;background:transparent;
+}
+.viewSide button::before {content:"";width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff,#eedcb0);box-shadow:inset 0 0 0 1px #f6d69d8c}
+.viewSide [data-team="1"]::before {background:radial-gradient(circle at 30% 25%,#41404c,#0c0a10 66%)}
+.viewSide button[aria-pressed=true] {background:#564333;color:#ffe4ad;box-shadow:inset 0 0 0 1px #d5ab73}
+.spinFooter button,.exhibit .homePose {background:#110e11a6;width:40px;height:40px;padding:0;color:#ffdea3;box-shadow:inset 0 0 0 1px #ffe2b138;border-radius:50%}
+.exhibit .homePose {position:absolute;right:0}
+.spinFooter button:hover,.homePose:hover {background:#543c2b}
+.spinRoom {position:relative;isolation:isolate;min-height:0;display:grid;place-items:center;container-type:size}
+.spinRoom::before {
+  content:"";position:absolute;bottom:1%;width:min(90cqw,97cqh);height:18%;border-radius:50%;z-index:-1;
+  background:radial-gradient(ellipse,#030205 15%,#070709b3 30%,transparent 60%),
+    radial-gradient(ellipse,transparent 58%,#ffdb956b 59%,#8267424a 60%,transparent 61%);
+}
+.turntable {width:min(100cqw,100cqh);height:auto;max-height:100%;aspect-ratio:1;touch-action:none;cursor:grab;user-select:none;filter:drop-shadow(0 8px 7px #04020575)}
+.turntable:active {cursor:grabbing}
+.turntable:focus-visible {outline:1px solid var(--trim);outline-offset:-1px;border-radius:8px}
+.spinFooter {display:flex;align-items:center;justify-content:space-between;gap:5px;padding-top:5px;text-align:center}
+.spinFooter b {font:700 clamp(17px,5cqmin,23px)/1.1 Georgia,serif;color:#ffedc9}
+.spinFooter small {display:block;color:#e3d5c9;font:500 13px/1.2 "Segoe UI",sans-serif;margin-top:3px}
+.prevMan .icon {transform:rotate(180deg)}
+@media(max-width:759px) {
+  .viewChoice button .icon {display:none}
+  .viewChoice button {font-size:14px;padding:0 3px}
+  .exhibit {padding:8px}
+  .viewSide button {gap:4px;padding-inline:9px}
+  .viewSide {margin-right:15px}
+  .spinFooter small {font-size:12px}
+  .spinFooter button,.exhibit .homePose {width:34px;height:34px}
+  .turnSetting {padding-inline:6px}
+}
+@media(max-width:370px) {
+  .viewChoice button {font-size:12px}
+  .viewSide button {font-size:13px;padding:3px 6px}
+  .spinFooter small {font-size:11px}
+}
+@media(max-height:600px) {
+  .exhibit {padding:6px 9px}
+  .viewSide button,.spinFooter button,.exhibit .homePose {min-height:30px;height:30px}
+  .spinFooter button,.exhibit .homePose {width:30px}
+  .spinFooter small {display:none}
+}
+@media(max-width:420px) {
+  #modal.cameraDialog #modalBody {padding:12px 14px;gap:7px}
+  .cameraDialog .setting {padding:7px}
+  .cameraDialog .setting small {font-size:12px}
+  .cameraDialog .cameraCard {padding:6px 3px;gap:7px}
+  .cameraDialog .modalTop {padding-block:6px}
+  .cameraDialog .note {font-size:13px}
+}
+
+/* A draft renderer must not change the live board. */
+.wardrobe[data-preview=flat] .piece.sculpted canvas,
+.wardrobe[data-preview=flat] .piece.sculpted::before,
+.wardrobe[data-preview=solid] .piece.sculpted i {display:none}
+.wardrobe[data-preview=flat] .piece.sculpted i,
+.wardrobe[data-preview=solid] .piece.sculpted canvas {display:block}

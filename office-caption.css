@@ -1,0 +1,115 @@
+/* The caption takes the existing HUD slot, keeping the play area and the
+   camera controls clear. The button and its original action are unchanged. */
+.has-caption > span:not(.office-caption){display:none}
+#watchBar:has(.has-caption){width:min(824px,100%)}
+#watchBar #watchInfo.has-caption {padding:0 6px;min-width:0}
+#mission.has-caption {padding:6px 9px;gap:8px}
+.office-caption {
+  --signal:var(--cyan);
+  min-width:0;
+  flex:1;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-content:center;
+  align-items:center;
+  gap:4px 8px;
+  padding:5px 10px 6px 12px;
+  text-align:left;
+  color:#fff;
+  text-shadow:0 1px 2px #081536;
+  line-height:1.15;
+  background:
+    linear-gradient(var(--signal),var(--signal)) left center/4px 100% no-repeat,
+    linear-gradient(106deg,#0b1949f2,#122d64aa 84%,#18459988);
+  border-radius:3px 7px 7px 3px;
+  box-shadow:inset 0 1px #ffffff18,inset 0 -1px #08123240;
+}
+.office-caption[data-mode="live"],.office-caption[data-mode="podcast"] {--signal:#ff828e}
+.office-caption:is([data-mode="setup"],[data-mode="rush"],[data-mode="pause"]) {--signal:#ffdf82}
+.office-caption[data-mode="party"] {--signal:#f6a0ff;background-color:#551662}
+.office-caption:is([data-mode="quiet"],[data-mode="wrap"]) {--signal:#b4caff}
+.office-caption time {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  background:var(--signal);
+  color:#0a1a46;
+  text-shadow:none;
+  font-size:13px;
+  font-weight:1000;
+  font-variant-numeric:tabular-nums;
+  padding:3px 6px;
+  border-radius:4px;
+}
+.office-caption time::before {
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:currentColor;
+}
+.office-caption[data-mode="pause"] time::before {
+  border-radius:0;
+  background:linear-gradient(to right,currentColor 33%,transparent 33% 67%,currentColor 67%);
+}
+.oc-head,.oc-name {
+  font-size:16px;
+  font-weight:1000;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow:hidden;
+}
+.oc-head {color:var(--signal)}
+.oc-name {font-size:13px;max-width:166px}
+.oc-name:empty {display:none}
+.oc-detail {
+  grid-column:1/-1;
+  font-size:15px;
+  font-weight:850;
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  text-wrap:pretty;
+}
+#mission.has-caption .oc-head {font-size:14px}
+#mission.has-caption .oc-detail {font-weight:950}
+.has-caption:hover .oc-detail {color:#b7faff}
+@media(min-width:820px) {
+  #mission.has-caption {width:min(465px,100vw - 460px);max-width:465px}
+}
+@media(max-width:819px),(max-height:500px){
+  .office-caption {padding:4px 6px 5px 9px;gap:3px 5px}
+  .office-caption time {font-size:12px;padding:2px 4px;gap:3px}
+  .office-caption time::before {width:5px;height:5px}
+  .oc-head {font-size:14px}
+  .oc-detail {font-size:14px;line-height:1.13}
+  .oc-name {font-size:12px;max-width:124px}
+  #mission.has-caption {padding:4px;gap:5px}
+  #mission.has-caption .oc-head {font-size:13px}
+}
+@media(max-width:700px){
+  #watchBar #watchInfo.has-caption {padding:0}
+  .oc-name {display:none}
+  .oc-head {grid-column:2/-1}
+  #watchBar:has(.has-caption) {gap:3px}
+  .office-caption {gap:3px 4px}
+}
+@media(max-width:485px) {
+  #watchBar:has(.has-caption) :is(#watchPlan,#watchTeam){min-width:42px;width:46px}
+  #watchBar:has(.has-caption) #watchTeam small {font-size:10px}
+  .office-caption time {font-size:11px}
+  .oc-head,.oc-detail {font-size:13px}
+  #watchInfo .oc-detail {font-size:clamp(11.5px,3.35vw,13px)}
+}
+@media(max-width:365px) {
+  #watchBar:has(.has-caption) :is(#watchPlan,#watchTeam){width:42px}
+  #watchInfo .oc-head {font-size:12px}
+  .office-caption time::before {display:none}
+}
+@media(max-height:500px) {
+  .office-caption {padding-block:3px;row-gap:2px}
+  .office-caption time {font-size:11px}
+  .oc-detail {font-size:12px}
+  #watchBar #watchInfo.has-caption {padding-block:0}
+}

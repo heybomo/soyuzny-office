@@ -1,0 +1,31 @@
+.launch{grid-template-columns:repeat(8,minmax(0,1fr))}
+.launch :is(button,a),.launch #boards{gap:5px;font-size:clamp(13px,1.35cqw,15px)}
+.launch #games{
+  display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:36px;
+  color:#d7eaff;border-radius:5px;font-weight:700;line-height:1.15;letter-spacing:-.012em;
+  background:#32435880;box-shadow:inset 0 0 0 1px #92caff48;
+}
+.launch #games:hover{background:#394e6d}
+.launch #games:focus-visible{outline:2px solid #92caff;outline-offset:1px}
+.launch #games .icon{color:#92caff}
+@container(max-width:820px){
+  .launch :is(button,a),.launch #boards{font-size:13px;flex-direction:column;min-height:44px;gap:3px}
+}
+@container(max-width:580px){
+  .launch{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .launch :is(button,a),.launch #boards{font-size:clamp(11px,3.3cqw,14px);flex-direction:row;gap:4px;min-height:35px}
+  .launch .icon{width:16px;height:16px}
+  .launch button:nth-child(5):before{display:none}
+}
+@container(max-width:336px){.launch .icon{width:13px;height:13px}}
+#modal.cameraDialog{width:min(96vw,680px)}
+.cameraGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cameraCard[data-camera-id=arena] .littleTable{transform:perspective(220px) rotateX(42deg) rotateZ(-26deg);box-shadow:0 6px 1px #704e29,0 10px 12px #0009}
+#modalBody .detailLevel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0 12px}
+.detailLevel button,.watchReel{border:1px solid var(--line);border-radius:7px;background:#ffffff06;color:var(--type);min-height:41px;font-size:15px;justify-content:center}
+.detailLevel [aria-pressed=true]{color:var(--trim);background:#d6a75730;border-color:var(--trim)}
+@media(max-width:575px){.cameraGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#modalBody .watchReel,#career,#backTable{display:flex;width:100%;margin:12px 0;gap:10px;justify-content:center;align-items:center;padding:10px}
+.openLibrary{display:flex;align-items:center;justify-content:center;min-height:44px;margin:6px 0 12px;color:#ffe1a1;text-decoration:none;font-weight:700;border-radius:6px;gap:8px;background:#ffeacf0a;border:1px solid #ffcb832b}
+.openLibrary:hover{background:#ffcb831f}
+#modal.intro .openLibrary{background:transparent;border:none;margin:4px 0 0;min-height:36px;font-size:14px}

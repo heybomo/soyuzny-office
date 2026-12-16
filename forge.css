@@ -1,0 +1,99 @@
+dialog.forge {
+  width:min(96vw,865px);max-height:96dvh;background:#191719;color:#fff4e3;
+  --line:#ffdcab30;--trim:#edbf7d;--accent:#ffe3a2;
+}
+dialog.forge[open] {display:flex;flex-direction:column;overflow:hidden}
+.forge .modalTop {flex:none;padding:9px 16px}
+.forge .modalTop h2 {font-size:clamp(20px,2.1vw,25px)}
+.forge #modalBody {
+  display:flex;flex-direction:column;gap:12px;padding:12px 16px 14px;
+  min-height:0;overflow:hidden;
+}
+.forgeTop,.forgeTop>div,.forgeBottom,.forgeColors,.forgeSource {display:flex;align-items:center;gap:8px;min-width:0}
+.forgeTop,.forgeBottom {flex:none}
+.forgeTop {justify-content:space-between}
+.forgeTop>div {padding:3px;border-radius:8px;background:#100e10;gap:3px}
+.forgeTop>div button {padding:5px 16px;min-height:34px;background:none;color:#ebdfd3}
+.forgeTop select {max-width:49%;width:260px}
+.forgeWorkspace {
+  min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:16px;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.forgeWorkspace button,.forgeBottom button,.forgeTop button {
+  min-width:0;border-radius:6px;min-height:40px;padding:6px 12px;font-size:15px;
+}
+.forgeStudio {display:flex;flex-direction:column;gap:8px;min-width:0}
+.forgeModel {
+  position:relative;display:grid;place-items:center;isolation:isolate;
+  border-radius:12px;overflow:hidden;flex:1;min-height:212px;
+  background:radial-gradient(ellipse at 48% 41%,#737889 0,#383846 39%,#151319 81%);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.forgeModel::before {
+  content:"";position:absolute;z-index:-1;bottom:7%;height:13%;width:70%;
+  background:radial-gradient(ellipse at center,#171015e6 24%,#c48f4d24 58%,transparent 73%);
+}
+.forgeModel canvas {
+  width:100%;height:100%;position:absolute;inset:0;display:block;
+  touch-action:none;object-fit:contain;cursor:grab;
+}
+.forgeModel canvas:active {cursor:grabbing}
+.forgeModel small {position:absolute;bottom:7px;line-height:1;color:#f8dfbe;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+.forgeModel button {position:absolute;right:9px;top:9px;padding:4px;width:36px;min-height:36px;background:#100d12bc}
+.forgeRow {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.forgeRow button {padding:0;position:relative;aspect-ratio:1;width:100%;background:#38333a}
+.forgeRow canvas {display:block;width:100%;height:auto;pointer-events:none}
+.forgeRow button[aria-pressed=true],.forgeTop>div button[aria-pressed=true] {
+  background:#59432f;color:#ffe3ac;box-shadow:inset 0 0 0 2px var(--trim)
+}
+.forgeFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px;align-content:center;min-width:0}
+.forgeWide {grid-column:1/-1}
+.forgeFields label {
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;color:#ebdccd;
+  letter-spacing:0;font:600 14px/1.2 system-ui,sans-serif;min-width:0;
+}
+.forge select,.forge input {
+  display:block;appearance:auto;padding:6px 8px;min-height:40px;min-width:0;
+  font:500 14px/1.2 system-ui,sans-serif;color:#fff1df;letter-spacing:0;
+  background:#100f13;border:1px solid #ffeed23a;border-radius:6px;max-width:100%;
+}
+.forge select {text-overflow:ellipsis;cursor:pointer}
+.forgeSource {align-items:end}
+.forgeSource label {flex:1}
+.forgeColors {justify-content:space-between;margin-top:8px}
+.forgeColors button {
+  background:var(--paint);padding:0;width:10%;max-width:32px;aspect-ratio:1;
+  min-height:0;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff36;
+}
+.forgeColors button[aria-pressed=true] {outline:2px solid #fff0c9;outline-offset:3px}
+.forgeColors input {width:52px;padding:1px 3px;min-height:33px;cursor:pointer}
+.forgeBottom {border-top:1px solid var(--line);padding-top:12px}
+.forgeBottom [role=status] {flex:1;font-size:13px;overflow-wrap:anywhere;line-height:1.15;color:#dec9b2}
+.forgeBottom button {width:auto;min-height:43px}
+.forgeBottom button.action {padding-inline:22px}
+@media (max-width:730px){
+  .forge #modalBody {padding:8px 11px 11px;gap:8px}
+  .forgeTop>div button {font-size:14px;padding:5px 10px}
+  .forgeWorkspace {display:flex;flex-direction:column;gap:10px;padding:0 3px}
+  .forgeStudio,.forgeFields {flex:none}
+  .forgeStudio {display:grid;grid-template-columns:minmax(0,1fr) clamp(50px,14vw,70px)}
+  .forgeModel {min-height:208px;max-height:300px}
+  .forgeRow {grid-template-columns:100%;grid-template-rows:repeat(6,minmax(0,1fr));height:clamp(210px,32dvh,300px);gap:4px}
+  .forgeRow button {min-height:0;height:100%;aspect-ratio:auto}
+  .forgeRow canvas {height:100%;width:auto;max-width:100%;object-fit:contain}
+  .forgeFields {gap:9px 8px;padding-bottom:8px}
+  .forgeFields label {font-size:13px;gap:3px}
+  .forge select,.forge input {font-size:14px}
+  .forgeBottom {display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;padding-top:6px}
+  .forgeBottom [role=status] {grid-column:1/-1;font-size:12px}
+  .forgeBottom button,.forgeBottom button.action {font-size:14px;padding:5px;min-height:41px;width:100%}
+}
+@media (max-width:390px){
+  .forgeTop>div button {font-size:13px;padding:5px 7px}
+  .forgeTop select {max-width:45%;font-size:13px}
+}
+@media (max-height:490px) and (orientation:landscape) {
+  .forge .modalTop {padding-block:3px}
+  .forge #modalBody {display:block;overflow:auto}
+  .forgeWorkspace {display:grid;grid-template-columns:1fr 1fr;padding-block:9px}
+}

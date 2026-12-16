@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141214">
+<title>СОЮЗНЫЕ ШНАРДЫ — шахматы с кубиком для двоих</title>
+<meta property="og:title" content="СОЮЗНЫЕ ШНАРДЫ — сыграем партию?">
+<meta property="og:description" content="Классика, Тактика и Энергия. Выберите кубик, пригласите друга и первым возьмите короля.">
+<meta name="description" content="Шахматы с кубиком в восьми режимах. Играйте с другом по ссылке, вдвоём за одной доской или против компьютера.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="shard.svg?v=16" type="image/svg+xml">
+<link rel="preload" href="regalia.svg" as="image" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="court.css?v=21">
+<link rel="stylesheet" href="salon.css?v=21">
+<link rel="stylesheet" href="models.css?v=21">
+<link rel="stylesheet" href="variants.css?v=19">
+<link rel="stylesheet" href="spectacle.css?v=19">
+<link rel="stylesheet" href="arena.css?v=19">
+<link rel="stylesheet" href="forge.css?v=19">
+<link rel="stylesheet" href="vault.css?v=19">
+<link rel="stylesheet" href="reel.css?v=19">
+<link rel="stylesheet" href="release.css?v=35">
+<link rel="stylesheet" href="room-look.css?v=35">
+<script defer src="played.js?v=20" data-game="chess"></script>
+</head>
+<body>
+<div class="standards" aria-hidden="true"><div class="dust"></div></div>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1><img class="wordmark" src="shardy.svg?v=16" width="443" height="102" alt="СОЮЗНЫЕ ШНАРДЫ"></h1>
+      <div class="edition"><img src="soyuzny.svg" width="1250" height="220" alt="СОЮЗНЫЙ"></div>
+    </div>
+    <nav aria-label="Параметры игры">
+      <button id="sound" class="bare" aria-label="Звук"></button>
+      <button id="expand" class="bare" aria-label="На весь экран" title="На весь экран" hidden></button>
+      <button id="examples" class="bare" title="Примеры ходов" aria-label="Примеры ходов" hidden><i data-icon="roll"></i><span>Примеры</span></button>
+      <button id="guide" class="bare" title="Правила" aria-label="Правила"><i data-icon="book"></i><span>Правила</span></button>
+      <button id="reset" class="outline" aria-label="Новая партия" title="Новая партия"><i data-icon="plus"></i><span>Новая партия</span></button>
+      <button id="invite" title="Играть онлайн с другом"><i data-icon="people"></i><span>Онлайн</span></button>
+    </nav>
+  </header>
+  <div class="launch" role="group" aria-label="Оформление и соревнования">
+    <a class="allGames" id="games" href="./index.html" title="Все игры" aria-label="Все игры"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Все игры</span></a>
+    <button id="boards" title="Оружейная палата" aria-haspopup="dialog"><i data-icon="boards"></i><span>Доски</span></button>
+    <button id="materials" aria-haspopup="dialog"><i data-icon="roll"></i><span>Кубики</span></button>
+    <button id="camera" aria-haspopup="dialog"><i data-icon="camera"></i><span>Камера</span></button>
+    <button id="league" aria-haspopup="dialog"><i data-icon="cup"></i><span>Турнир</span></button>
+    <button id="forge" aria-haspopup="dialog" title="Выбрать фигуры"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 5l4 4 3-6 3 6 4-4-1 12H6zM6 20h12M6 14h12"/></svg><span>Фигуры</span></button>
+    <button id="vault" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 9l5-6h10l5 6-10 12zM2 9h20M12 3 8 9l4 12 4-12z"/></svg><span>Награды</span></button>
+    <button id="profile" aria-haspopup="dialog"><i data-icon="medal"></i><span>Профиль</span></button>
+  </div>
+  <main>
+    <section class="frame" aria-label="Шахматная доска">
+      <button id="classicView" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h3v3h2.5V3h3v3H16V3h3v6l-2.5 2H7.5L5 9zm3 9.5h8l1 5H7zm-2 6.5h12l1.5 3h-15z"/></svg>
+        <span>Классические фигуры</span>
+      </button>
+      <div id="letters" aria-hidden="true"></div>
+      <div id="board" role="group" aria-label="Игровое поле. Перемещайтесь стрелками, выбирайте фигуру и клетку клавишей Enter."></div>
+      <span class="rivet"></span><span class="rivet"></span><span class="rivet"></span><span class="rivet"></span>
+    </section>
+    <aside>
+      <section class="play panel">
+        <button id="cupMatch" hidden></button>
+        <div class="topline"><span class="turnLabel"><span class="boardMark" aria-hidden="true"></span><span id="turn"></span></span><button id="variant" title="Выбрать правила"></button><button id="mode" title="Выбрать соперника"></button></div>
+        <div class="headline"><h2 id="heading"></h2><span id="team"></span></div>
+        <div id="felt">
+          <div id="dice">
+            <button type="button" class="die" aria-label="Бросить кубик">
+              <span class="orbit" aria-hidden="true"></span>
+              <canvas aria-hidden="true" width="340" height="340"></canvas>
+              <span class="flatDie" aria-hidden="true" hidden></span>
+            </button>
+            <button type="button" class="rollResult" aria-haspopup="dialog" hidden></button>
+          </div>
+        </div>
+        <div id="hint" aria-live="polite" aria-atomic="true"></div>
+        <div id="charges" hidden aria-label="Запас энергии" role="group"></div>
+        <button id="primary" class="action"></button>
+      </section>
+      <section class="reserve panel" aria-label="Взятые фигуры">
+        <div class="captureHead"><h3>Потери</h3><button class="bare" id="captureHelp" title="Правила взятия" aria-label="Правила взятия">?</button></div>
+        <div id="rails"></div>
+      </section>
+      <section class="tools">
+        <button id="undo" aria-label="Отменить ход" title="Отменить последнее действие"><i data-icon="undo"></i><span>Отмена</span></button>
+        <button id="history" aria-label="История ходов" title="История ходов"><i data-icon="history"></i><span>История</span></button>
+        <button id="flip" aria-label="Развернуть доску" title="Развернуть доску"><i data-icon="flip"></i><span>Разворот</span></button>
+        <button id="resign" title="Сдаться"><i data-icon="flag"></i><span>Сдаться</span></button>
+      </section>
+    </aside>
+  </main>
+  <footer id="key" aria-label="Значения граней кубика"></footer>
+</div>
+<dialog id="modal" aria-labelledby="modalHeading">
+  <div class="modalTop"><h2 id="modalHeading"></h2><button class="bare" id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+  <div id="modalBody"></div>
+</dialog>
+<noscript>Чтобы сыграть, включите JavaScript в браузере.</noscript>
+<script src="engine.js?v=19"></script>
+<script src="art.js?v=19"></script>
+<script src="armies.js?v=19"></script>
+<script src="studio.js?v=19"></script>
+<script src="mesh.js?v=19"></script>
+<script src="royal-models.js?v=19"></script>
+<script src="ice-models.js?v=19"></script>
+<script src="sculpt.js?v=19"></script>
+<script src="figurines.js?v=21"></script>
+<script src="livery.js?v=35"></script>
+<script src="club.js?v=31"></script>
+<script src="play-hints.js?v=19"></script>
+<script src="spectacle.js?v=19"></script>
+<script src="die.js?v=19"></script>
+<script src="peerjs.min.js"></script>
+<script src="transport.js?v=19"></script>
+
+<script src="arena.js?v=35"></script>
+<script src="reel.js?v=19"></script>
+<script src="vault.js?v=31"></script>
+<script src="forge.js?v=21"></script>
+
+<script src="ui.js?v=35"></script>
+</body></html>

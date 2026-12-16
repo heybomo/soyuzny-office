@@ -1,0 +1,154 @@
+/* Lightweight layers anchored to the table photograph. */
+.livingScene,.livingScene span,.contactFX,.relicWake,.legendPreview {
+  position:absolute;display:block;pointer-events:none;user-select:none
+}
+.livingScene {inset:0;overflow:hidden;border-radius:inherit;contain:strict}
+.scenePlane {inset:0}
+.standards .scenePlane {
+  inset:var(--scene-focal) auto auto 50%;width:max(100vw,150vh);height:max(66.66667vw,100vh);
+  transform:translate(-50%,calc(0% - var(--scene-focal)))
+}
+.standards .scenePlane+.scenePlane {display:none}
+@media(max-aspect-ratio:7/5){
+  .standards .scenePlane {left:0;transform:translateY(calc(0% - var(--scene-focal)))}
+  .standards .scenePlane+.scenePlane {display:block;left:auto;right:0}
+  .standards .livingScene {mask-image:linear-gradient(90deg,black 10%,#0007 33%,#0007 67%,black 90%)}
+}
+@media(max-aspect-ratio:4/5){
+  .standards .scenePlane {width:max(102vh,135vw);height:max(68vh,90vw);top:0;transform:none}
+  .standards .scenePlane+.scenePlane {top:auto;bottom:0}
+  .standards .livingScene {mask-image:linear-gradient(172deg,black 26%,#0004 46%,#0003 55%,black 74%)}
+}
+.scenePlane>span {aspect-ratio:1;animation:var(--act) var(--period) var(--lag) ease-in-out infinite both}
+.scenePlane svg {display:block;width:100%;height:auto}
+.teaMist,.engineSmoke {
+  --act:steamWisp;aspect-ratio:1/3!important;border-radius:56% 24% 40% 43%;
+  background:linear-gradient(89deg,transparent,#fffbea96 37%,#fffdfa29 72%,transparent);
+  filter:blur(2px);mix-blend-mode:screen;transform-origin:50% 100%
+}
+.engineSmoke {--act:exhaustPuff;background:radial-gradient(closest-side,#e5ddd3a1,transparent);aspect-ratio:1!important}
+@keyframes steamWisp {
+  0% {transform:translate(-50%,-88%) scale(.36,.24) skew(-7deg);opacity:0}
+  29% {transform:translate(-25%,-104%) scale(.79,.66) skew(11deg);opacity:.88}
+  57% {transform:translate(-75%,-127%) scale(.84,1.08) skew(-11deg);opacity:.55}
+  100% {transform:translate(-122%,-220%) scale(1.7,1.27) skew(12deg);opacity:0}
+}
+@keyframes exhaustPuff {
+  0% {transform:translate(-50%,-50%) scale(.5);opacity:0}
+  26% {opacity:.63}
+  100% {transform:translate(142%,-420%) scale(3.2);opacity:0}
+}
+.limeLeaf {--act:limeDrift;filter:drop-shadow(1px 3px 1.4px #13090685)}
+@keyframes limeDrift {
+  0% {transform:translate(0,0) rotate(-46deg);opacity:0}
+  8%,67% {opacity:.95}
+  20% {transform:translate(119%,353%) rotate(71deg) scaleX(.77)}
+  39% {transform:translate(-152%,712%) rotate(-24deg) scaleX(.48)}
+  62% {transform:translate(94%,1131%) rotate(157deg)}
+  84%,100% {transform:translate(345%,1900%) rotate(283deg) scaleX(.62);opacity:0}
+}
+.yardAnt {--act:antMarch;animation-timing-function:linear!important;filter:drop-shadow(0 1px 1px #fff3)}
+.yardAnt svg {animation:antsFeet .28s steps(2) infinite}
+@keyframes antsFeet {50%{transform:rotate(11deg)}}
+@keyframes antMarch {
+  0% {transform:translate(0,0) rotate(-2deg)}
+  23% {transform:translate(733%,-98%) rotate(-11deg)}
+  44% {transform:translate(1252%,-302%) rotate(-19deg)}
+  47% {transform:translate(1252%,-302%) rotate(-62deg)}
+  74% {transform:translate(1610%,-958%) rotate(-31deg)}
+  97%,100% {transform:translate(2660%,-1380%) rotate(-11deg);opacity:0}
+}
+.poolLight,.waxFlame,.goldGlint,.iceStar,.fireBug,.coalSpark,.dustGold {mix-blend-mode:screen}
+.poolLight {--act:candleBloom;background:radial-gradient(closest-side,#ffdb6399,#ffa0265e 46%,transparent 100%)}
+.waxFlame {
+  --act:candleDance;aspect-ratio:1/2.5!important;
+  background:radial-gradient(ellipse at 50% 68%,#fffde9 12%,#ffb833 39%,#ec511969 67%,transparent 80%);
+  transform-origin:50% 100%;border-radius:90% 60% 83% 75% / 100% 100% 48% 48%;filter:drop-shadow(0 0 4px #ff8c17)
+}
+@keyframes candleBloom {
+  0%,100% {transform:translate(-50%,-50%) scale(.94);opacity:.55}
+  21% {transform:translate(-50%,-50%) scale(1.16);opacity:.94}
+  28%,71% {opacity:.69}
+  48% {transform:translate(-50%,-50%) scale(1.21);opacity:.82}
+}
+@keyframes candleDance {
+  0%,100% {transform:translate(-50%,-100%) skewX(9deg) scale(.8,.95)}
+  20% {transform:translate(-50%,-100%) skewX(-5deg) scale(.9,1.12)}
+  46% {transform:translate(-50%,-100%) skewX(7deg) scale(1.09,.9)}
+  61% {transform:translate(-50%,-100%) skewX(14deg) scale(.9,1.22)}
+  74% {transform:translate(-50%,-100%) skewX(-8deg) scale(1.15,.84)}
+}
+.iceStar,.goldGlint {
+  --act:twinkle;background:#e6ffff;
+  clip-path:polygon(0 51%,40% 42%,51% 0,58% 40%,100% 50%,58% 58%,51% 100%,42% 60%)
+}
+.goldGlint {background:#fff8ce}
+@keyframes twinkle {
+  0%,23%,58%,100% {transform:translate(-50%,-50%) scale(.2) rotate(0);opacity:0}
+  35% {transform:translate(-50%,-50%) scale(1.32) rotate(36deg);opacity:1}
+}
+.polarLight {
+  --act:nightRibbon;aspect-ratio:4.7!important;mix-blend-mode:screen;
+  transform-origin:50% 0;filter:blur(2px);border-radius:0 0 55% 22%;
+  background:repeating-linear-gradient(86deg,transparent 0 1%,#08ffce94 1.45%,#5098ff1c 2.1%,#16eeb683 3.2%,transparent 4.7%),
+    linear-gradient(#2158ff5c,#02e8cd8c 76%,#80ffd1d6);
+  mask-image:radial-gradient(ellipse at 45% 99%,black 15%,transparent 79%);
+  clip-path:polygon(0 0,100% 0,100% 44%,96% 49%,82% 61%,73% 86%,63% 98%,54% 92%,43% 64%,19% 46%,0 60%)
+}
+.ribbon1 {filter:blur(4px) hue-rotate(27deg)}
+.ribbon2 {filter:blur(3px) hue-rotate(-34deg)}
+@keyframes nightRibbon {
+  0%,100% {transform:translate(-13%,-12%) skewX(-6deg) scale(.93,.8);opacity:.51}
+  32% {transform:translate(0,-16%) skewX(16deg) scale(1.03,1.19);opacity:.88}
+  67% {transform:translate(-5%,-7%) skewX(3deg) scale(1.14,.91);opacity:.62}
+}
+.dustGold,.fireBug,.coalSpark,.wheatSeed {--act:airborne;background:#fff2b0;box-shadow:0 0 5px #ffda7e;border-radius:50%}
+.fireBug {--act:glowingFly;background:#fff9b4;box-shadow:0 0 4px 2px #ffd019bd,0 0 12px 4px #ffc92850}
+.coalSpark {--act:hotAsh;background:#ffdd65;box-shadow:0 0 4px 1px #ff791b}
+.wheatSeed {aspect-ratio:1/2!important;border-radius:90% 10%;background:linear-gradient(45deg,#a44d16,#ffd380);box-shadow:none}
+@keyframes airborne {
+  0%,100% {opacity:0;transform:translate(-360%,-300%) rotate(-37deg)}
+  34% {opacity:.73}
+  91% {opacity:0;transform:translate(390%,1730%) rotate(149deg)}
+}
+@keyframes glowingFly {
+  0%,100% {opacity:0;transform:translate(0,0)}
+  23%,46% {opacity:.99}
+  36% {opacity:.32;transform:translate(-270%,370%)}
+  73% {opacity:.8;transform:translate(686%,785%)}
+}
+@keyframes hotAsh {
+  0%,100% {opacity:0;transform:translate(0,0)}
+  16% {opacity:1}
+  29% {transform:translate(-192%,-1050%)}
+  87% {opacity:0;transform:translate(615%,-3478%) scale(.42)}
+}
+
+/* The new dice have a material badge and a real-time preview. */
+.artwork[data-legend=yes] {
+  position:relative;border-color:color-mix(in srgb,var(--die-spark) 57%,#1d1721);
+  background:radial-gradient(ellipse at 48% 40%,color-mix(in srgb,var(--die-base) 38%,transparent),transparent 79%),#130f15
+}
+.artwork[data-legend=yes]::before {
+  content:"✦";position:absolute;top:6px;left:8px;font-size:19px;color:var(--die-spark);
+  line-height:1;text-shadow:0 0 9px var(--die-spark)
+}
+.artwork[data-legend=yes] .caption b {color:#ffe0a2}
+.wardrobe[data-tab=die] .showDie:has(.legendPreview) .relicBody {display:none}
+.legendPreview {inset:-1%;width:102%;height:102%;filter:drop-shadow(0 12px 6px #13071180)}
+[data-die-art=tuber] .relicBody i,[data-die-art=tuber] .flatDie .poly i:nth-child(n) {border-radius:22% 16% 24% 17%}
+.contactFX,.relicWake {position:fixed;aspect-ratio:1;z-index:90}
+.contactFX {height:auto;max-width:none;transform:translate(-50%,-50%);z-index:101}
+.contactFX.sampleImpact {position:absolute;left:50%;top:50%}
+.relicWake {border-radius:50%;mix-blend-mode:screen}
+.relicWake.magma {background:radial-gradient(closest-side,#fff9bd,#ff9900 35%,#e01810 65%,transparent);box-shadow:0 0 12px #fa4412}
+.relicWake.glacier {background:radial-gradient(circle at 30% 29%,white 9%,transparent 16%),radial-gradient(closest-side,transparent,#74faff8a 76%,#c2fffe 91%,transparent)}
+.relicWake.fossil {background:linear-gradient(45deg,#874008,#ffbc24,#fff2a3);clip-path:polygon(4% 37%,31% 1%,100% 31%,81% 75%,33% 100%)}
+.relicWake.nebula {background:#f8e9ff;clip-path:polygon(50% 0,59% 34%,100% 50%,59% 58%,50% 100%,41% 58%,0 50%,41% 34%)}
+.relicWake.mercury {background:radial-gradient(circle at 35% 20%,#fff 4%,#b4d7ef 28%,#233358 50%,#e7fbff 73%);mix-blend-mode:normal}
+.relicWake.tuber {border-radius:69% 35% 58% 52%;background:radial-gradient(ellipse at 67% 31%,#773605 7%,transparent 12%),linear-gradient(147deg,#ffe6a2,#b1671e);mix-blend-mode:normal}
+
+[data-quality=eco] .livingScene .fineDetail,
+[data-effects=off] :is(.livingScene,.relicWake,.contactFX) {display:none}
+body:has(dialog[open]) .standards .livingScene * {animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.livingScene,.relicWake,.contactFX{display:none}}

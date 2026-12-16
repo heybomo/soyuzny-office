@@ -1,0 +1,88 @@
+/* Shared table illustrations stay outside the play surface. */
+html[data-table] {
+  --line:color-mix(in srgb,var(--rim) 29%,transparent);
+  --muted:color-mix(in srgb,var(--rim) 38%,#e0e5ec);
+}
+html[data-table] body::before {
+  background:
+    linear-gradient(180deg,#06071199,transparent 23%,transparent 73%,#06071185),
+    radial-gradient(ellipse at 38% 46%,var(--ink),transparent 72%),
+    linear-gradient(color-mix(in srgb,var(--ink) 44%,transparent),#0003),
+    var(--table-bg) center/cover,var(--night);
+}
+html[data-table] body::after {background:none}
+html[data-table] .brand {filter:drop-shadow(0 2px 6px #000b)}
+html[data-table] .field::before {
+  box-shadow:0 12px 32px #000b,0 0 42px var(--halo);
+}
+html[data-table] .score {
+  background:
+    radial-gradient(ellipse at top right,var(--halo),transparent 60%),
+    linear-gradient(150deg,var(--ink),var(--night));
+}
+html[data-table] .score::after {
+  background:var(--table-crest) right -18px bottom -18px / auto 77% no-repeat;
+  opacity:.09;
+}
+html[data-table] :is(nav,.utilities) button,
+html[data-table] header .allGames,html[data-table] #zoom {
+  border-color:var(--line);
+  background:linear-gradient(color-mix(in srgb,var(--core) 43%,var(--ink)),var(--night));
+}
+html[data-table] :is(nav,.utilities) button:hover,
+html[data-table] header .allGames:hover,
+html[data-table] #zoom:hover {border-color:var(--rim)}
+
+/* The dialog previews a different board without changing the playing area. */
+html[data-board] dialog[data-table] {
+  --halo:color-mix(in srgb,var(--rim) 31%,transparent);
+  --night:color-mix(in srgb,var(--ink) 80%,#030414);
+  background:
+    linear-gradient(110deg,color-mix(in srgb,var(--ink) 58%,transparent),var(--night) 73%),
+    var(--table-bg) center/cover,var(--ink);
+  border-color:var(--halo);
+}
+dialog[data-table] .sampleDisk {
+  border-radius:50%;
+  box-shadow:0 6px 24px #0008,0 0 32px var(--halo);
+}
+dialog[data-table] #testFx {
+  border-color:var(--halo);
+  background:linear-gradient(var(--ink),var(--night));
+}
+#options[data-mode="board"] button[data-table] {
+  border-color:color-mix(in srgb,var(--card-metal) 30%,transparent);
+  background:
+    linear-gradient(180deg,#0002,var(--card-ink) 78%),
+    var(--card-bg) center/cover,var(--card-ink);
+  text-shadow:0 1px 3px #000;
+  text-wrap:balance;
+}
+#options[data-mode="board"] button[data-table]:hover {border-color:var(--card-metal)}
+#options[data-mode="board"] button[data-table][aria-pressed=true] {
+  border-color:var(--card-metal);
+  box-shadow:inset 0 0 0 1px var(--card-metal),inset 0 0 20px var(--halo);
+}
+#options button[data-table] .herald {
+  --rim:var(--card-ink);
+  position:absolute;
+  left:3px;
+  top:3px;
+  bottom:auto;
+  width:clamp(21px,3.8vh,29px);
+  height:auto;
+  aspect-ratio:1;
+  padding:3px;
+  pointer-events:none;
+  color:var(--card-metal);
+  fill:currentColor;
+  stroke:none;
+  background:var(--card-ink);
+  border:1px solid currentColor;
+  border-radius:50%;
+  box-shadow:0 2px 6px #0009;
+}
+@media (max-width:700px) {
+  #options button[data-table] .herald {left:2px;width:21px;padding:2px}
+  html[data-table] .score::after {background-size:auto 100%}
+}

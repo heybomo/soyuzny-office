@@ -42,11 +42,14 @@
   const startsLive=document.documentElement.dataset.start==='demo';
   const modeParams=new URLSearchParams(location.search);
   const demoParam=modeParams.get('game')==='1'?null:modeParams.get('demo')??(startsLive?'1':null);
-  const demo=demoParam===null?null:OfficeDemo.create(OfficeRoster,{free,path,walk,project},demoParam);
+  const room=OfficeLayout.create(props,project,free);
+  const walkable=demoParam===null?free:room.free;
+  const demo=demoParam===null?null:OfficeDemo.create(OfficeRoster,{free:walkable,path,walk,project,prepare:room.prepare},demoParam);
+  const caption=OfficeCaption.create(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let cameraZone='',cameraZoom=1;
   const crowd=demo?[...demo.staff,cat]:Object.values(actors);
   const pod=demo?.podcast;
-  const podProps=demo&&props.filter(a=>!(a.x===0&&[10,12].includes(a.y)||a.x===3&&a.y===13||a.x===1&&a.y===11));
-  const nightProps=demo&&props.filter(a=>a.key!=='broadcast'&&a.key!=='camera');
+
   let watch=null,skyMinute=-1,watchKey='',nightZone='';
   function switchMode(){
     const url=new URL(location.href);
@@ -83,7 +86,7 @@
   function focusZone(key){
     if(!Object.hasOwn(zones,key)||demo.state().phase!=='party')return recenter();
     const [,,x,y,w,h]=zones[key];
-    watch=null;nightZone=key;zoom=1;adjust();
+    watch=null;leaveSet();nightZone=key;zoom=1;adjust();
     zoom=Math.min(3.35,width/w,(height-(height<500?108:168))/h)/scale;
     cx=x;cy=y;adjust()
   }
@@ -101,12 +104,32 @@
     watch=null;follow=false;
     zoom=1;adjust();
     zoom=Math.min(3.35,width/208,(height-(height<500?108:168))/169)/scale;
-    cx=-315;cy=206;adjust();
+    cameraZone='podcast';cameraZoom=zoom;
+    cx=-320;cy=204;adjust();
     $('podButton').setAttribute('aria-pressed','true');
     $('podButton').title='Показать весь этаж'
   }
+  function showStudio(){
+    leaveSet();watch=null;follow=false;
+    zoom=1;adjust();cameraZone='news';
+    zoom=cameraZoom=Math.min(3.1,width/355,(height-(height<500?108:168))/310)/scale;
+    cx=0;cy=47;adjust();
+  }
+  function followShot(layout,dt){
+    if(!cameraZone||watch)return;
+    if(cameraZone!==layout.mode){recenter();return}
+    const podView=cameraZone==='podcast',side=[0,-1,1][layout.shot];
+    // Wider framing while the crew wheels the set into place.
+    const inset=layout.progress*(side ? .09 : 0);
+    const alpha=1-Math.exp(-dt*2.7);
+    if(reduced.matches)return;
+    const x=(podView?-320:0)+side*(podView?12:18);
+    const y=podView?204+layout.progress*7:47;
+    cx+=(x-cx)*alpha;cy+=(y-cy)*alpha;
+    zoom+=(cameraZoom*(1+inset-.16*(1-layout.progress))-zoom)*alpha;
+  }
   function leaveSet(){
-    nightZone='';
+    cameraZone='';nightZone='';
     $('podButton').setAttribute('aria-pressed','false');
     $('podButton').title='Приблизить место съёмки в опенспейсе'
   }
@@ -170,7 +193,10 @@
     note('Выберите сцену. В показе минута пройдёт за секунду. Скорость меняется кнопкой рядом с часами.');
     for(const [at,label,hint] of OfficeDemo.schedule){
       const b=choice(OfficeDemo.clock(at)+'  ·  '+label,hint,()=>{
-        paused=false;demo.seek(at);watch=null;recenter();if(pod.scene)showSet();close()
+        paused=false;demo.seek(at);watch=null;recenter();
+        if(pod.scene)showSet();
+        else if(OfficeLayout.plan(at).mode==='news')showStudio();
+        close()
       });
       if(rate!==1&&at===m)b.classList.add('main')
     }
@@ -318,7 +344,7 @@
       for(const [u,w] of [[1,0],[0,1],[-1,0],[0,-1]]){
         const x=n.x+u,y=n.y+w,s=x+','+y;
         if(avoidSet&&OfficePodcast.inSet(x,y)&&!OfficePodcast.inSet(n.x,n.y))continue;
-        if(!seen.has(s)&&free(x,y)){seen.add(s);queue.push({x,y,from:n})}
+        if(!seen.has(s)&&(walkable(x,y)||!walkable(n.x,n.y)&&free(x,y))){seen.add(s);queue.push({x,y,from:n})}
       }
     }
     const result=[];
@@ -411,6 +437,7 @@
     // Fullscreen and orientation changes keep the current map position.
     adjust(cx===undefined);
     if(pod?.scene&&$('podButton').getAttribute('aria-pressed')==='true')showSet();
+    if(cameraZone==='news')showStudio();
     if(nightZone)focusZone(nightZone);
     if(modal.open)draw()
   }
@@ -427,6 +454,7 @@
     cx=clamp(cx,-464,464);cy=clamp(cy,-17,475)
   }
   function changeZoom(n,x=width/2,y=height/2){
+    if(demo)leaveSet();
     const old=scale;zoom=clamp(zoom*n,.15,4);adjust();
     cx+=(x-width/2)*(1/old-1/scale);cy+=(y-height/2)*(1/old-1/scale);
     zoom*=scale/clamp(old*n,.001,100);adjust()
@@ -481,7 +509,10 @@
     }
   }
   let order=[];
-  function draw(){
+  function draw(dt=0){
+    const layout=OfficeLayout.plan(demo?demo.state().minute:game.minute+game.fraction,time,!!demo);
+    if(demo&&!paused)followShot(layout,dt);
+    caption({demo,game,v,watch,layout,paused,nightZone});
     adjust();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(sky,0,0,width,height);
     const [ox,oy]=screen(0,0);ctx.translate(round(ox),round(oy));ctx.scale(scale,scale);
     ctx.drawImage(facade,-560,-128);ctx.drawImage(floor,-560,-128);
@@ -497,11 +528,11 @@
     }
     if(demo)demoEffects();
     else if(v.minutesLeft<10&&!v.ended&&Math.cos(time*7)>0)r(-20,-97,40,16,'#fffaae44');
-    if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'back');
+    if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'back',layout);
     const party=demo?.state().phase==='party';
-    if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'back');
+    if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'back',layout);
     const onFloor=pod?.guests.length?crowd.concat(pod.guests):demo?.acts.length?crowd.concat(demo.acts):crowd;
-    order=(party?nightProps:pod?.scene?podProps:props).concat(onFloor);
+    order=room.place(layout,time).concat(onFloor);
     for(const a of onFloor){
       [a.u,a.v]=project(a.x,a.y).map(round);a.depth=a.x+a.y+.27
     }
@@ -513,6 +544,11 @@
       const x=a.u,y=a.v;
       if(a.el){
         if(y>me.v&&y-me.v<45&&Math.abs(x-me.u)<29)ctx.globalAlpha=.52;
+        ctx.globalAlpha*=a.fade??1;
+        if(a.rolling){
+          // Small castors pick out the pieces that the crew is moving.
+          for(const d of [-11,11]){r(x+d-2,y-1,5,4,'#172a4a');r(x+d,y,2,2,'#b1e6ff')}
+        }
         ctx.drawImage(a.el,x-72,y-85);ctx.globalAlpha=1;
         if(a.key==='coffee'){
           for(let k=0;k<4;k++)r(x-4+Math.sin(k+time*3)*2,y-45-(k*5+time*6)%20,2,3,'#fffaffb0')
@@ -528,10 +564,10 @@
       if(a===me&&social.coffee){r(x+8,y-17,7,7,'#fff4d9');r(x+9,y-17,5,2,'#95462d');r(x+9,y-14,5,2,'#0077ff')}
       if(a===me&&social.hat){r(x-10,y-44,20,4,'#122653');r(x-7,y-50,14,7,social.hat===1?'#ff477a':'#ffcc39');r(x-2,y-53,4,3,'#fff8df')}
     }
-    if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'front');
+    if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'front',layout);
     if(demo)OfficeArt.lighting(ctx,demo.state().m,time);
     else crew.draw(groups,ctx);
-    if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'front');
+    if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'front',layout);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     if(demo)watchBubbles();
     else for(const a of crowd){
@@ -573,7 +609,7 @@
     const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
     if(demo){if(!document.hidden)watchTick(dt)}
     else if(!modal.open&&!paused&&!document.hidden&&!v.ended)simulate(dt);
-    if(!document.hidden&&!modal.open)draw();
+    if(!document.hidden&&!modal.open)draw(dt);
     requestAnimationFrame(loop)
   }
   function element(tag,text='',className=''){
@@ -821,5 +857,6 @@
   resize();hud();if(pod?.scene&&demoParam!=='1')showSet();
   const view=new URLSearchParams(location.search).get('view');
   if(demo&&view)focusZone(view);
+  else if(demo&&demoParam!=='1'&&OfficeLayout.plan(demo.state().m).mode==='news')showStudio();
   save();draw();if(!demo&&v.ended)summary();requestAnimationFrame(loop)
 })();

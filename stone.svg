@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="370" height="370" viewBox="0 0 370 370" preserveAspectRatio="none">
+  <filter id="n" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".027 .058" numOctaves="5" stitchTiles="stitch" result="vein"/>
+    <feColorMatrix in="vein" type="saturate" values="0"/>
+    <feComponentTransfer><feFuncR type="table" tableValues="0 0 .4 .8 0 .85 .6 1 1"/><feFuncG type="table" tableValues="0 0 .4 .8 0 .85 .6 1 1"/><feFuncB type="table" tableValues="0 0 .4 .8 0 .85 .6 1 1"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
+  </filter>
+  <rect width="370" height="370" filter="url(#n)" opacity=".145"/>
+</svg>

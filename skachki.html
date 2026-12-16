@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#214878">
+<meta name="description" content="Растите зубра из Беларуси и медведя из России. Соревнуйтесь в скачках и турнирных дуэлях в одиночку или вдвоём.">
+<title>Союзные скачки — гонки и дуэли</title>
+<link rel="icon" href="gallop.svg">
+<link rel="preload" href="gallop-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="gallop-banner.webp?v=30" as="image">
+<link rel="stylesheet" href="gallop.css?v=35">
+<script defer src="played.js?v=30" data-game="gallop"></script>
+<script defer src="gallop-engine.js?v=32"></script>
+<script defer src="gallop-land.js?v=32"></script>
+<script defer src="gallop-mounts.js?v=32"></script>
+<script defer src="gallop-hair.js?v=32"></script>
+<script defer src="gallop-rider.js?v=32"></script>
+<script defer src="gallop-jockey.js?v=32"></script>
+<script defer src="gallop-model.js?v=32"></script>
+<script defer src="gallop-cpu.js?v=32"></script>
+<script defer src="gallop-studio.js?v=32"></script>
+<script defer src="gallop-track.js?v=32"></script>
+<script defer src="gallop-tournament.js?v=32"></script>
+
+<script defer src="gallop.js?v=35"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="grid" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></g></symbol>
+  <symbol id="question" viewBox="0 0 24 24"><path stroke-width="3.7" d="M6.5 8C6.5 1 18 1 18 7.5C18 12 12 11 12 15M12 20.5h.01"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 9L22 15M16 15L22 9"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6" stroke-width="4"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="5"/></symbol>
+  <symbol id="coin" viewBox="0 0 32 32"><g stroke-width="1.5" stroke="#eac783"><circle cx="16" cy="16" r="14" fill="#955524"/><circle cx="16" cy="16" r="11" fill="#653910"/><path fill="#f1cf81" d="M16 5L19 13L26 16L19 19L16 27L13 19L6 16L13 13Z"/><path stroke="#885922" d="M16 13L18 16L16 19L14 16Z"/></g></symbol>
+  <symbol id="apple" viewBox="0 0 32 32"><path fill="#972f22" d="M16 10C-2 2 2 30 12 29L16 28L21 29C30 29 35 1 16 10Z"/><path d="M16 12L14 3M17 8Q18 1 27 2Q25 9 17 8ZM8 17Q8 13 11 13"/></symbol>
+  <symbol id="race" viewBox="0 0 40 40"><path d="M8 36L12 4M11 8Q22 1 36 8L28 13L34 20Q21 15 10 23Z"/><path fill="currentColor" d="M16 10L20 9L19 13L15 14ZM19 13L23 12L22 16L18 17ZM24 8H28L27 12H23Z" stroke="none"/></symbol>
+  <symbol id="duel" viewBox="0 0 40 40"><path d="M5 34 33 6m2 28L7 6M8 35l-3-3m27 3 3-3M5 24l10 10M35 24 25 34M32 6l-12-2 5 9M8 6l12-2-5 9"/><path d="M20 17l-7 3v6q0 6 7 9 7-3 7-9v-6Z" fill="#222f4a"/><path d="m20 21 3 4-3 5-3-5Z"/></symbol>
+  <symbol id="paw" viewBox="0 0 40 40"><ellipse cx="6" cy="18" rx="3.3" ry="5" transform="rotate(-24 6 18)"/><ellipse cx="15" cy="10" rx="3.7" ry="6"/><ellipse cx="25" cy="10" rx="3.7" ry="6"/><ellipse cx="34" cy="18" rx="3.3" ry="5" transform="rotate(24 34 18)"/><path d="M11 25Q20 11 29 25C35 32 30 37 24 35Q20 33 16 35C9 37 5 32 11 25Z"/></symbol>
+  <symbol id="rein" viewBox="0 0 40 40"><path d="M10 5Q-4 36 20 36T30 5L25 8Q35 30 20 30T15 8ZM6 6L14 4L16 12L7 14ZM34 6L26 4L24 12L33 14ZM20 25L27 31L20 38L13 31Z"/></symbol>
+  <symbol id="saddle" viewBox="0 0 40 40"><path d="M9 10L6 31L18 37L31 32L32 10M6 6Q20 22 30 5L35 5L38 19Q28 19 23 29H14Q7 17 3 19Z"/><circle cx="19" cy="22" r="4"/></symbol>
+  <symbol id="gem" viewBox="0 0 40 40"><path d="M20 2L36 16L20 38L4 16ZM20 8L30 17L20 31L10 17ZM20 9V30M11 17H30"/></symbol>
+  <symbol id="rotate" viewBox="0 0 32 32"><path d="M8 11a11 8 0 1 1-3 6M3 9l5 2-1 6" stroke-width="2.4"/></symbol>
+  <symbol id="far" viewBox="0 0 32 32"><circle cx="13" cy="13" r="9" stroke-width="2.3"/><path d="M20 20l8 8M9 13h8" stroke-width="2.4"/></symbol>
+  <symbol id="zoom" viewBox="0 0 32 32"><circle cx="13" cy="13" r="9" stroke-width="2.3"/><path d="M20 20l8 8M9 13h8M13 9v8" stroke-width="2.4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 32 32"><path d="M19 6L9 16l10 10" stroke-width="2.6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path stroke-width="4" d="M4 12L10 18L20 6"/></symbol>
+</svg>
+<img hidden id="field" src="gallop-field.webp?v=30" alt="">
+<main id="stage">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <section id="home" aria-label="Выбор питомца">
+    <div class="top">
+      <a id="allGames" class="disc" href="./index.html" aria-label="Все игры" title="Все игры"><svg aria-hidden="true"><use href="#grid"/></svg><span>Все игры</span></a>
+      <button id="pair" class="disc" aria-pressed="false" title="Два игрока на одном экране"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20Q2 14 9 14T16 20M16 5Q21 8 16 11M18 14Q22 15 22 20"/></svg>Вдвоём</button><span class="wallet"><svg><use href="#coin"/></svg><b id="money"></b></span>
+      <button class="disc" id="sound" aria-label="Звук"></button>
+      <button class="disc" id="info" aria-label="Как играть"><svg><use href="#question"/></svg></button>
+    </div>
+    <h1><span>Союзные</span> <b>Скачки</b><i></i></h1>
+    <div id="teams"></div>
+    <div class="dock">
+      <button class="gold" data-mode="race"><svg><use href="#race"/></svg>Скачки</button>
+      <button class="purple" data-mode="duel"><svg><use href="#duel"/></svg>Дуэль</button>
+      <button class="green" id="bloodline"><svg><use href="#paw"/></svg>Породы</button>
+      <button class="green" id="pets"><svg><use href="#saddle"/></svg>Гардероб</button>
+    </div>
+  </section>
+  <section id="play" hidden aria-label="Турнир">
+    <div class="hud"><button class="disc" id="break" aria-label="Пауза"><svg><use href="#pause"/></svg></button><div id="score"></div></div>
+    <div id="signal" role="status"></div>
+    <div id="pads"></div>
+  </section>
+</main>
+<dialog id="panel" aria-labelledby="modalHeading"><div id="inside"></div></dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>

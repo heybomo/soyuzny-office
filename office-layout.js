@@ -1,0 +1,100 @@
+// The destination and swept tiles of every movable prop come from the same track.
+// Times are Moscow minutes in the demo and minutes of the shift in play mode.
+window.OfficeLayout=(()=>{
+  'use strict';
+  const unit=n=>Math.min(1,Math.max(0,n));
+  const ease=n=>n*n*(3-2*n);
+  // x, y, destination x/y, start/end fraction, optional backstage storage
+  const lounge=[
+    [0,10,0,8,.02,.28],[1,11,1,9,.12,.38],[0,12,0,14,.18,.42],
+    [5,13,5,14,.05,.38],[4,15,5,15,.31,.59]
+  ];
+  const tracks={
+    day:[],
+    podcast:[...lounge,[3,13,4,14,.03,.35],[1,14,1.42,14,.21,.56]],
+    news:[
+      [0,4,0,3,.12,.56],[4,0,3,0,.19,.61],[2.84,2.84,2.63,2.63,0,.46],
+      [3,5,2,5,.24,.8],[5,3,5,2,.34,.86],
+      [0,6,0,5,.1,.4],[6,0,5,0,.1,.42]
+    ],
+    party:[
+      ...lounge,[2.84,2.84,1,1,0,.31,true],
+      [3,5,1,5,.04,.45],[5,3,5,1,.08,.51],[0,4,0,3,.22,.48],[4,0,3,0,.13,.43],
+      [3,8,3,7,.13,.55],[3,9,3,8,.22,.67],[6,11,6,12,.06,.33],[6,10,6,11,.16,.51],
+      [10,9,10,10,.17,.48],[13,6,13,5,.03,.55],[10,6,10,7,.12,.52],
+      [10,13,10,14,.15,.57],[12,13,13,13,.1,.52]
+    ]
+  };
+  function plan(minute,time=0,demo=true){
+    let mode='day',phase='idle',progress=0,shot=0;
+    function windowAt(start,end,tail,kind){
+      if(minute<start||minute>=end+tail)return false;
+      mode=kind;
+      progress=unit(Math.min((minute-start)/10,(end+tail-minute)/tail));
+      phase=minute<start+10?'setup':minute>=end?'wrap':'ready';
+      return true;
+    }
+    if(demo&&(minute<300||minute>=1170)){
+      windowAt(minute<300?-270:1170,minute<300?290:1730,10,'party');
+    }else if(demo&&OfficePodcast.episodes.some(e=>windowAt(e.start-15,e.start+60,5,'podcast'))){
+      // Recording starts five minutes after the guests arrive.
+    }else [780,900,1140].some(at=>windowAt(at-10,at+10,5,'news'));
+    if(mode==='podcast'||mode==='news'){
+      if(phase==='setup')shot=progress<.45?0:progress<.72?1:2;
+      if(phase==='ready')shot=[0,1,0,2][Math.floor(time/8)%4];
+    }
+    return {minute,mode,phase,shot,progress};
+  }
+
+  function create(props,project,baseFree){
+    const scenes={};
+    for(const [mode,list] of Object.entries(tracks)){
+      const closed=new Set();
+      const moving=list.map(([x,y,a,b,start,end,store])=>{
+        const src=props.find(p=>p.x===x&&p.y===y);
+        if(!src)throw new Error('Missing office furniture at '+x+','+y);
+        for(let i=0;i<=12;i++){
+          closed.add(Math.round(x+(a-x)*i/12)+','+Math.round(y+(b-y)*i/12));
+        }
+        return {src,a,b,start,end,store};
+      });
+      // Only dispatch staff to connected cells. Clipped corners behind cupboards
+      // and the dolly tracks are not standing spots, even between camera moves.
+      const cells=new Set(),queue=[[8,9]];
+      for(const [x,y] of queue){
+        const id=x+','+y;
+        if(!baseFree(x,y)||closed.has(id)||cells.has(id))continue;
+        cells.add(id);
+        queue.push([x-1,y],[x+1,y],[x,y-1],[x,y+1]);
+      }
+      scenes[mode]={cells,moving,fixed:props.filter(p=>!moving.some(q=>q.src===p))};
+    }
+    let scene=scenes.day;
+    const free=(x,y)=>scene.cells.has(x+','+y);
+    function prepare(minute){
+      const next=scenes[plan(minute).mode],changed=scene!==next;
+      scene=next;return changed;
+    }
+    function place(layout,time){
+      const {progress,mode,shot}=layout;
+      if(!progress)return props;
+      const {fixed,moving}=scenes[mode],items=fixed.slice();
+      for(const {src,a,b,start,end,store} of moving){
+        const u=ease(unit((progress-start)/(end-start)));
+        if(store&&u===1)continue;
+        let x=src.x+(a-src.x)*u,y=src.y+(b-src.y)*u;
+        if(mode==='news'&&src.key==='camera'){
+          const side=src.x===3?1:2;
+          const rail=(shot===side ? .29 : .12)*Math.sin(time*1.35+side)*u;
+          if(side===1)x+=rail;else y+=rail;
+        }
+        const [px,py]=project(x,y);
+        items.push({...src,x,y,u:Math.round(px),v:Math.round(py),depth:x+y+.18,
+          rolling:u>0&&u<1,fade:store?unit((1-u)*5):1});
+      }
+      return items;
+    }
+    return {prepare,free,place};
+  }
+  return {create,plan};
+})();

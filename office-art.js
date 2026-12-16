@@ -614,16 +614,30 @@ window.OfficeArt = (() => {
     ctx.globalAlpha=night*(.23+.16*Math.sin(time*1.35));ctx.drawImage(reflection,-408,374);
     ctx.restore()
   }
-  // A mobile podcast set in the open-plan lounge. The two cached layers sandwich
-  // the seated cast, so the microphones are in front and the chairs stay behind.
-  const podcastLayers=new Map();
-  function podcastSet(front,two,step){
-    const sheet=surface(192,168),prev=c,oldSeed=seed;
-    seed=247;c=sheet.getContext('2d');c.translate(96,120);
-    const gold='#ffd07e',warm='#fff3c8',violet='#493587',deep='#1d234a';
-    function at(x,y,fn,flip=false){
-      c.save();c.translate(x,y);if(flip)c.scale(-1,1);fn();c.restore()
-    }
+  // Each prop has its own native-size sprite and a local floor anchor.
+  function piece(x,y,w,h,paint){
+    const prev=c,img=surface(w,h);
+    c=img.getContext('2d');c.translate(-x,-y);paint();c=prev;
+    return {img,x,y}
+  }
+  function ease(t,a=0,b=1){
+    const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return u*u*(3-2*u)
+  }
+  function place(sprite,x,y,alpha=1,flip=false){
+    if(alpha<=0)return;
+    c.save();c.translate(round(x),round(y));if(flip)c.scale(-1,1);
+    c.globalAlpha*=alpha;c.drawImage(sprite.img,sprite.x,sprite.y);c.restore()
+  }
+  function slide(sprite,u,x,y,dx,dy,flip=false){
+    place(sprite,x+(1-u)*dx,y+(1-u)*dy,ease(u,0,.4),flip)
+  }
+  // The cast sits between the chairs and the table. Both layers share one
+  // small kit, independent of the number of guests and the clock speed.
+  let studio;
+  function podcastSet(){
+    const oldSeed=seed;seed=247;
+    const gold='#ffd07e',warm='#fff3c8',deep='#1d234a';
     function wing(){
       // Walnut acoustic fins, an upward strip light, and a glass pendant.
       box(0,-2,67,4,0,66,['#ffe3a2','#57354a','#7f4645']);
@@ -669,9 +683,11 @@ window.OfficeArt = (() => {
       }
       rect(-2,-68,5,1,white);rect(0,-67,1,3,white);rect(-3,-65,7,1,white)
     }
-    function lamp(){
+    function stand(){
       for(const j of [-1,1])line([0,-19],[10*j,1],ink,2);
-      rect(-1,-40,3,42,ink);rect(0,-20,1,22,'#95abc8');
+      rect(-1,-40,3,42,ink);rect(0,-20,1,22,'#95abc8')
+    }
+    function lamp(){
       oval(0,-42,15,16,ink);oval(0,-42,14,15,'#596887');
       oval(2,-42,12,14,gold);oval(2,-42,11,13,warm);oval(2,-42,9,11,white);
       rect(-4,-39,2,3,'#fff0c9');rect(-3,-43,1,4,'#fff0c9')
@@ -685,17 +701,14 @@ window.OfficeArt = (() => {
       oval(tip[0],tip[1],4,5,ink);oval(tip[0],tip[1]-1,3,3,'#48567d');
       rect(tip[0]-2,tip[1]-3,4,1,'#b6cbde');rect(tip[0]-3,tip[1]+2,7,1,cyan)
     }
-    if(!front){
+    function rug(){
       oval(0,0,69,32,'#155d6d');oval(0,0,67,31,gold);oval(0,0,64,29,'#23797a');
       oval(0,0,59,26,'#47a598');oval(0,0,57,25,'#296870');
       for(let i=0;i<36;i++){
         const a=i*Math.PI/18;rect(61*Math.cos(a)-1,27*Math.sin(a)-1,2,2,gold)
       }
-      at(0,-47,wing);at(0,-47,wing,true);at(0,-6,signal);
-      at(53,-15,fern);at(-55,-13,fern);
-      if(two)at(0,-16,chair);
-      at(-32,0,chair);at(32,0,chair,true)
-    }else{
+    }
+    function table(){
       // The guests' table holds a paper rundown, a mixer and matched boom mics.
       oval(0,15,32,9,'#19152e66');
       oval(0,14,15,5,deep);rect(-6,3,13,12,'#674354');
@@ -705,26 +718,110 @@ window.OfficeArt = (() => {
       plane(-8,2,8,7,2,white);plane(-7,4,6,1,2,blue);
       mug(8,-1,'#2479e2');
       rect(-11,5,23,9,ink);rect(-10,6,21,7,'#1d3056');rect(-9,12,19,1,'#627496');
-      if(step>=1)at(-64,32,lamp);
-      if(step>=2)at(64,16,()=>{tripod(false);rect(-4,-51,8,3,shade)});
-      if(step>=3){
-        mic(-14,0,-1);mic(14,0,1);
-        if(two)mic(1,-6,1)
-      }
     }
-    seed=oldSeed;c=prev;return sheet
+    function camera(turn){
+      oval(0,1,16,5,'#26164042');
+      for(const [x,y] of [[4,-6],[11,2],[-12,2]]){
+        line([0,-29],[x,y],ink,3);line([0,-27],[x,y],'#7483a1');
+        oval(x,y,3,2,ink);rect(x-1,y,2,1,ice)
+      }
+      rect(-2,-32,5,14,ink);
+      // Rotate the housing and matte box in floor coordinates around the pan head.
+      const cs=Math.cos(turn),sn=Math.sin(turn);
+      const q=(x,y,z)=>p(x*cs-y*sn,x*sn+y*cs,z);
+      function part(x,y,w,d,z,h,[top,l,r]){
+        const a=x+w,b=y+d,t=z+h;
+        poly([q(x,b,z),q(a,b,z),q(a,b,t),q(x,b,t)],l);
+        poly([q(a,y,z),q(a,b,z),q(a,b,t),q(a,y,t)],r);
+        poly([q(x,y,t),q(a,y,t),q(a,b,t),q(x,b,t)],top)
+      }
+      part(-9,-7,16,15,29,13,navy);
+      part(-16,-4,9,8,31,9,['#333751',ink,'#505477']);
+      part(-18,-7,3,14,29,13,navy);
+      line(q(-8,8,42),q(6,8,42),ice);
+      const [x,y]=q(7,-2,41);
+      rect(x-3,y-6,10,7,ink);rect(x-2,y-5,8,5,blue);
+      rect(x,y-4,2,2,ice);rect(-5,-52,10,5,ink);rect(-4,-51,8,3,shade);
+      line(q(5,1,34),q(16,2,28),ink,2)
+    }
+    const kit={
+      rug:piece(-70,-33,140,66,rug),wing:piece(-5,-68,76,104,wing),
+      signal:piece(-34,-97,68,39,signal),chair:piece(-22,-34,44,42,chair),
+      plants:[piece(-22,-49,44,54,fern),piece(-22,-49,44,54,fern)],
+      table:piece(-33,-12,66,38,table),mic:piece(-6,-23,18,28,()=>mic(0,0,1)),
+      stand:piece(-12,-41,25,45,stand),lamp:piece(-16,-59,32,34,lamp),
+      spill:piece(-32,-32,64,64,()=>halo(0,0,32,'#ffb947')),
+      cameras:Array.from({length:9},(_,i)=>piece(-30,-57,55,64,()=>camera((i-4)*.085)))
+    };
+    seed=oldSeed;return kit
   }
-  function podcast(ctx,scene,time,layer){
-    const front=layer==='front',two=scene.count===2,m=scene.minutes;
-    const step=m<-12||m>=64?0:m<-10||m>=63?1:m<-8||m>=62?2:3;
-    const key=layer+Number(two)+(front?step:0);
-    if(!podcastLayers.has(key))podcastLayers.set(key,podcastSet(front,two,step));
-    ctx.drawImage(podcastLayers.get(key),-416,120);
-    if(!front||scene.phase!=='recording')return;
-    const prev=c;c=ctx;c.save();c.translate(-320,240);
+  // Ease between the wide, left and right marks. A seek starts at its new mark.
+  const tracks=new WeakMap();
+  function framing(ctx,scene,time,layout){
+    const goal=layout.shot===1?-1:layout.shot===2?1:0;
+    let track=tracks.get(ctx);
+    if(!track||track.show!==scene.start||time<track.time||time-track.time>1){
+      track={show:scene.start,from:goal,to:goal,start:time};tracks.set(ctx,track)
+    }
+    const pos=track.from+(track.to-track.from)*ease(time-track.start,0,1.15);
+    if(track.to!==goal){track.from=pos;track.to=goal;track.start=time}
+    track.time=time;return pos
+  }
+  function podcast(ctx,scene,time,layer,layout){
+    const two=scene.count===2,m=scene.minutes,live=scene.phase==='recording';
+    const u=layout?.progress??1;
+    if(u<=0)return;
+    const kit=studio??=podcastSet(),prev=c;
+    const focus=layout?framing(ctx,scene,time,layout):0;
+    const elapsed=Number.isFinite(layout?.minute-scene.start)?layout.minute-scene.start:m;
+    const search=layout?1-.68*ease(elapsed,-1,0)*(1-ease(elapsed,60,61)):0;
+    c=ctx;c.save();c.translate(-320,240);
+    if(layer!=='front'){
+      slide(kit.rug,ease(u,0,.3),0,0,37,19);
+      slide(kit.wing,ease(u,.04,.32),0,-47,41,20);
+      slide(kit.wing,ease(u,.09,.38),0,-47,-41,20,true);
+      slide(kit.signal,ease(u,.22,.46),0,-6,0,-36);
+      slide(kit.plants[0],ease(u,.26,.56),53,-15,34,17);
+      slide(kit.plants[1],ease(u,.32,.6),-55,-13,-33,16);
+      if(two)slide(kit.chair,ease(u,.31,.61),0,-16,55,28);
+      slide(kit.chair,ease(u,.36,.67),-32,0,-42,21);
+      slide(kit.chair,ease(u,.44,.72),32,0,49,25,true);
+      for(const side of [-1,1]){
+        const a=layout?ease(u,side<0 ? .48 : .54,.84):Number(m>=-12&&m<63);
+        if(!a)continue;
+        const sweep=side*focus+search*Math.sin(1.6*time+side);
+        const x=side*(76+round((1-a)*36+3*sweep)),y=round((1-a)*18+2*sweep);
+        const alpha=ease(a,0,.4),dx=round(2*sweep);
+        place(kit.stand,x,y,alpha);
+        place(kit.lamp,x+dx,y,alpha,side>0);
+        place(kit.spill,x+dx,y-42,alpha*ease(a,.6,1)*(.35+.12*side*focus))
+      }
+    }else{
+      const table=ease(u,.5,.79);
+      slide(kit.table,table,0,0,0,43);
+      const sound=layout?ease(u,.75,.98):Number(m>=-8&&m<62);
+      slide(kit.mic,sound,-14,0,-4,14,true);
+      slide(kit.mic,sound,14,0,4,14);
+      if(two)slide(kit.mic,sound,1,-6,0,14);
+      for(const side of [-1,1]){
+        const a=layout?ease(u,side<0 ? .57 : .64,side<0 ? .94 : 1):Number(m>=-10&&m<63);
+        if(!a)continue;
+        const active=side*focus,sweep=search*Math.sin(time*1.35+side*2);
+        const x=side*round(77+(1-a)*33-4*active+4*sweep);
+        const y=round(35+(1-a)*17-5*active+6*sweep);
+        const turn=round(4+2*active+2*sweep);
+        const alpha=ease(a,0,.4);
+        place(kit.cameras[turn],x,y,alpha,side<0);
+        if(live)rect(x-4,y-51,8,3,active<-.45?'#9b2746':'#ff3a52')
+      }
+      if(live)recording(time)
+    }
+    c.restore();c=prev
+  }
+  function recording(time){
     const on=Math.sin(time*4)>-.55;
-    rect(60,-35,8,3,on?'#ff3a52':'#a5264e');
-    c.save();c.translate(0,-6);
+    c.save();c.translate(0,-61);
+    for(const x of [-10,8])rect(x,-48,3,7,ink);
     rect(-15,-58,31,11,'#4e193f');rect(-14,-57,29,9,'#c91f44');
     oval(-9,-53,2,2,on?white:'#ff8291');
     const rec=['11001110111','10101000100','11001100100','10101000100','10101110111'];
@@ -734,7 +831,6 @@ window.OfficeArt = (() => {
       const n=1+Math.floor(2.4*(1+Math.sin(i*1.6+time*8)*Math.cos(i+time*3)));
       rect(i*3-9,12-n,2,n,'#32f8c3');if(n>3)rect(i*3-9,12-n,2,1,'#ffba3d')
     }
-    c.restore();c=prev
   }
   // The after-hours set is only built when the first night begins. Artwork is
   // kept in native pixel units. No changes to the daytime floor or hit map.
@@ -750,12 +846,11 @@ window.OfficeArt = (() => {
     if(n>=3)rect(x-1,y-1,3,3,col);
     rect(x,y,1,1,white)
   }
-  function nightStage(){
+  function nightCurtain(){
     // Velvet pleats follow the two 45-degree walls. Two pairs of swags
     // are tied back at their sides and edged with amber braid.
-    for(const dir of [-1,1]){
       for(let i=0;i<180;i++){
-        const x=dir*i,top=round(i/2)-99,bottom=top+80;
+        const x=i,top=round(i/2)-99,bottom=top+80;
         rect(x,top,1,80,clubInk);
         const fold=Math.floor((Math.sin(i*.53)+1)*1.99);
         rect(x,top+3,1,75,['#21114f','#32186c','#3d2178','#482780'][fold]);
@@ -774,48 +869,54 @@ window.OfficeArt = (() => {
         if(i%11===5){rect(x-2,top+6,5,4,'#a34542');rect(x-1,top+6,3,3,'#fff9b8')}
         if(i%14===7&&i<144)sparkle(x,bottom-7-(i*7%34),2,'#ffe7a1')
       }
-      // Festoon bulbs follow the window soffits towards the outer bays.
-      for(let i=186;i<=505;i++){
-        const y=i/2-92+9*Math.abs(Math.sin((i-186)*Math.PI/80));
-        rect(dir*i,y,1,2,clubInk);
-        if(i%12===2){
-          const col=neon[((i-2)/12)%neon.length];
-          const x=dir*i;rect(x-1,y+1,3,5,ink);
-          halo(x,y+7,10,col);oval(x,y+7,3,3,col);rect(x-1,y+5,2,3,white)
-        }
-      }
       for(const i of [48,113]){
-        const x=dir*i,y=i/2-75;
+        const x=i,y=i/2-75;
         rect(x-1,y,3,10,ink);rect(x-7,y+6,15,8,ink);
         rect(x-6,y+7,13,2,'#7164bc');rect(x-6,y+12,13,4,brass);
         rect(x-5,y+13,11,2,white);halo(x,y+15,19,i===48?rose:brass)
       }
-    }
+  }
+  function festoon(){
+      // Festoon bulbs follow the window soffits towards the outer bays.
+      for(let i=186;i<=505;i++){
+        const y=i/2-92+9*Math.abs(Math.sin((i-186)*Math.PI/80));
+        rect(i,y,1,2,clubInk);
+        if(i%12===2){
+          const col=neon[((i-2)/12)%neon.length];
+          const x=i;rect(x-1,y+1,3,5,ink);
+          halo(x,y+7,10,col);oval(x,y+7,3,3,col);rect(x-1,y+5,2,3,white)
+        }
+      }
+  }
+  function nightStage(){
     // A bulb-lined riser with an inlaid channel emblem.
     for(const [y,w,h,col] of [[65,104,50,ink],[63,103,50,'#710e4c'],[59,103,50,brass],[58,102,49,'#b82255'],[56,96,46,'#f77c64'],[56,94,45,'#6e185a'],[56,87,41,'#84205e']])oval(0,y,w,h,col);
     for(let i=0;i<21;i++){
       const a=i*Math.PI/20;rect(101*Math.cos(a)-1,62+50*Math.sin(a),3,2,'#fff2a1')
     }
     oval(0,59,48,22,'#ac255e');oval(0,59,12,5,'#802260');rect(0,58,50,2,'#802260');
+  }
+  function marquee(){
     rect(-37,-67,75,25,ink);rect(-38,-66,77,23,ink);
     rect(-36,-66,73,23,brass);rect(-35,-65,71,21,'#930d4f');rect(-33,-62,67,15,'#2b1052');
     for(let i=-31;i<=31;i+=5)for(const y of [-64,-46])rect(i,y,2,2,'#fff2b0');
     letters('(СОЮЗНЫЙ)',-26,-58);
     for(const d of [-1,1])sparkle(d*30,-55,2,brass)
   }
-  function danceFloor(shift){
+  function danceFloor(shift,row){
     // Drop-in LED tiles on the meeting room rug. Blend two palettes rather
     // than flashing between frames. Each light has its own dark gasket.
-    const pane=surface(256,132);c=pane.getContext('2d');c.translate(128,66);
-    plane(-65,-57,130,114,0,clubInk);plane(-63,-55,126,110,0,shift?rose:cyan);
-    plane(-62,-54,124,108,0,'#2f2469');
+    if(row===undefined||row===-1){
+      plane(-65,-57,130,114,0,clubInk);plane(-63,-55,126,110,0,shift?rose:cyan);
+      plane(-62,-54,124,108,0,'#2f2469')
+    }
     for(let i=0;i<8;i++)for(let j=0;j<7;j++){
+      if(row!==undefined&&i!==row)continue;
       const col=neon[(i+2*j+shift)%7],x=i*15-60,y=j*15-52;
       plane(x,y,14,14,0,col);plane(x+1,y+1,12,12,0,'#19106540');
       plane(x+2,y+2,10,10,0,'#fff4fa38');
       plane(x+1,y+1,11,1,0,'#fcfff889')
     }
-    return pane
   }
   function bottleRack(){
     // The old drinks trolley stays in place. The bar is fitted into its
@@ -842,7 +943,7 @@ window.OfficeArt = (() => {
     rect(-12,1,1,4,mint);rect(-15,4,7,1,mint);rect(-11,-5,2,2,brass);
     c.restore()
   }
-  function partyTables(){
+  function gamesTable(){
     // The existing conference table is three joined tiles. Place a felt
     // runner over it, with cards, stacks of tokens and a miniature board.
     c.save();c.translate(0,365);
@@ -865,6 +966,8 @@ window.OfficeArt = (() => {
       oval(x,y,3,1,ink);rect(x-1,y-3,3,4,col);oval(x,y-4,2,2,col);rect(x-1,y-5,1,1,white)
     }
     c.restore();
+  }
+  function drinksTray(){
     // Two flutes, a lime cocktail and bottles on the low table in the lounge.
     c.save();c.translate(-320,244);
     plane(-15,-10,30,20,0,'#50204c');plane(-14,-9,28,18,0,'#a74569');
@@ -884,9 +987,8 @@ window.OfficeArt = (() => {
   const club={};
   function buildClub(){
     const prev=c;
-    club.back=surface(1040,628);c=club.back.getContext('2d');c.translate(520,110);
+    club.back=surface(1040,524);c=club.back.getContext('2d');c.translate(520,16);
     poly([[0,-16],[512,240],[0,496],[-512,240]],'#2a085764');
-    nightStage();bottleRack();
     for(const [x,y,r,col] of [[-320,215,100,'#ff6048'],[0,366,114,'#6885ff'],[-16,240,126,'#9b37ff'],[352,177,106,'#2b53ff']])halo(x,y,r,col);
     for(const dir of [-1,1]){
       for(let x=0;x<506;x++){
@@ -894,9 +996,18 @@ window.OfficeArt = (() => {
         rect(dir*x,y,1,2,dir===1?rose:mint);rect(dir*x,y+4,1,1,'#e3ceff')
       }
     }
-    club.tiles=[danceFloor(0),danceFloor(3)];
-    club.front=surface(444,204);c=club.front.getContext('2d');c.translate(368,-202);
-    partyTables();
+    club.curtain=piece(-1,-101,184,177,nightCurtain);
+    club.lights=piece(182,-4,337,196,festoon);
+    club.stage=piece(-106,5,212,114,nightStage);
+    club.sign=piece(-40,-69,80,30,marquee);
+    club.bar=piece(-498,115,98,118,bottleRack);
+    club.games=piece(-64,331,128,68,gamesTable);
+    club.tray=piece(-348,220,56,40,drinksTray);
+    club.tiles=[0,3].map(shift=>piece(-124,-62,248,124,()=>danceFloor(shift)));
+    club.base=piece(-124,-62,248,124,()=>danceFloor(0,-1));
+    club.rows=Array.from({length:8},(_,i)=>
+      piece(i*15-114,Math.floor(i*7.5)-57,124,62,()=>danceFloor(0,i)));
+    club.ball=mirrorBall();
     c=prev
   }
   function mirrorBall(){
@@ -913,17 +1024,38 @@ window.OfficeArt = (() => {
     sparkle(-7,-8,5,white);
     return sphere
   }
-  function nightlife(ctx,minute,time=0,layer='back'){
+  function nightlife(ctx,minute,time=0,layer='back',layout){
     if(minute>=300&&minute<1170)return;
+    const u=layout?.progress??1;
+    if(u<=0)return;
     const prev=c;
     if(!club.back)buildClub();
-    club.ball??=mirrorBall();
     c=ctx;c.save();
+    const glow=ease(u,.67,1);
     if(layer==='back'){
-      c.drawImage(club.back,-520,-110);
-      c.drawImage(club.tiles[0],-144,178);
-      c.globalAlpha=.5+.48*Math.sin(time*1.65);c.drawImage(club.tiles[1],-144,178);
+      c.globalAlpha=ease(u,0,.62);c.drawImage(club.back,-520,-16);
       c.globalAlpha=1;
+      for(const d of [-1,1]){
+        const flip=d<0;
+        slide(club.curtain,ease(u,flip ? .03 : .08,.4),flip?1:0,0,d*68,34,flip);
+        slide(club.lights,ease(u,.28,.59),flip?1:0,0,0,-29,flip)
+      }
+      slide(club.stage,ease(u,.15,.46),0,0,0,44);
+      slide(club.sign,ease(u,.35,.62),0,0,0,-38);
+      slide(club.bar,ease(u,.31,.66),0,0,56,-28);
+      // Slide each bank of LEDs into its socket, then use the two complete
+      // cached palettes for the rest of the night.
+      if(u<.77){
+        slide(club.base,ease(u,.15,.43),-16,244,48,24);
+        for(let i=0;i<8;i++){
+          const a=.34+i*.035;
+          slide(club.rows[i],ease(u,a,a+.18),-16,244,36,-18)
+        }
+      }else{
+        place(club.tiles[0],-16,244);
+        place(club.tiles[1],-16,244,ease(u,.77,.94)*(.5+.48*Math.sin(time*1.65)))
+      }
+      c.globalAlpha=glow;
       for(const d of [-1,1]){
         const x=d*(43+28*Math.sin(time*.85+d*.8));
         oval(x,59,29,14,'#ffcc6d77');oval(x,59,20,9,'#ffeca684');
@@ -933,29 +1065,30 @@ window.OfficeArt = (() => {
         }
       }
     }else{
-      c.drawImage(club.front,-368,202);
+      slide(club.games,ease(u,.62,.9),0,0,-33,-17);
+      slide(club.tray,ease(u,.69,.97),0,0,30,15);
       // The moving reflections travel in offset lanes rather than strobing.
       for(let i=0;i<54;i++){
         const a=time*.3+i*1.31,r=82+(i*79)%323;
         const x=Math.cos(a)*r,y=241+Math.sin(a)*r*.49;
-        c.globalAlpha=.28+.22*Math.sin(time*1.9+i);
+        c.globalAlpha=glow*(.28+.22*Math.sin(time*1.9+i));
         rect(x-2,y,5,2,neon[i%7]);rect(x-1,y-1,3,1,white)
       }
-      c.globalAlpha=1;
-      const bx=-16,by=140;
-      rect(bx-1,113,3,11,ink);rect(bx,113,1,11,ice);
+      const drop=ease(u,.45,.82),bx=-16,by=140-round((1-drop)*42);
+      c.globalAlpha=ease(drop,0,.5);
+      rect(bx-1,by-27,3,11,ink);rect(bx,by-27,1,11,ice);
       c.drawImage(club.ball,bx-58,by-58);
       for(const d of [-1,1]){
         for(let x=194;x<497;x+=24){
           const y=x/2-85+9*Math.abs(Math.sin((x-186)*Math.PI/80));
-          c.globalAlpha=.55+.3*Math.sin(time*1.35+x*.08);
+          c.globalAlpha=glow*(.55+.3*Math.sin(time*1.35+x*.08));
           sparkle(x*d,round(y),2,neon[((x-2)/12)%7])
         }
       }
       for(let i=0;i<5;i++){
         const a=time*.78+i*1.26;
         const x=bx+Math.sin(a)*16,y=by+i*5-10;
-        c.globalAlpha=.6+.35*Math.cos(a*2);
+        c.globalAlpha=glow*(.6+.35*Math.cos(a*2));
         sparkle(round(x),y,2,white)
       }
     }

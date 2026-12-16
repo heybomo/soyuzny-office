@@ -1,0 +1,45 @@
+/* A single transparent input surface over the accessible move buttons. */
+.arenaWindow[hidden] {display:none!important}
+[data-arena=on] main .frame {
+  background:#141014;border-radius:10px;overflow:hidden;
+  box-shadow:0 12px 30px #0605099e,0 0 0 1px #e4c48b63;
+  transform:none;transition:none;touch-action:none;
+}
+[data-arena=on] main .frame::before,[data-arena=on] main .frame>.rivet,[data-arena=on] main #letters {display:none}
+[data-arena=on] main #board {opacity:0;pointer-events:none}
+.arenaWindow {
+  position:absolute;inset:0;isolation:isolate;z-index:6;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;touch-action:none;
+}
+.arenaWindow canvas {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  cursor:grab;touch-action:none;user-select:none;outline-offset:-4px;
+}
+.arenaWindow canvas:focus-visible {outline:2px solid #ffdb91}
+.arenaWindow.arenaDragged canvas {cursor:grabbing!important}
+.arenaControls,.arenaTip {
+  position:absolute;display:flex;align-items:center;justify-content:center;
+  border:1px solid #ead3af55;background:#151317df;box-shadow:0 3px 14px #0006;
+  color:#ffe9bb;border-radius:8px;line-height:1;
+}
+.arenaControls {bottom:1.75%;right:1.75%;padding:2px}
+.arenaControls button {
+  position:relative;display:grid;place-items:center;
+  width:clamp(34px,4cqw,42px);height:clamp(34px,4cqw,42px);min-height:0;
+  background:none;color:inherit;box-shadow:none;padding:0;border-radius:6px;
+  font:500 24px/1 system-ui,sans-serif;
+}
+.arenaControls button .icon {width:20px;height:20px;color:inherit}
+.arenaControls button:is(:hover,:focus-visible):enabled {background:#ffe5c222;color:#ffefcc}
+.arenaControls button:disabled {color:#bdb6af7d}
+.arenaTip {
+  top:2%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  pointer-events:none;font:600 clamp(12px,1.58cqw,15px)/1.2 system-ui,sans-serif;
+  padding:6px 12px;opacity:0;transition:opacity .25s ease;
+}
+.arenaWelcome .arenaTip {opacity:1}
+@media (max-height:520px) and (orientation:landscape){
+  .arenaControls button {width:30px;height:30px;font-size:21px}
+  .arenaTip {padding:4px 9px}
+}
+@media (prefers-reduced-motion:reduce){.arenaTip {transition:none}}

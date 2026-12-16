@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#365831">
+<meta name="description" content="Ваша пиксельная ферма. Развивайте 20 островов, добывайте сырьё, стройте больницы и помогайте соседям в игре «Три двора».">
+<title>Три двора — ферма</title>
+<link rel="icon" href="sign.svg">
+<link rel="stylesheet" href="ferma.css?v=35">
+
+<script defer src="played.js?v=20" data-game="farm"></script>
+</head>
+<body>
+<svg class="farmSymbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="f-friends" viewBox="0 0 24 24"><path d="M5 4H11V6H13V12H11V14H5V12H3V6H5ZM3 15H13V17H15V22H1V17H3ZM15 6H20V8H22V12H20V14H15V12H16V8H15ZM16 15H21V17H23V22H17V17H16Z"/></symbol>
+  <symbol id="f-menu" viewBox="0 0 24 24"><path d="M2 3H22V7H2ZM2 10H22V14H2ZM2 17H22V21H2Z"/></symbol>
+  <symbol id="f-x" viewBox="0 0 24 24"><path d="M3 2H7V5H10V8H14V5H17V2H21V7H18V10H15V14H18V17H21V22H17V19H14V16H10V19H7V22H3V17H6V14H9V10H6V7H3Z"/></symbol>
+  <symbol id="f-plus" viewBox="0 0 24 24"><path d="M10 3H14V10H21V14H14V21H10V14H3V10H10Z"/></symbol>
+  <symbol id="f-minus" viewBox="0 0 24 24"><path d="M3 10H21V14H3Z"/></symbol>
+  <symbol id="f-center" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 0H14V3H19V5H21V10H24V14H21V19H19V21H14V24H10V21H5V19H3V14H0V10H3V5H5V3H10ZM6 6V18H18V6ZM10 10H14V14H10Z"/></symbol>
+  <symbol id="f-book" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3H8V1H16V3H21V23H3ZM6 6V20H18V6H16V8H8V6ZM8 10H16V12H8ZM8 15H15V17H8Z"/></symbol>
+  <symbol id="f-star" viewBox="0 0 24 24"><path d="M10 1H14V5H16V8H23V12H20V15H17V19H19V23H15V21H13V19H11V21H9V23H5V19H7V15H4V12H1V8H8V5H10Z"/></symbol>
+</svg>
+<canvas id="world" tabindex="0" role="application" aria-label="Ферма. Выбор героя клавишами от 1 до 3. Общая карта на 20 дворов открывается клавишей M. Двигайте карту стрелками, откройте меню клавишей Escape."></canvas>
+<div id="farmUI">
+  <header>
+    <div class="farmer wood">
+      <button id="profileFarm" title="Уровень и опыт" aria-label="Уровень и опыт"><svg><use href="#f-star"/></svg><b id="rank"></b></button>
+      <div><h1>Три двора</h1><div class="experience"><i id="experience"></i><b id="xp"></b></div></div>
+
+    </div>
+    <button id="inventory" class="wood" title="Открыть склад" aria-label="Запасы на складе"></button>
+    <div class="wallet wood"><canvas data-item="coins" width="64" height="64"></canvas><b id="funds"></b></div>
+    <button id="farmSettings" title="Меню и настройки" aria-label="Меню и настройки"><svg><use href="#f-menu"/></svg></button>
+  </header>
+  <div class="townControls">
+    <a class="allGames" href="./index.html" title="Все игры" aria-label="Все игры"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg><span>Все игры</span></a>
+    <button id="wholeMap" aria-label="Карта на 20 дворов" aria-pressed="false" title="Вся деревня · M">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M1 4L8 1 16 4 23 1V20L16 23 8 20 1 23ZM4 6V19L7 18V5ZM10 5V18L14 19V6ZM17 6V19L20 18V5Z"/></svg>
+      <span>Карта</span> <b>20</b></button>
+    <button id="townPeople" aria-label="Жители деревни" title="Жители деревни"><i></i><span id="townCount"></span></button>
+    <button id="islandBook"><canvas width="64" height="64" data-item="heart"></canvas><b id="islandHP">100</b><span id="islandLabel">Мой остров</span></button>
+  </div>
+  <div class="townLegend" aria-label="Обозначения на карте">
+    <span>В игре</span><span>Стройка</span><span>Дома</span>
+  </div>
+  <div id="townBar" class="wood" hidden>
+    <button id="townPrev" aria-label="Предыдущий двор">‹</button>
+    <div><strong id="townName"></strong><small id="townTask"></small></div>
+    <button id="townNext" aria-label="Следующий двор">›</button>
+    <button id="townBack">К себе</button>
+  </div>
+  <div class="mission">
+    <button id="orders" aria-label="Открыть заказ"><svg><use href="#f-book"/></svg><span>Заказ <strong id="quota"></strong></span></button>
+    <section class="paper" id="slip" aria-label="Текущий заказ"></section>
+  </div>
+  <div class="camera" aria-label="Карта">
+    <button id="near" title="Приблизить" aria-label="Приблизить"><svg><use href="#f-plus"/></svg></button>
+    <button id="focusHero" title="Найти героя" aria-label="Найти героя"><svg><use href="#f-center"/></svg></button>
+    <button id="far" title="Отдалить" aria-label="Отдалить"><svg><use href="#f-minus"/></svg></button>
+  </div>
+  <aside id="hover" class="paper" hidden></aside>
+  <div id="farmToast" role="status" aria-live="polite" hidden></div>
+  <footer>
+    <section class="party wood">
+      <div id="heroes" role="group" aria-label="Выберите героя"></div>
+      <div class="activity"><span id="doing"></span><button id="auto" aria-pressed="false">Авто</button></div>
+    </section>
+    <div class="toolbelt wood">
+      <button data-panel="seeds" title="Выбрать культуру"><canvas id="seedIcon" width="64" height="64"></canvas><span>Семена</span></button>
+      <button data-panel="industry"><canvas data-item="workshop" width="64" height="64"></canvas><span>Стройка</span></button>
+      <button data-panel="material"><canvas data-item="bread" width="64" height="64"></canvas><span>Крафт</span><i id="making" hidden></i></button>
+      <button data-panel="stock"><canvas data-item="barn" width="64" height="64"></canvas><span>Склад</span></button>
+    </div>
+  </footer>
+</div>
+<dialog id="farmMenu" aria-labelledby="farmTitle">
+  <div class="farmHead"><h2 id="farmTitle"></h2><button id="leaveSheet" aria-label="Закрыть"><svg><use href="#f-x"/></svg></button></div>
+  <div id="sheet" class="paper"></div>
+</dialog>
+<noscript>Для игры включите JavaScript в браузере.</noscript>
+<script src="farm-eco.js?v=33"></script>
+<script src="farm.js?v=33"></script>
+<script src="farm-bots.js?v=26"></script>
+<script src="farm-islands.js?v=26"></script>
+<script src="farm-groves.js?v=26"></script>
+<script src="farm-town.js?v=33"></script>
+<script src="farm-decor.js?v=26"></script>
+<script src="farm-industry-art.js?v=33"></script>
+<script src="farm-art.js?v=33"></script>
+
+
+<script src="farm-book.js?v=33"></script>
+<script src="ferma.js?v=33"></script>
+</body></html>

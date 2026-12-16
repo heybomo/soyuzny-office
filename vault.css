@@ -1,0 +1,114 @@
+/* Collectible medallions and unlocks stay inside the profile dialog. */
+#modal.vault {
+  width:min(95vw,875px);max-height:93dvh;
+  background:radial-gradient(ellipse at 87% 1%,#3b2926,transparent 58%),linear-gradient(145deg,#282022,#151417 68%);
+  border:1px solid #a87d4c77
+}
+.vault .modalTop {position:sticky;top:0;z-index:2;background:#201b1cf7}
+#modal.vault #modalBody {padding:16px 21px 22px}
+#vaultPanel {
+  --pale-gold:#ffdfa8;--soft:#d3c4b8;
+  display:grid;gap:12px;grid-template-columns:100%;font-size:15px;color:#fff4e3;
+  font-variant-numeric:tabular-nums
+}
+#vaultPanel h3,.vaultLine,.vaultQuest>div,.vaultPrefs,.vaultPrefs label {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+#vaultPanel h3 {margin-top:5px;font-size:21px}
+#vaultPanel h3 small,.vaultHint,.vaultLine,.vaultPrefs,.vaultLock,.vaultTop .finishSample {
+  color:var(--soft);font:500 14px/1.35 "Segoe UI",system-ui,sans-serif;text-shadow:none
+}
+.vaultRank {
+  display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:15px;padding:13px 22px;
+  background:linear-gradient(100deg,#22161bbe,#211919f9),url(facets.svg) center/cover;
+  box-shadow:inset 0 0 0 1px #e0b87568,inset 0 0 24px #d6843112;
+  border-radius:11px
+}
+.vaultMedal {display:block;width:52px;color:var(--metal);filter:drop-shadow(0 3px 4px #090606a8)}
+.vaultMedal svg {width:100%;display:block}
+.vaultMedal.grand {width:73px;filter:drop-shadow(0 0 13px #d3964d5e) drop-shadow(0 4px 3px #100908)}
+.vaultLine strong {font-size:17px;color:#fff3d4}
+#vaultPanel .vaultLine b {font:700 clamp(20px,4vw,27px)/1.16 var(--serif);color:var(--pale-gold)}
+#vaultPanel progress {
+  appearance:none;border:none;height:7px;display:block;width:100%;min-width:0;
+  background:#08080a;color:var(--glow,#edb655);border-radius:8px;overflow:hidden
+}
+#vaultPanel progress::-webkit-progress-bar {background:#08080a}
+#vaultPanel progress::-webkit-progress-value {
+  border-radius:8px;background:linear-gradient(90deg,var(--glow,#c77934),var(--lite,#ffdf88))
+}
+#vaultPanel progress::-moz-progress-bar {background:var(--lite,#ffdf88)}
+#vaultPanel .vaultRank progress {height:11px;margin:9px 0}
+#vaultTitle {
+  border:1px solid #a084615e;background:#181518;color:#fff1cd;min-height:38px;border-radius:6px;padding:4px 8px;
+  font:600 14px/1.2 system-ui,sans-serif;cursor:pointer
+}
+.vaultDaily,.vaultGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vaultQuest,.vaultCard {
+  display:grid;gap:9px;min-width:0;padding:13px;
+  border:1px solid #ceb78838;border-radius:10px;background:#1a1719a8
+}
+.vaultQuest {grid-template-rows:1fr auto auto}
+.vaultQuest>div {font-size:14px}
+.vaultQuest small {font-size:13px;color:var(--pale-gold)}
+.vaultQuest.complete {--glow:#1f9477;--lite:#87edc9;border-color:#84e6bb57}
+.vaultQuest.complete small {color:#8eebc3}
+.vaultCard {
+  --glow:var(--metal);--lite:#ffde9e;gap:12px;
+  background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--metal) 15%,transparent),transparent 80%),#211c20
+}
+.vaultCard.unlocked {border-color:color-mix(in srgb,var(--metal) 49%,transparent)}
+.vaultCard.wearing {box-shadow:inset 0 0 0 1px var(--metal),inset 0 0 32px color-mix(in srgb,var(--metal) 12%,transparent)}
+.vaultCard:not(.unlocked) .vaultMedal {filter:grayscale(.59) brightness(.77)}
+.vaultTop {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:11px}
+.vaultTop>div {display:grid;gap:3px}
+.vaultTop small {color:var(--metal);font-weight:650;font-size:13px}
+.vaultTop b {font-size:16px}
+.vaultTop .finishSample {display:flex;align-items:center;gap:6px;font-size:13px}
+.finishSample::before {
+  content:"";width:13px;height:13px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 30% 23%,#fff 4%,var(--metal) 34%,#060609 78%,var(--metal));
+  box-shadow:0 0 0 1px #ffefca57
+}
+.vaultLock {display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;gap:7px;
+  font-size:13px;min-height:42px}
+.vaultLock progress {grid-column:1/-1}
+.vaultActions {display:grid;grid-template-columns:1.28fr 1fr;gap:6px}
+.vaultActions button {
+  min-height:42px;padding:4px;line-height:1.23;font-size:13px;
+  color:#fff1d2;border:1px solid #ffe2a850;box-shadow:none;background:#171516
+}
+.vaultActions button[aria-pressed=true] {
+  background:var(--metal);color:#110f13;border-color:#fff8df55;text-shadow:none
+}
+#vaultPanel details {font-size:14px}
+#vaultPanel details p {color:var(--soft);margin-top:8px}
+#vaultPanel summary {cursor:pointer;color:var(--pale-gold);padding-block:7px;font-weight:600}
+#vaultPanel>.action {min-height:46px}
+@media(max-width:835px){
+  .vaultGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vaultQuest,.vaultCard {padding:11px}
+}
+@media(max-width:665px){
+  #modal.vault #modalBody {padding:14px}
+  .vaultDaily {grid-template-columns:1fr;gap:6px}
+  .vaultQuest {grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:7px 10px}
+  .vaultQuest progress {grid-column:1/-1}
+  .vaultQuest small {grid-area:1/2;align-self:center}
+  .vaultRank {grid-template-columns:58px minmax(0,1fr);padding:13px;gap:10px}
+  .vaultMedal.grand {width:56px}
+  .vaultLine strong {font-size:14px}
+}
+@media(max-width:550px){
+  .vaultGrid {grid-template-columns:1fr}
+  .vaultCard {gap:9px}
+  .vaultTop {grid-template-columns:56px minmax(0,1fr)}
+  .vaultCard:not(.unlocked) {grid-template-columns:auto minmax(0,1fr)}
+  .vaultCard:not(.unlocked) .vaultTop {display:contents}
+  .vaultCard:not(.unlocked) .vaultMedal {grid-row:span 2;align-self:center}
+  .vaultPrefs {gap:5px 13px}
+  .vaultQuest.complete small {max-width:90px}
+  #vaultPanel h3 {font-size:19px}
+  #vaultPanel h3 small {font-size:13px}
+  .vaultLine {font-size:13px;gap:5px}
+}

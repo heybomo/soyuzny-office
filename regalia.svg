@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="512" viewBox="0 0 768 256">
+  <title>Союзные Шнарды • слоновая кость и воронёная сталь</title>
+  <defs>
+    <!-- Revolved highlights. The material of the castings is inherited from the rank. -->
+    <linearGradient id="ivory">
+      <stop stop-color="#84684c"/><stop offset=".065" stop-color="#e3cda5"/>
+      <stop offset=".18" stop-color="#fff5d4"/><stop offset=".33" stop-color="#fffffc"/>
+      <stop offset=".46" stop-color="#fffbe7"/><stop offset=".66" stop-color="#eadfc5"/>
+      <stop offset=".86" stop-color="#b39a79"/><stop offset=".96" stop-color="#f6ddb1"/><stop offset="1" stop-color="#806345"/>
+    </linearGradient>
+    <linearGradient id="iron">
+      <stop stop-color="#040309"/><stop offset=".05" stop-color="#897660"/>
+      <stop offset=".1" stop-color="#1b1920"/><stop offset=".26" stop-color="#3c444e"/>
+      <stop offset=".32" stop-color="#616976"/><stop offset=".41" stop-color="#262932"/>
+      <stop offset=".62" stop-color="#111019"/><stop offset=".82" stop-color="#050406"/>
+      <stop offset=".91" stop-color="#1e1e27"/><stop offset=".976" stop-color="#645343"/><stop offset="1" stop-color="#0b0706"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#43210e"/><stop offset=".095" stop-color="#bd7733"/><stop offset=".22" stop-color="#ffda76"/>
+      <stop offset=".34" stop-color="#fff7bc"/><stop offset=".47" stop-color="#daa14a"/><stop offset=".64" stop-color="#a3591d"/>
+      <stop offset=".82" stop-color="#6b300c"/><stop offset=".95" stop-color="#f7be53"/><stop offset="1" stop-color="#653514"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".35" y2="1">
+      <stop stop-color="#fff8b6"/><stop offset=".4" stop-color="#ffcf66"/><stop offset=".8" stop-color="#bc752a"/><stop offset="1" stop-color="#ffcd69"/>
+    </linearGradient>
+    <linearGradient id="etch" x2="0" y2="1">
+      <stop stop-color="#2a1005" stop-opacity=".85"/><stop offset=".25" stop-color="#402407" stop-opacity=".21"/>
+      <stop offset=".64" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1505" stop-opacity=".47"/>
+    </linearGradient>
+    <radialGradient id="dome" cx=".28" cy=".2" r=".79">
+      <stop stop-color="white" stop-opacity=".95"/><stop offset=".13" stop-color="white" stop-opacity=".35"/>
+      <stop offset=".44" stop-color="white" stop-opacity="0"/><stop offset=".91" stop-color="#170b0a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffdeae" stop-opacity=".2"/>
+    </radialGradient>
+    <radialGradient id="wine" cx=".31" cy=".23" r=".83">
+      <stop stop-color="#d4462e"/><stop offset=".39" stop-color="#951b12"/><stop offset="1" stop-color="#270404"/>
+    </radialGradient>
+    <!-- The cut-ring seal repeats on the breast of every piece. -->
+    <g id="seal" stroke-width="1.6">
+      <circle r="13" fill="url(#brass)" stroke="#2b170d"/>
+      <circle r="11.4" fill="url(#wine)" stroke="url(#gold)" stroke-width="1"/>
+      <path d="M9-1.05a9.1 9.1 0 1 0 0 2.1H3.2a3.35 3.35 0 1 1 0-2.1Z" fill="url(#gold)" stroke="none"/>
+      <path d="M-9-7Q-5-13 3-11" stroke="#fff9cd" fill="none" stroke-width="1.5"/>
+    </g>
+    <!-- Two intersecting arcs from the studio pattern, engraved into a curved band. -->
+    <pattern id="arches" width="12" height="16" y="95" patternUnits="userSpaceOnUse">
+      <path d="M0-1Q10 7 0 17M12-1Q2 7 12 17" stroke="#3b1a05" stroke-width="2.4" fill="none"/>
+      <path d="M1-1Q11 7 1 17M11-1Q1 7 11 17" stroke="#fff3ac" stroke-width="1.1" fill="none"/>
+    </pattern>
+    <g id="socle">
+      <path d="M26 101Q21 104 20 112L21 116Q64 125 107 116L108 112Q106 104 102 101Z"/>
+      <path d="M20 111Q64 118 108 111L107 116Q64 125 21 116Z" fill="url(#brass)" stroke-width="1.5"/>
+      <path d="M21 112Q64 119 107 112" fill="none" stroke="url(#gold)" stroke-width="2"/>
+      <path d="M25 92Q64 88 103 92L103 103Q64 111 25 103Z" fill="url(#brass)"/>
+      <path d="M25 92Q64 98 103 92L103 103Q64 111 25 103Z" fill="url(#arches)" stroke="none"/>
+      <path d="M22 93Q22 88 29 85Q64 79 99 85Q106 88 106 93Q64 100 22 93Z"/>
+      <path d="M26 90Q62 96 102 90" fill="none" stroke="white" opacity=".34" stroke-width="2"/>
+    </g>
+    <path id="torso" d="M43 45Q50 68 30 85Q63 94 98 85Q78 69 85 45Z"/>
+    <g id="mantle">
+      <use href="#torso"/><use href="#torso" fill="url(#etch)" stroke="none"/>
+      <path d="M45 51Q48 68 37 81L64 88L91 81Q80 66 83 51L78 62L64 70L50 62Z" fill="url(#brass)" stroke-width="1"/>
+      <path d="M45 73L64 79L83 73L86 80L64 86L42 80Z" stroke="none"/>
+      <path d="M43 49L64 64L85 49L82 57L64 72L46 57Z" fill="url(#gold)" stroke-width="1.2"/>
+      <use href="#seal" x="64" y="71"/>
+    </g>
+    <g id="collar">
+      <path d="M32 43Q64 39 96 43L98 48L95 52Q64 57 33 52L30 48Z" fill="url(#brass)"/>
+      <path d="M32 46Q64 50 96 46" stroke="url(#gold)" stroke-width="2" fill="none"/>
+    </g>
+    <g id="p">
+      <use href="#socle"/><use href="#mantle"/>
+      <circle cx="64" cy="27" r="25"/><circle cx="64" cy="27" r="25" fill="url(#dome)" stroke="none"/>
+      <path d="M44 21Q47 11 57 8" stroke="#fffce1" opacity=".7" stroke-width="3.5" fill="none"/>
+      <path d="M41 35Q64 41 87 35L83 42Q64 48 45 42Z" fill="url(#brass)" stroke-width="1.3"/>
+      <use href="#collar"/>
+    </g>
+    <g id="r">
+      <use href="#socle"/>
+      <path d="M36 40L30 84Q64 91 98 84L92 40Z"/>
+      <path d="M36 40L30 84Q64 91 98 84L92 40Z" fill="url(#etch)" stroke="none"/>
+      <path d="M44 48L42 84M84 48L86 84" stroke="url(#gold)" stroke-width="3"/>
+      <path d="M22 5H42V21H53V5H75V21H86V5H106L103 37L93 47Q64 52 35 47L25 37Z"/>
+      <path d="M23 7H41M54 7H74M87 7H105" fill="none" stroke="url(#gold)" stroke-width="4"/>
+      <path d="M24 28Q64 33 104 28L103 36Q64 42 25 36Z" fill="url(#brass)" stroke-width="1.7"/>
+      <use href="#collar" y="1"/>
+      <use href="#seal" transform="translate(64 70) scale(1.16)"/>
+    </g>
+    <g id="b">
+      <use href="#socle"/><use href="#mantle"/>
+      <path d="M64 9Q18 34 47 53Q64 59 81 53Q94 45 87 31L65 43L82 24Z"/>
+      <path d="M64 9Q18 34 47 53Q64 59 81 53Q94 45 87 31L65 43L82 24Z" fill="url(#dome)" stroke="none"/>
+      <path d="M81 24L62 43" fill="none" stroke="url(#gold)" stroke-width="3"/>
+      <circle cx="64" cy="9" r="6.8" fill="url(#brass)"/>
+      <use href="#collar" y="4"/>
+    </g>
+    <g id="q">
+      <use href="#socle"/><use href="#mantle"/>
+      <path d="M34 47L21 21L44 36L40 13L56 32L64 6L72 32L88 13L84 36L107 21L94 47Z"/>
+      <path d="M21 21L44 36L40 13L56 32L64 6L72 32L88 13L84 36L107 21" stroke="url(#gold)" stroke-width="3.8" fill="none"/>
+      <g fill="url(#brass)" stroke-width="1.7">
+        <circle cx="21" cy="20" r="5.6"/><circle cx="40" cy="12" r="5.6"/>
+        <circle cx="64" cy="8" r="6"/><circle cx="88" cy="12" r="5.6"/><circle cx="107" cy="20" r="5.6"/>
+      </g>
+      <use href="#collar"/>
+      <path d="M64 34L71 43L64 52L57 43Z" fill="url(#wine)" stroke="url(#gold)" stroke-width="2"/>
+    </g>
+    <g id="k">
+      <use href="#socle"/><use href="#mantle"/>
+      <path d="M57 2H71V10H82V20H71V31H57V20H46V10H57Z" fill="url(#brass)"/>
+      <path d="M64 4V26M48 13H79" stroke="#fff0b0" stroke-width="2.4"/>
+      <path d="M36 51C12 24 39 15 64 29C89 15 116 24 92 51Q64 58 36 51Z"/>
+      <path d="M36 51C12 24 39 15 64 29C89 15 116 24 92 51Q64 58 36 51Z" fill="url(#dome)" stroke="none"/>
+      <path d="M59 27H69L71 51H57Z" fill="url(#brass)" stroke-width="1.2"/>
+      <use href="#collar" y="5"/>
+      <circle cx="64" cy="51" r="5" stroke="url(#gold)" fill="url(#wine)"/>
+    </g>
+    <g id="n">
+      <use href="#socle"/>
+      <!-- Crested horse with a plated neck. -->
+      <path d="M56 19L65 8Q87 12 103 34L96 34L110 52L102 52L111 72L101 71L103 84H68Z" fill="url(#brass)"/>
+      <path d="M64 11L55 4L54 21L43 22L37 10L32 32L14 52L16 65L27 70L50 57L60 48Q61 63 39 74L31 85Q63 91 96 85L91 53Q87 26 64 18Z"/>
+      <path d="M60 48Q61 63 39 74L31 85Q63 91 96 85L91 53Q87 26 64 18Q74 37 60 48Z" fill="url(#etch)" stroke="none"/>
+      <path d="M63 16Q87 32 91 74M35 32L55 22L66 32L47 56L33 43Z" stroke="url(#gold)" stroke-width="3.1" fill="none"/>
+      <path d="M35 36L49 32L42 41Z" fill="#170c08" stroke-width="1"/><circle cx="41" cy="36" r="2.6" fill="#ffc650" stroke="none"/>
+      <path d="M19 48L35 65L42 61L25 42Z" fill="url(#brass)" stroke-width="1.5"/>
+      <path d="M20 54L24 58L19 59Z" fill="#160b06" stroke-width="1.3"/>
+      <path d="M44 57Q59 70 88 71" fill="none" stroke="url(#gold)" stroke-width="4"/>
+      <use href="#seal" x="72" y="70"/>
+    </g>
+    <g id="army" stroke="#29190f" stroke-width="2.75" stroke-linejoin="round">
+      <use href="#p" transform="translate(16 31) scale(.75)"/>
+      <use href="#r" transform="translate(141 24) scale(.8)"/>
+      <use href="#n" transform="translate(262 12) scale(.905)"/>
+      <use href="#b" transform="translate(391 14) scale(.89)"/>
+      <use href="#q" transform="translate(516 9) scale(.93)"/>
+      <use href="#k" x="640"/>
+    </g>
+  </defs>
+  <use href="#army" fill="url(#ivory)"/>
+  <use href="#army" y="128" fill="url(#iron)"/>
+</svg>

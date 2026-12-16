@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 1080" preserveAspectRatio="none" width="480" height="1080">
+  <defs>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#0077ff"/><stop offset=".5" stop-color="#2643e0"/><stop offset="1" stop-color="#5323ef"/>
+    </linearGradient>
+    <linearGradient id="violet" x2="0" y2="1">
+      <stop stop-color="#1552d6"/><stop offset=".52" stop-color="#5636ee"/><stop offset="1" stop-color="#8f0afa"/>
+    </linearGradient>
+  </defs>
+  <!-- The overlapping parentheses repeat once per 480 units. -->
+  <path d="M0 0H240C-3 317-3 763 240 1080H0Z M480 0H240C477 317 477 763 240 1080H480Z" fill="url(#blue)" opacity=".6"/>
+  <path d="M0 0C243 317 243 763 0 1080ZM480 0C237 317 237 763 480 1080Z" fill="url(#violet)" opacity=".88"/>
+</svg>

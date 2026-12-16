@@ -16,6 +16,7 @@ window.OfficeDemo=(()=>{
     [645,'Подготовка площадки','Опенспейс · свет, камеры, микрофоны'],
     [660,'Подкаст «Город на слух»','11:00–12:00 · Встреча со звукорежиссёром'],
     [758,'К первому выпуску','Дописать подводки и проверить титры'],
+    [770,'Камеры на позиции','Студия · расстановка и проба планов'],
     [780,'Новости в 13:00','17 строк в эфирной вёрстке'],
     [805,'Встреча двух гостей','Гости идут от лифта к месту записи'],
     [810,'Подкаст «За кулисами»','13:30–14:30 · Сценограф и актёр'],
@@ -30,6 +31,7 @@ window.OfficeDemo=(()=>{
     [1335,'Танцпол','Диджей, покер на фишки и танцы'],
     [60,'Ночное кабаре','Два приглашённых артиста на сцене'],
     [180,'Ночная программа','Вечеринка продолжается до пяти утра'],
+    [290,'Возвращаем мебель','Убирают свет и возвращают столы на места'],
     [330,'После вечеринки','Город просыпается, редакция отдыхает'],
     [435,'Рассвет','Город и редакция просыпаются']
   ];
@@ -139,7 +141,7 @@ window.OfficeDemo=(()=>{
       ['studio','Студия, проверьте возврат.','tech','Сигнал чистый. Работаем.']
     ]
   };
-  function create(roster,{free,walk,path,project},start){
+  function create(roster,{free,walk,path,project,prepare},start){
     const tiles=[];
     for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(free(x,y))tiles.push({x,y,key:y*16+x});
     const staff=roster.map((p,i)=>({
@@ -180,7 +182,7 @@ window.OfficeDemo=(()=>{
     function reserve(p,[x,y],loose=false){
       let best=Infinity,cell;
       for(const q of tiles){
-        if(slots.has(q.key))continue;
+        if(slots.has(q.key)||!free(q.x,q.y))continue;
         if(phase==='party'&&q.x<=3&&q.y<=3)continue;
         if(phase==='party'&&q.x===12&&q.y===2&&p.pastime!=='dj')continue;
         if(p.post){
@@ -222,7 +224,8 @@ window.OfficeDemo=(()=>{
     }
     // Only the production crew and people in their way change places at call time.
     function moveCrew(){
-      const shift=staff.filter(p=>podcast.crew.includes(p)||podcast.scene&&
+      const shift=staff.filter(p=>podcast.crew.includes(p)||!free(p.cell.x,p.cell.y)||
+        p.route.some(t=>!free(t.x,t.y))||podcast.scene&&
         (OfficePodcast.inSet(p.cell.x,p.cell.y)||p.route.some(t=>OfficePodcast.inSet(t.x,t.y))));
       for(const p of shift){slots.delete(p.cell.key);p.cell=null}
       for(const p of shift){
@@ -289,6 +292,7 @@ window.OfficeDemo=(()=>{
       day=Math.floor(absolute/1440);m=Math.floor(absolute-day*1440);
       const prev=phase;
       [phase,headline,sub,edition]=stage(m);
+      const changed=prepare?.(m);
       const move=podcast.update(m,day,now,force);
       acts=showtime(m)?performers:[];
       const rotated=[];
@@ -302,7 +306,7 @@ window.OfficeDemo=(()=>{
       if(phase==='party')tables(staff,day,m);
       if(prev!==phase||force){
         locate(force||!prev);chatAt=now;reply=null;turn=0;lastCue=0;for(const p of staff)p.friend=null
-      }else if(move){moveCrew();reply=null}
+      }else if(move||changed){moveCrew();reply=null}
       else if(rotated.length){
         for(const p of rotated){slots.delete(p.cell.key);p.cell=null}
         for(const p of rotated){
@@ -350,7 +354,7 @@ window.OfficeDemo=(()=>{
       const rows=edition?.rows||0;
       const ready=edition?Math.min(rows,Math.floor(rows*(m-edition.start)/(edition.air-edition.start))):0;
       const left=countdown();
-      return {day,m,phase,headline:left&&speed===1?'До эфира '+left+' сек':headline,sub,edition,ready,speed,now,live:phase==='live',rush:phase==='rush'}
+      return {day,m,minute:absolute-day*1440,phase,headline:left&&speed===1?'До эфира '+left+' сек':headline,sub,edition,ready,speed,now,live:phase==='live',rush:phase==='rush'}
     }
     if(/^([01]\d|2[0-3]):[0-5]\d$/.test(start))seek(+start.slice(0,2)*60 + +start.slice(3));
     else updateClock(true);
