@@ -13,18 +13,19 @@ window.OfficeDemo=(()=>{
   const editions=[{air:780,rows:17,start:600},{air:900,rows:15,start:790},{air:1140,rows:36,start:960}];
   const schedule=[
     [600,'Планёрка','Сверяют темы и распределяют съёмки'],
-    [645,'Подготовка площадки','Опенспейс · свет, камеры, микрофоны'],
-    [660,'Утренняя программа','11:00–12:00 · Запись в опенспейсе'],
+    [645,'Подготовка площадки','В студии убирают новостной стол и выкатывают выгородку'],
+    [660,'Утренняя программа','11:00–12:00 · Запись в студии'],
     [758,'К первому выпуску','Дописать подводки и проверить титры'],
     [770,'Камеры на позиции','Студия · расстановка и проба планов'],
     [780,'Новости в 13:00','17 строк в эфирной вёрстке'],
-    [805,'Перед записью','В опенспейсе проверяют свет и звук'],
-    [810,'Дневная программа','13:30–14:30 · Запись в опенспейсе'],
+    [795,'Перед записью','В студии выкатывают выгородку и проверяют свет'],
+    [810,'Дневная программа','13:30–14:30 · Запись в студии'],
     [882,'Перед вторым эфиром','Обновить цифры и принять монтаж'],
     [900,'Новости в 15:00','15 строк. Дежурная группа в студии'],
     [925,'Обед до 16:00','Кухня, кофе и разговоры'],
     [960,'Вечерняя вёрстка','Самый большой выпуск за день'],
-    [990,'Вечерняя программа','16:30–17:30 · Запись в опенспейсе'],
+    [975,'Подготовка студии','Выкатывают выгородку и ставят камеры'],
+    [990,'Вечерняя программа','16:30–17:30 · Запись в студии'],
     [1125,'До эфира 15 минут','Аппаратная принимает сюжеты'],
     [1140,'Новости в 19:00','36 строк в эфирной вёрстке'],
     [1170,'Офисная вечеринка','Дискотека, бар и настольные игры'],
@@ -141,14 +142,21 @@ window.OfficeDemo=(()=>{
       ['studio','Студия, проверьте возврат.','tech','Сигнал чистый. Работаем.']
     ]
   };
-  function create(roster,{free,walk,path,project,prepare},start){
+  function create(roster,{free,walk,path:route,project,prepare,seats=[]},start){
     const tiles=[];
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(free(x,y))tiles.push({x,y,key:y*16+x});
+    // The studio desk can move away, freeing seats that are blocked on the daytime floor.
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++)tiles.push({x,y,key:y*16+x});
     const staff=roster.map((p,i)=>({
       ...p,i,id:'demo'+i,x:0,y:0,dx:i%2?1:-1,dy:1,route:[],moving:false,working:true,until:0,
-      news:intense.includes(p.team),onDuty:OfficeJobs.onDuty({...p,i}),response:0
+      news:intense.includes(p.team),onDuty:OfficeJobs.onDuty({...p,i}),response:0,
+      seat:null,lastTyped:-1
     }));
+    const deskCells=new Set(seats.map(q=>q.y*16+q.x)),reassigned=new Set();
+    const fixedCells=new Set(seats.filter(q=>!q.bank).map(q=>q.y*16+q.x));
+    let blocked=deskCells,aisles=null;
+    const path=(p,q,radius=0,venue=null)=>route(p,q,radius,venue,blocked);
     const podcast=OfficePodcast.create(staff,{walk,path});
+    const onSet=p=>OfficePodcast.inSet(Math.round(p.x),Math.round(p.y),podcast.scene?.venue);
     const anchor=staff.find(p=>p.team==='reporter');
     anchor.onDuty=true;
     const director=staff.find(p=>/Главный режисс[ёе]р/i.test(p.role))||anchor;
@@ -180,6 +188,45 @@ window.OfficeDemo=(()=>{
       if(['rush','live'].includes(phase)&&p===anchor)return [2,2];
       return p.job.place
     }
+    // Stagger desk handovers. A reservation belongs to its next user from
+    // departure until the end of their shift, including the walk to the PC.
+    function rotateDesks(reset){
+      reassigned.clear();
+      if(!seats.length)return;
+      const shift=Math.min(24,Math.max(10,seats.length*5));
+      const open=new Set();
+      for(const s of seats){
+        if(m<600||m>=1170||m>=900&&m<960)continue;
+        if(free(s.x,s.y)&&!onSet(s))open.add(s)
+      }
+      function available(p){
+        if(p.post||p.response||p.pastime||activity(p)!=='work')return false;
+        if((phase==='rush'||phase==='live')&&(p.onDuty||p.news||p===director))return false;
+        if(p.onCamera&&edition&&edition.air-m<=40)return false;
+        return true
+      }
+      for(const p of staff){
+        if(reset)p.lastTyped=-1;
+        if(!p.seat)continue;
+        if(!reset&&m<p.seatUntil&&open.has(p.seat)&&available(p)){
+          open.delete(p.seat);continue
+        }
+        p.seat=null;p.leavingDesk=!reset;reassigned.add(p)
+      }
+      if(!open.size)return;
+      // Prioritise colleagues who have not yet worked at a PC today, then
+      // the longest waiting. Vary the starting order by day and call time.
+      const rank=p=>(p.i+day*11+m*3)%staff.length;
+      const waiting=staff.filter(p=>!p.seat&&(reset||!reassigned.has(p))&&available(p))
+        .sort((a,b)=>a.lastTyped-b.lastTyped||rank(a)-rank(b));
+      for(const [i,s] of seats.entries()){
+        if(!open.has(s)||!waiting.length)continue;
+        if(!reset&&staff.some(p=>Math.round(p.x)===s.x&&Math.round(p.y)===s.y))continue;
+        const p=waiting.shift();
+        p.seat=s;p.seatUntil=m+shift-(reset||m===600||m===960?Math.floor(i*shift*.65/seats.length):0);
+        p.leavingDesk=false;reassigned.add(p)
+      }
+    }
     // Reserve separate walkable cells. Prefer the area of a department, while keeping
     // adjacent silhouettes readable in the isometric projection.
     function reserve(p,[x,y],loose=false){
@@ -192,7 +239,12 @@ window.OfficeDemo=(()=>{
           if(q.x===p.post[0]&&q.y===p.post[1]){cell=q;break}
           continue
         }
-        if(podcast.scene&&OfficePodcast.inSet(q.x,q.y))continue;
+        if(p.seat){
+          if(q.x===p.seat.x&&q.y===p.seat.y){cell=q;break}
+          continue
+        }
+        if(blocked.has(q.key)||aisles&&!aisles.has(q.key))continue;
+        if(podcast.scene&&onSet(q))continue;
         if(incident&&q.x===incident.x&&q.y===incident.y)continue;
         if(p.response){
           // Approach from opposite sides on screen, without standing on the effect.
@@ -223,7 +275,8 @@ window.OfficeDemo=(()=>{
       // Sleeping staff keep their beds through midnight and the staggered wake-up.
       for(const p of staff){
         if(!initial&&p.cell&&((p.response&&free(p.cell.x,p.cell.y))||(p.activity==='sleep'&&activity(p)==='sleep')||
-            (p.post&&p.cell.x===p.post[0]&&p.cell.y===p.post[1]))){
+            (p.post&&p.cell.x===p.post[0]&&p.cell.y===p.post[1])||
+            (p.seat&&p.cell.x===p.seat.x&&p.cell.y===p.seat.y))){
           slots.set(p.cell.key,p);
           p.until=0
         }else p.cell=null
@@ -233,15 +286,14 @@ window.OfficeDemo=(()=>{
         const q=reserve(p,destination(p));
         p.route=[];p.pending=null;p.until=0;p.next=now+Math.random()*wait(p);
         if(initial){p.x=q.x;p.y=q.y}
-        else {p.pending=q;p.next=now+Math.random()*(phase==='rush'?1.5:4)/Math.max(1,speed/120)}
+        else {p.pending=q;p.next=reassigned.has(p)?now:now+Math.random()*(phase==='rush'?1.5:4)/Math.max(1,speed/120)}
       }
     }
     // Only the production crew and people in their way change places at call time.
-    function moveCrew(){
-      const shift=staff.filter(p=>p.wasOnSet||podcast.crew.includes(p)||!free(p.cell.x,p.cell.y)||
+    function moveCrew(setChanged){
+      const shift=staff.filter(p=>reassigned.has(p)||setChanged&&(p.wasOnSet||podcast.crew.includes(p)||!free(p.cell.x,p.cell.y)||
         p.route.some(t=>!free(t.x,t.y))||podcast.scene&&
-        (OfficePodcast.inSet(Math.round(p.x),Math.round(p.y))||OfficePodcast.inSet(p.cell.x,p.cell.y)||
-          p.route.some(t=>OfficePodcast.inSet(t.x,t.y))));
+        (onSet(p)||onSet(p.cell)||p.route.some(onSet))));
       for(const p of shift){slots.delete(p.cell.key);p.cell=null}
       for(const p of shift){
         p.pending=reserve(p,destination(p));p.route=[];p.next=now;p.friend=null
@@ -249,24 +301,20 @@ window.OfficeDemo=(()=>{
     }
     function dispatch(p){
       if(p.pending){
-        p.route=path(p,p.pending,0,!!podcast.scene&&!p.post);p.pending=null;
+        p.route=path(p,p.pending,0,p.post?null:podcast.scene?.venue);p.pending=null;
       }else{
         const type=activity(p);
-        if(p.post||p.response||['sleep','live','dj','cards','board','play'].includes(type)||p===anchor&&phase==='rush')return;
+        if(p.seat||p.post||p.response||['sleep','live','dj','cards','board','play'].includes(type)||p===anchor&&phase==='rush')return;
         const visit=type==='work'&&p.job.teamMate&&Math.random()<(p.news ? .48 : .29);
         const other=visit?staff.filter(q=>q!==p&&!q.post&&!q.response&&q.team===p.job.teamMate&&!q.moving&&activity(q)==='work'):[];
         const peer=other[randomInt(other.length)];
         const target=peer?[peer.x,peer.y]:destination(p);
         const dest=reserve(p,target,!peer&&type!=='work');
-        p.route=path(p,dest,0,!!podcast.scene);p.friend=peer;
+        p.route=path(p,dest,0,podcast.scene?.venue);p.friend=peer;
       }
     }
     function line(p){
       if(p.response)return incident.lines[p.response-1];
-      if(p.post&&podcast.scene?.i===2&&p!==podcast.host){
-        return {setup:'Готовлю картотеку.',arrival:'Проверяю свет на карточках.',
-          recording:'Документ в кадре.',wrap:'Складываю архивные материалы.'}[podcast.scene.phase]
-      }
       if(p.post||p.team==='guest'||p.team==='presenter')return podcast.line(p)||'Спасибо за встречу!';
       const act=activity(p);
       if(act==='cards'&&p.hand&&Math.random()<.5)return 'У меня '+p.hand.name+'!';
@@ -278,7 +326,7 @@ window.OfficeDemo=(()=>{
     }
     function speak(p,text=line(p)){
       p.say=text;p.until=now+(phase==='rush'?3.3:4.7);
-      if(p.friend&&!p.friend.response&&!p.friend.moving&&near(p,p.friend)<2.6){
+      if(p.friend&&!p.seat&&!p.friend.seat&&!p.friend.response&&!p.friend.moving&&near(p,p.friend)<2.6){
         const b=p.friend;
         [p.dx,p.dy]=project(b.x-p.x,b.y-p.y);b.dx=-p.dx;b.dy=-p.dy
       }
@@ -317,7 +365,7 @@ window.OfficeDemo=(()=>{
           p.job=m>=600&&m<1170?OfficeJobs.task(p,m,phase,day):null;
         }
         const cost=p=>near(p,event)+(p.moving?3:0)+(p.until>now?5:0)+(near(p,event)<2?5:0);
-        responders=event?staff.filter(p=>!p.news&&!p.onDuty&&!p.post&&p.look!=='presenter2'&&
+        responders=event?staff.filter(p=>!p.news&&!p.onDuty&&!p.post&&!p.seat&&p.look!=='presenter2'&&
           p!==director&&p!==podcast.host&&!podcast.crew.includes(p))
           .sort((a,b)=>cost(a)-cost(b)||a.i-b.i).slice(0,2):[];
         responders.forEach((p,i)=>{p.response=i+1;p.returnCell=p.cell});
@@ -332,7 +380,7 @@ window.OfficeDemo=(()=>{
           p.friend=null;p.pending=null;p.until=0;
           const dest=reserve(p,destination(p));
           if(!p.response)p.returnCell=null;
-          p.route=path(p,dest,0,!!podcast.scene);p.next=now+wait(p)
+          p.route=path(p,dest,0,podcast.scene?.venue);p.next=now+wait(p)
         }
       }
       for(const p of responders){
@@ -356,6 +404,9 @@ window.OfficeDemo=(()=>{
       }else if(p.team==='montage'&&scene.phase==='recording'&&scene.i!==3){
         p.job.label=scene.count===1?'Снимает ведущего и гостя':'Снимает ведущего и гостей'
       }
+      if(p.team==='tech'&&scene.phase==='setup')p.job.label='Выкатывает выгородку в студию';
+      if(p.team==='studio'&&scene.phase==='recording'&&scene.count)p.job.label='Следит за записью в студии';
+      if(p.team==='montage'&&scene.phase==='wrap')p.job.label='Возвращает новостной стол'
     }
     function updateClock(force=false){
       const minute=Math.floor(absolute);
@@ -370,6 +421,10 @@ window.OfficeDemo=(()=>{
       const prev=phase;
       [phase,headline,sub,edition]=stage(m);
       const changed=prepare?.(m);
+      if(seats.length&&(changed||force||!prev||prev==='party'&&phase!=='party'||prev!=='party'&&phase==='party')){
+        blocked=phase==='party'?fixedCells:deskCells;
+        aisles=window.OfficeRooms?.aisles(free,blocked)
+      }
       const move=podcast.update(m,day,now,force);
       acts=showtime(m)?performers:[];
       const rotated=[];
@@ -382,9 +437,10 @@ window.OfficeDemo=(()=>{
         p.jobProp=p.job?.prop;
       }
       if(phase==='party')tables(staff,day,m);
+      rotateDesks(force);
       if(prev!==phase||force){
         locate(force||!prev);chatAt=now;reply=null;turn=0;lastCue=0;for(const p of staff)p.friend=null
-      }else if(move||changed){moveCrew();reply=null}
+      }else if(move||changed||reassigned.size){moveCrew(move||changed);if(move||changed)reply=null}
       else if(rotated.length){
         for(const p of rotated){slots.delete(p.cell.key);p.cell=null}
         for(const p of rotated){
@@ -416,9 +472,17 @@ window.OfficeDemo=(()=>{
         const act=activity(p);
         if(now>=p.next&&!p.route.length){dispatch(p);p.next=now+wait(p)}
         const rate=(phase==='rush'&&p.news?4.85:2.05)+p.i%5*.14;
-        walk(p,dt,p.response?Math.max(3.2,speed/48):p.post?Math.max(2.6,speed/48):rate*Math.min(2.4,Math.max(1,speed/150)));
+        const settingUp=podcast.scene?.phase==='setup'&&(p.post||onSet(p));
+        const pace=p.seat||p.leavingDesk?Math.max(rate,speed/13):
+          settingUp?Math.max(2.6,speed/18):p.response?Math.max(3.2,speed/48):
+          p.post?Math.max(2.6,speed/48):rate*Math.min(2.4,Math.max(1,speed/150));
+        walk(p,dt,pace);
         p.activity=p.moving?'walk':act==='work'&&(p.until>now||p.friend&&near(p,p.friend)<=2)?'talk':act;
         if(!p.moving){
+          if(!p.pending)p.leavingDesk=false;
+          if(p.seat&&p.x===p.seat.x&&p.y===p.seat.y){
+            p.activity='typing';p.dx=p.seat.dx;p.dy=-1;p.lastTyped=lastMinute;
+          }
           if(p.response)[p.dx,p.dy]=project(incident.x-p.x,incident.y-p.y);
           if(['sleep','live','play','eat','cards','board','dj','drink','dance'].includes(act))p.dy=1;
           if(act==='sleep')p.working=false;
@@ -442,6 +506,7 @@ window.OfficeDemo=(()=>{
     tick(0);
     function description(p){
       if(p.response)return incident.detail;
+      if(p.activity==='typing'&&p.seat)return 'За компьютером · '+p.job.label;
       if(p===podcast.host||p.team==='presenter'){
         const scene=podcast.scene;
         if(!scene||p!==podcast.host)return p.role;

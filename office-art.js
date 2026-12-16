@@ -57,6 +57,28 @@ window.OfficeArt = (() => {
     }
   }
   function flat(x,y,w,d,z,color){plane((x-.5)*32,(y-.5)*32,w*32,d*32,z,color)}
+  // Seamless green cyclorama. The cove joins both walls and the entire floor.
+  // Light falloff is baked into the static floor, never into the mobile flats.
+  function chroma(){
+    for(let x=-191;x<=191;x++){
+      const d=Math.abs(x),edge=round(d/2)-16,base=d<72?round(2+d*d/288):edge;
+      const roof=edge-86,top=base-85;
+      rect(x,roof,1,top-roof+2,'#192e42');
+      rect(x,top-1,1,2,'#81aeb0');
+      const wash=c.createLinearGradient(0,top,0,base+94);
+      for(const [k,col] of [[0,'#10703f'],[.08,'#159947'],[.32,'#1db153'],
+        [.44,'#1ca953'],[.54,'#2fbf5d'],[.68,'#32c35e'],[1,'#23ac54']])wash.addColorStop(k,col);
+      const depth=177-round(d/2)-top;
+      rect(x,top+1,1,depth,wash);
+      if(x>0)rect(x,top+1,1,depth,'rgba(0,49,32,'+Math.min(.13,x/650)+')')
+    }
+  }
+  function tally(ctx){
+    const prev=c;c=ctx;
+    rect(-21,-98,42,18,ink);rect(-19,-96,38,14,'#dc2852');
+    rect(-19,-96,38,2,'#ff8294');letters('ЭФИР',-11,-93);
+    c=prev
+  }
   function ground(){
     const a=surface(1120,680);c=a.getContext('2d');c.translate(560,128);
     // Suspended studio plinth and radio-blue strip lighting.
@@ -130,20 +152,8 @@ window.OfficeArt = (() => {
         strip(0,2,'#36416d');strip(85,3,'#a8b8d7');strip(88,3,white);
       }
     }
-    for(const dir of [-1,1]){wall(dir,0,6,'tv');wall(dir,6,11,'glass');wall(dir,11,16,dir===1?'tv':'glass')}
-    // Backlit identity on set and a live, stepped skyline on the studio video wall.
-    letters('(СОЮЗНЫЙ)',13,-67,.5,2);
-    for(let x=12;x<171;x++){
-      const y=x/2-16,X=-x;
-      rect(X,y-68,1,46,'#172854');rect(X,y-66,1,42,'#4e86f1');
-      rect(X,y-49,1,25,'#91eaff');rect(X,y-42,1,18,'#ffdea7');
-      const h=5+round(Math.cos(Math.floor(x/12)*7.94)*5);
-      rect(X,y-29-h,1,h+5,'#5654a6');
-      if(x%4<2)rect(X,y-27-h,1,2,'#ffcd85')
-    }
-    oval(-118,-6,9,9,'#fff39b');
-    for(let i=0;i<3;i++){const u=-64+i*6;rect(u,-89-4*i,5,20,'#304684')}
-    for(const dir of [-1,1])for(const x of [0,190,351,507]){
+    for(const dir of [-1,1]){wall(dir,6,11,'glass');wall(dir,11,16,dir===1?'tv':'glass')}
+    for(const dir of [-1,1])for(const x of [190,351,507]){
       const y=x/2-18;rect(dir*x-3,y-88,7,90,'#363f67');rect(dir*x-2,y-87,3,88,'#899ab7');rect(dir*x-2,y-87,2,88,'#b4d2ec');rect(dir*x-3,y-90,7,3,white)
     }
     // Cobalt pillars, linear lights and vertical blinds along the row of desks.
@@ -169,10 +179,7 @@ window.OfficeArt = (() => {
     line([-302,88],[-306,81],ink,2);line([-302,88],[-293,81],ink,2);rect(-303,87,3,3,'#f35257');
     for(let x=360;x<507;x++){rect(-x,x/2-99,1,5,'#5f6ea2');for(let i=0;i<3;i++)rect(-x,x/2-92+i*4,1,2,'#ceddec')}
     for(let i=0;i<3;i++){plane(-15,-15,506,3+i*2,0,'#1d224518');plane(-15,-15,3+i*2,506,0,'#1d224518')}
-    for(let i=0;i<3;i++){
-      const x=-80+i*11;
-      rect(x,-39+i,10,2,white);rect(x+3,-41+i,6,3,white)
-    }
+    chroma();
     rect(-393,110,28,21,ink);rect(-392,111,26,19,blue);letters('24',-390,114,0,2);
     // Suspended lighting truss and a glowing tally light.
     for(const dir of [-1,1])for(const x of [42,138]){
@@ -180,9 +187,6 @@ window.OfficeArt = (() => {
       rect(u-2,v,4,11,ink);rect(u-9,v+7,18,8,shade);rect(u-7,v+13,14,4,white);
       poly([[u-6,v+17],[u+6,v+17],[u+29,v+82],[u-29,v+82]],'#cffbff16')
     }
-    rect(-21,-98,42,18,ink);rect(-19,-96,38,14,'#dc2852');rect(-19,-96,38,2,'#ff8294');letters('ЭФИР',-11,-93);
-    for(const [r,h,t] of [[101,50,ink],[101,49,'#243970'],[99,48,cyan],[99,48,'#294ac3'],[97,46,'#3984f8'],[92,43,ice],[89,42,'#5796ee']])
-      oval(0, r===101&&t===ink?65:t===cyan?61:t==='#243970'?63:58,r,h,t);
     // Woven wool rug in the break room.
     for(let i=0;i<8;i++)for(let j=0;j<9;j++){
       const u=i*14+4,b=325+j*16;
@@ -326,7 +330,7 @@ window.OfficeArt = (() => {
   const names={coffee:'Кофемашина',printer:'Принтер',archive:'Видеотека',sofa:'Диван',mirror:'Гримёрное зеркало',broadcast:'Студия',plan:'Планёрка',camera:'Камера',plant:'Фикус'};
   function build(){
     seed=298;
-    const floor=ground(),props=[],blocked=new Set();
+    const floor=ground(),props=[],seats=[],blocked=new Set();
     function add(x,y,fn,key='',flip=false,n=1,dy=0){
       const el=surface(144,112);c=el.getContext('2d');c.translate(72,85);if(flip)c.scale(-1,1);
       oval(0,1,fn===fern?16:fn===counter?46:22,fn===counter?14:8,'#26164030');fn();
@@ -334,14 +338,23 @@ window.OfficeArt = (() => {
       for(let j=0;j<n;j++)blocked.add((x+(!flip?j:0))+','+(y+(flip?j:0)))
     }
     const computer=(x,y,t,flip=false)=>add(x,y,()=>desk(t),'',flip);
+    function workstation(x,y,t,dx,bank=false){
+      const sx=x+(dx<0?1:0),sy=y+(dx>0?1:0);
+      const seat={x:sx,y:sy,dx,bank,mobile:false};
+      const [u,v]=project(sx,sy);
+      seats.push(seat);
+      add(x,y,()=>desk(t),'computer',dx<0);
+      Object.assign(props.at(-1),{seat,label:'Рабочий компьютер'});
+      props.push({x:sx,y:sy,u,v,key:'chair',label:'Рабочее кресло',seat,depth:sx+sy+.16})
+    }
     add(2.84,2.84,counter,'broadcast');blocked.add('3,3');blocked.add('2,3');blocked.add('3,2');
     add(0,4,()=>tripod(true));add(4,0,()=>tripod(true), '',true);
     add(3,5,()=>tripod(false),'camera',true);add(5,3,()=>tripod(false),'camera');
     add(0,6,fern);add(6,0,fern);
     add(1,6,board,'plan');add(5,6,fern,'plant');
     // Desks face each other in banks, parallel to the office windows.
-    computer(1,7,'cut',true);computer(1,9,'tv',true);
-    computer(3,8,'text');add(3,9,seat);
+    workstation(1,7,'cut',-1);workstation(1,9,'tv',-1);
+    workstation(3,8,'text',1);
     computer(5,7,'text',true);computer(5,9,'cut',true);
     computer(7,6,'text',true);computer(7,8,'tv',true);
     add(9,6,printer,'printer');
@@ -352,11 +365,11 @@ window.OfficeArt = (() => {
     computer(9,1,'text',true);computer(7,2,'text');add(10,3,fern);
     computer(12,1,'text',true);add(14,1,fern);
     add(15,2,sofa,'sofa',true,2);add(12,3,seat);
-    // Lounge furniture is rolled out of the way for the mobile sets.
-    add(0,10,bookcase,'',true);add(0,15,fern);
-    add(1,11,()=>desk('text'),'',true);add(1,14,sofa,'sofa',true,2);
-    add(3,13,()=>{box(-15,-10,30,20,0,11,wood);mug(-9,-12,white);oval(2,-11,6,3,white);oval(2,-12,4,2,'#cf663c')});
-    add(4,15,fern);add(5,13,divider,'',true);
+    // Two banks along the windows. The centre aisle leads to the gallery.
+    add(0,10,bookcase,'',true);add(5,13,divider,'',true);
+    for(const x of [0,3])for(const [i,y] of [11,13,15].entries()){
+      workstation(x,y,(x?['cut','tv','text']:['text','sound','cut'])[i],-1,true)
+    }
     // Chairs, vanity lights, clothing rack and a make-up case.
     add(13,6,vanity,'mirror');add(15,7,vanity,'mirror',true);
     add(15,6,seat);
@@ -394,7 +407,7 @@ window.OfficeArt = (() => {
     add(12,10,seat);add(14,13,seat);add(15,14,fern);
     add(12,15,sofa,'sofa','',2);add(15,15,fern);
     const free=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&!blocked.has(x+','+y);
-    return {floor,props,free,canStep:OfficeRooms.canStep}
+    return {floor,props,seats,free,canStep:OfficeRooms.canStep}
   }
   // The cutaway belongs to the top of a glass office tower. Curtain-wall
   // modules continue down the building, including the narrow corner mullions.
@@ -812,6 +825,29 @@ window.OfficeArt = (() => {
       for(const x of casters)rect(x+2*Math.cos(angle),-21+2*Math.sin(angle),1,1,white);
       c.restore()
     }
+    // Side flats travel with the central rolling wall, then open into a bay.
+    // Foreshorten each outer edge to give the side returns their own perspective.
+    function wings(sprite,u){
+      const amount=ease(u,.49,.73);
+      if(amount<=0)return;
+      const width=reduced?.matches?30:round(30*amount);
+      for(const d of [-1,1]){
+        c.save();c.scale(d,1);
+        c.globalAlpha*=ease(amount,0,.24);
+        for(let i=0;i<width;i++){
+          const x=70+i,y=-106+round(i*.52);
+          const sx=round(i*28/width);
+          c.drawImage(sprite.img,d>0?136-sx:10+sx,3,1,77,x,y,1,77);
+          rect(x,y,1,77,d===1?'#20193835':'#16142f17');
+          rect(x,y-1,1,2,ink);rect(x,y+76,1,3,'#21243b');rect(x,y+76,1,1,'#8691a9')
+        }
+        const x=69+width,y=-106+round(width*.52);
+        rect(x,y,3,79,ink);rect(x,y,1,78,'#a0afc4');
+        for(const h of [2,72])rect(x,y+h,2,2,ice);
+        rect(x-1,y+78,3,4,shade);oval(x,y+83,3,3,ink);oval(x,y+83,1,1,ice);
+        c.restore()
+      }
+    }
     function chair(){
       oval(0,0,17,5,'#18133066');
       for(const x of [-11,9])rect(x,-8,3,10,ink);
@@ -909,7 +945,7 @@ window.OfficeArt = (() => {
         spill:piece(-32,-32,64,64,()=>halo(0,0,32,['#4287ff','#575bff','#ffb947','#deefff'][i]))
       }
     }
-    return {recordingSet,rollIn,chair:piece(-22,-34,44,42,chair),
+    return {recordingSet,rollIn,wings,chair:piece(-22,-34,44,42,chair),
       mic:piece(-6,-23,18,28,()=>mic(0,0,1)),
       stand:piece(-12,-41,25,45,stand),lamp:piece(-16,-59,32,34,lamp),
       cameras:Array.from({length:9},(_,i)=>piece(-30,-57,55,64,()=>camera((i-4)*.085)))
@@ -936,10 +972,12 @@ window.OfficeArt = (() => {
     const focus=layout?framing(ctx,scene,time,layout):0;
     const elapsed=Number.isFinite(layout?.minute-scene.start)?layout.minute-scene.start:m;
     const search=layout?1-.68*ease(elapsed,-1,0)*(1-ease(elapsed,60,61)):0;
-    c=ctx;c.save();c.translate(-320,240);
+    const cyclorama=scene.venue==='studio';
+    c=ctx;c.save();c.translate(cyclorama?0:-320,cyclorama?80:240);
     if(layer!=='front'){
-      slide(set.rug,ease(u,0,.3),0,0,37,19);
+      slide(set.rug,ease(u,cyclorama ? .23:0,cyclorama ? .42:.3),0,0,37,19);
       kit.rollIn(set.backdrop,u);
+      if(cyclorama)kit.wings(set.backdrop,u);
       if(!history){
         if(two)slide(kit.chair,ease(u,.31,.61),0,-16,55,28);
         slide(kit.chair,ease(u,.36,.67),-32,0,-42,21);
@@ -983,13 +1021,13 @@ window.OfficeArt = (() => {
         place(kit.cameras[turn],x,y,alpha,side<0);
         if(live)rect(x-4,y-51,8,3,active<-.45?'#9b2746':'#ff3a52')
       }
-      if(live)recording(time,!history&&!meet)
+      if(live)recording(time,!history&&!meet,cyclorama)
     }
     c.restore();c=prev
   }
-  function recording(time,mixer){
+  function recording(time,mixer,cyclorama){
     const on=Math.sin(time*4)>-.55;
-    c.save();c.translate(0,-61);
+    c.save();c.translate(0,cyclorama?-114:-61);
     for(const x of [-10,8])rect(x,-48,3,7,ink);
     rect(-15,-58,31,11,'#4e193f');rect(-14,-57,29,9,'#c91f44');
     oval(-9,-53,2,2,on?white:'#ff8291');
@@ -1264,5 +1302,5 @@ window.OfficeArt = (() => {
     }
     c.restore();c=prev
   }
-  return {project,build,skyline,stations,tower,windows,lighting,podcast,nightlife}
+  return {project,build,skyline,stations,tower,windows,lighting,podcast,nightlife,tally}
 })();

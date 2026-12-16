@@ -69,6 +69,13 @@ window.OfficeCaption=(()=>{
     const pod=demo.podcast,scene=pod.scene,shot=layout.shot||0;
     const title=programme(scene);
     if(scene.phase==='setup'){
+      if(scene.venue==='studio'){
+        const task=layout.progress<.24?'Увозят новостной стол':
+          layout.progress<.46?'Выкатывают выгородку на зелёнку':
+          layout.progress<.74?(scene.count?'Ставят кресла и микрофоны':'Готовят стол с архивными материалами'):
+          'Выставляют свет и проверяют обе камеры';
+        return [title+' · студия',task,'setup']
+      }
       const task=layout.progress<.34?'Команда освобождает площадку':
         layout.progress<.67?(scene.i===2?'Готовят картотеку и свет':'Ставят кресла и микрофоны'):findAngle[shot];
       return [title+' · '+clock(scene.start),task,'setup'];
@@ -79,6 +86,8 @@ window.OfficeCaption=(()=>{
       return [title+' · '+clock(scene.start),pod.guests.some(g=>g.moving)?arrival:'Проверяют звук в наушниках','setup'];
     }
     if(scene.phase==='wrap'){
+      if(scene.venue==='studio')return [title+' · студия',layout.progress>.55?
+        'Убирают съёмочную технику':layout.progress>.25?'Увозят выгородку':'Возвращают стол к эфиру','wrap'];
       if(scene.i===2)return [title+' · финал','Возвращают находки в архив','wrap'];
       return [title+' · финал',pod.guests.length?'Продюсер провожает гостей':
         scene.minutes<63?'Сохраняют аудиодорожки':'Убирают кресла и камеры','wrap'];

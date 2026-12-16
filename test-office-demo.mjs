@@ -19,6 +19,12 @@ assert.deepEqual(Array.from(podcasts.programs,p=>[p.name,p.presenter]),programme
 const sets=['relief','relief','archive','cloth'];
 assert.deepEqual(Array.from(podcasts.programs,p=>p.backdrop),sets);
 const slots=[660,810,990], castBySlot=slots.map(()=>new Set()), guestIds=new Set();
+const venues=['studio','studio','studio'];
+assert.deepEqual(slots.map(podcasts.venue),venues);
+assert.deepEqual(Array.from(podcasts.airings(20000),s=>s.venue),[...venues,'studio']);
+assert(podcasts.inSet(2,3,'studio'));
+assert(!podcasts.inSet(2,13,'studio'));
+assert(!podcasts.inSet(8,8,'studio'));
 const allowedCounts=[[1],[1],[0],[1,2]];
 const observedCounts=programmes.map(()=>new Set());
 // Use a fixed calendar sample so a short run's random draw cannot make this test flaky.
@@ -29,6 +35,7 @@ for(let day=20000;day<20028;day++){
     assert.deepEqual([scene.name,scene.presenter],programmes[scene.i]);
     for(const offset of [-15,-5,0,59,60,64]){
       const viewed=podcasts.at(at+offset,day);
+      assert.equal(viewed.venue,venues[slot]);
       assert.equal(viewed.backdrop,sets[scene.i]);
       assert.equal(viewed.phase==='recording',offset>=0&&offset<60)
     }
@@ -60,7 +67,9 @@ assert.equal(new Set(roster.map(a=>a.look)).size,59);
 for(const [m,want] of [[0,'party'],[299,'party'],[300,'sleep'],[419,'sleep'],[420,'morning'],[599,'morning'],[600,'plan'],[651,'work'],[755,'rush'],[780,'live'],[790,'after'],[875,'rush'],[900,'live'],[910,'lunch'],[959,'lunch'],[960,'work'],[1115,'rush'],[1140,'live'],[1150,'after'],[1169,'after'],[1170,'party'],[1420,'party']]){
   assert.equal(Demo.stage(m)[0],want,'minute '+m)
 }
+const seats=Array.from({length:6},(_,i)=>({x:i%3,y:11+Math.floor(i/3)*3,dx:i%2?1:-1,mobile:false}));
 const room=Demo.create(roster,{
+  seats,
   free:(x,y)=>x>=0&&y>=0&&x<16&&y<16,
   project:(x,y)=>[x-y,x+y],
   path:(p,q)=>[q],walk(p){p.moving=false;const dest=p.route.shift();if(dest){p.x=dest.x;p.y=dest.y}}
@@ -79,7 +88,7 @@ for(const [i,p] of visitors.entries()){
 const historyHost=room.staff.find(a=>a.name===programmes[2][1]);
 assert(historyHost);
 const eventIds=['leak','blast','fire','outbreak'], stages=['alarm','action','victory'];
-const days=Array.from({length:3},()=>({incidents:[],air:[],recorded:[]}));
+const days=Array.from({length:3},()=>({incidents:[],air:[],recorded:[],typists:new Set()}));
 let currentIncident=null;
 const rotation=[];
 room.setRate(900);
@@ -93,6 +102,20 @@ for(let i=0;i<days.length*1440;i++){
   const {scene,guests,crew,host}=room.podcast;
   assert(guests.length<=2);
   const helpers=room.staff.filter(a=>a.response);
+  const atPC=room.staff.filter(p=>p.seat);
+  assert.equal(new Set(atPC.map(p=>p.seat)).size,atPC.length,'Desk shared at '+m);
+  if(m<600||m>=1170||m>=900&&m<960)assert.equal(atPC.length,0);
+  if(slots.includes(m))assert(atPC.length>0,'Desks empty during recording at '+m);
+  for(const p of atPC){
+    assert(!p.post&&!p.response&&!p.pastime);
+    if(phase==='rush'||phase==='live')assert(!p.onDuty&&!p.news);
+    assert.deepEqual([p.cell.x,p.cell.y],[p.seat.x,p.seat.y]);
+    if(p.activity!=='typing')continue;
+    assert.deepEqual([p.x,p.y,p.dx,p.dy],[p.seat.x,p.seat.y,p.seat.dx,-1]);
+    assert(!p.moving);
+    daily.typists.add(p.id)
+  }
+  assert(!room.staff.some(p=>p.activity==='typing'&&!p.seat));
   if(incident===null){
     assert.equal(helpers.length,0,'released responders at '+m);
     currentIncident=null;
@@ -122,7 +145,8 @@ for(let i=0;i<days.length*1440;i++){
       assert(room.podcast.extras.includes(host));
     }
     assert(crew.every(p=>p.cell.x===p.post[0]&&p.cell.y===p.post[1]));
-    assert(!room.staff.some(p=>!p.post&&podcasts.inSet(p.cell.x,p.cell.y)));
+    assert(!room.staff.some(p=>!p.post&&podcasts.inSet(p.cell.x,p.cell.y,scene.venue)));
+    assert(crew.every(p=>podcasts.inSet(...p.post,scene.venue)));
     if(scene.phase==='setup')assert.equal(guests.length,0);
     if(scene.phase==='arrival')assert.equal(guests.length,scene.count);
     if(scene.phase==='recording'){
@@ -130,6 +154,9 @@ for(let i=0;i<days.length*1440;i++){
       lengths.set(key,(lengths.get(key)||0)+1);
       assert.equal(scene.start+scene.minutes,m);
       assert.equal(guests.length,scene.count);
+      assert.equal(scene.venue,'studio');
+      assert.deepEqual([host.x,host.y],[2,3]);
+      for(const [index,guest] of guests.entries())assert.deepEqual([guest.x,guest.y],[3-index,2]);
       assert(allowedCounts[scene.i].includes(guests.length),scene.name+' guests at '+m);
       if(scene.minutes===0){
         daily.recorded.push(scene.start);
@@ -168,6 +195,7 @@ for(let i=0;i<days.length*1440;i++){
 assert.equal(room.state().day,start+days.length);
 assert.deepEqual(rotation,Array.from({length:days.length*slots.length},(_,i)=>(start*slots.length+i)%programmes.length));
 for(const [i,daily] of days.entries()){
+  assert.equal(daily.typists.size,roster.length,'Every colleague used a computer on day '+i);
   assert.deepEqual(daily.recorded,slots);
   assert.deepEqual(daily.air,[780,900,1140]);
   assert.equal(daily.incidents.length,4,'incidents on day '+i);

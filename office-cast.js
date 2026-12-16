@@ -94,7 +94,7 @@ window.OfficeCast=(()=>{
     design:'artist',archive:'book',tech:'laptop',social:'phone',management:'folder',
     admin:'editor',finance:'calculator',network:'phone',hr:'badge',law:'book'
   };
-  const rates={talk:5,dance:7,drink:2,play:6,eat:2.5,sleep:1.2,live:4,podcast:1.6,speaking:4,
+  const rates={typing:7,talk:5,dance:7,drink:2,play:6,eat:2.5,sleep:1.2,live:4,podcast:1.6,speaking:4,
     cards:2.5,board:3,stroll:3.5,dj:5,cabaret:7};
   const sprites=new Map(), demoSprites=new Map(), phases=Object.keys(types), round=Math.round;
   function paint(person,back,moving,working,f,avatar,activity,prop){
@@ -102,7 +102,8 @@ window.OfficeCast=(()=>{
     const show=activity==='cabaret',fan=person==='show0',act=show?f:0;
     const beat=Math.min(15,Math.max(0,act-4));
     if(show)f%=4;
-    c.width=show?72:44;c.height=show?72:52;
+    const typing=activity==='typing',vacant=activity==='vacant';
+    c.width=show||typing?72:44;c.height=show?72:typing?60:52;
     const g=c.getContext('2d');
     g.translate(c.width/2,c.height-4);
     function r(x,y,w,h,color){g.fillStyle=color;g.fillRect(round(x),round(y),w,h);}
@@ -765,6 +766,15 @@ window.OfficeCast=(()=>{
           }
         }
       }
+      if(typing){
+        // A sliver of profile turned towards the monitor, with a cool screen rim.
+        r(8,-3,2,8,skinMid);r(9,-2,2,6,face);r(10,-1,1,2,ink);
+        r(11,1,1,2,light);r(9,4,2,1,blush);r(7,3,2,3,skinMid);
+        r(7,3,1,2,light);line(6,-8,9,-5,shine);
+        if(['editor','copy','design','archive','fact','intern','guest0','guest3','presenter1'].includes(person)){
+          r(7,-1,5,1,ink);r(11,0,1,2,ice);
+        }
+      }
       accessories();
       g.restore();
     }
@@ -778,6 +788,64 @@ window.OfficeCast=(()=>{
       box(x-3,y-4,4,4,white);r(x-1,y-2,2,1,teal[1]);
       box(x-3,y-1,5,4,ink);r(x-2,y,3,2,skinMid);r(x-2,y,2,1,light);
     }
+    // The operator and the empty chair use the same local origin and upholstery.
+    // The keyboard on an adjacent desk is centred about (+26,-36) in this view.
+    function atDesk(occupied){
+      const edge='#22223e',cushion='#465980',piping='#6582aa',panel='#3e4c78';
+      oval(7,-3,13,5,'rgba(19,27,64,.28)');
+      for(const [x,y] of [[12,-7],[-3,-4],[15,-4],[3,-1],[11,-1]]){
+        line(5,-9,x-1,y-2,edge,2);line(6,-8,x,y-2,piping);
+        box(x-2,y-2,5,4,edge);r(x-1,y-1,2,1,piping);
+      }
+      r(3,-15,6,9,edge);r(4,-13,4,6,panel);r(5,-12,1,5,ice);
+      oval(6,-14,10,5,edge);oval(6,-16,10,5,edge);
+      oval(6,-15,9,4,panel);oval(6,-16,9,4,piping);oval(6,-17,8,3,cushion);
+      if(occupied){
+        for(const [x,y] of [[12,-10],[17,-6]]){
+          const pants=skirt?deep:denim;
+          line(6,-20,x-3,y-12,ink,6);line(6,-19,x-2,y-11,pants,4);
+          box(x-3,y-12,6,11,ink);r(x-2,y-11,4,8,skirt?skinMid:denim);
+          r(x+1,y-10,1,6,skirt?face:'#526da5');
+          box(x-3,y-4,9,5,ink);r(x-2,y-3,6,2,pants);r(x-1,y-1,5,1,skirt?high:ice);
+        }
+        // Elbows stay below the hands, alternating finger taps on two rows.
+        function keyArm(far){
+          const tap=(f+(far?2:0))%4;
+          const x=(far?23:29)+[0,1,0,-1][tap];
+          const y=(far?-37:-34)+[-1,0,1,0][tap];
+          const ex=far?15:19,ey=far?-29:-25;
+          const sx=far?7:12,sy=-27;
+          for(const [n,col] of [[6,ink],[4,low],[2,cloth]]){
+            const u=n/2;
+            line(sx-u,sy-u,ex-u,ey-u,col,n);
+            line(ex-u,ey-u,x-u-3,y-u+2,col,n);
+          }
+          line(ex-1,ey-2,x-4,y,high);
+          line(x-5,y+1,x-3,y+3,deep,2);line(x-4,y+1,x-2,y+3,ice);
+          box(x-3,y-2,7,5,ink);r(x-2,y-1,5,3,skinMid);r(x-2,y-1,4,2,light);
+          r(x+1,y-2,2,2,face);dot(x+2,y,light);dot(x+1,y+1,shade);dot(x+3,y+1,light);
+          if(tap===2)r(x+3,y+1,2,1,aqua);
+        }
+        keyArm(true);
+        g.save();g.translate(8,-6);torso();g.restore();
+        g.save();g.translate(9+(f===2?1:0),-7+(f===0?-1:0));
+        hairBehind();head();g.restore();
+        keyArm(false);
+      }
+      // A low angled backrest keeps the shoulders, sleeves and hair visible.
+      line(-2,-18,0,-13,edge,3);line(4,-17,6,-13,edge,3);
+      for(let x=-6;x<=7;x++){
+        const j=x+6, y=-30+Math.floor(j/2), trim=j===0||j===13?2:0;
+        r(x,y+trim,1,13-2*trim,edge);
+        if(!trim){
+          r(x,y+1,1,10,panel);r(x,y+1,1,2,piping);
+          r(x,y+3,1,2,cushion);r(x,y+9,1,1,'#2b365c');
+          if(j>2&&j<11)r(x,y+5,1,2,'#30324e');
+        }
+      }
+      r(-5,-28,1,7,piping);r(-4,-28,1,1,ice);
+    }
+    if(typing||vacant){atDesk(typing);return c}
     if(!avatar)legs();
     g.translate(dance||show?lean:0,bob);
     hairBehind();
@@ -816,7 +884,7 @@ window.OfficeCast=(()=>{
     const moving=!!actor.moving||actor.activity==='walk';
     const activity=moving?'':actor.activity||'';
     const onSet=(activity==='speaking'||activity==='podcast')&&/^(presenter|guest)/.test(who);
-    const back=actor.dy<0&&!onSet&&!['cabaret','dj','cards','board'].includes(activity);
+    const back=activity==='typing'||(actor.dy<0&&!onSet&&!['cabaret','dj','cards','board'].includes(activity));
     const working=!moving&&(activity?activity==='work'||activity==='live':!!actor.working);
     const prop=working&&activity?(actor.onCamera&&activity==='live'?'reporter':actor.jobProp||tools[actor.team]||''):'';
     const index=Math.max(0,phases.indexOf(who));
@@ -829,9 +897,11 @@ window.OfficeCast=(()=>{
     ctx.imageSmoothingEnabled=false;
     ctx.translate(round(x),round(y));
     if(actor.dx<0)ctx.scale(-1,1);
-    ctx.fillStyle='rgba(25,27,64,.28)';
-    ctx.fillRect(-5,-3,11,1);ctx.fillRect(-9,-2,19,1);ctx.fillRect(-11,-1,23,3);
-    ctx.fillRect(-9,2,19,1);ctx.fillRect(-5,3,11,1);
+    if(activity!=='typing'){
+      ctx.fillStyle='rgba(25,27,64,.28)';
+      ctx.fillRect(-5,-3,11,1);ctx.fillRect(-9,-2,19,1);ctx.fillRect(-11,-1,23,3);
+      ctx.fillRect(-9,2,19,1);ctx.fillRect(-5,3,11,1);
+    }
     ctx.drawImage(s,-s.width/2,4-s.height);
     // Occasional marks above heads stay readable even for mirrored sprites.
     if((activity==='sleep'||activity==='dance')&&phase%6<1.6){
@@ -854,5 +924,11 @@ window.OfficeCast=(()=>{
     ctx.drawImage(s,7,2,30,30,x,y,size,size);
     ctx.restore();
   }
-  return {draw,portrait};
+  function chair(ctx,x,y,dx=1){
+    const s=frame('player',true,false,false,0,false,'vacant');
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.translate(round(x),round(y));if(dx<0)ctx.scale(-1,1);
+    ctx.drawImage(s,-s.width/2,4-s.height);ctx.restore();
+  }
+  return {draw,portrait,chair};
 })();

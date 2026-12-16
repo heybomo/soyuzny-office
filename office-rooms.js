@@ -7,10 +7,10 @@ window.OfficeRooms=(()=>{
     {id:'makeup',name:'Гримёрная',short:'Гримёрная',note:'Зеркала с подсветкой и кресла',bounds:[12,6,15,9],doors:[[12,8,11,8]]},
     {id:'director',name:'Приёмная директора',short:'Приёмная директора',note:'Стол секретаря и гостевые места',bounds:[12,0,15,4],doors:[[13,4,13,5]]},
     {id:'legal',name:'Коммерческий директор · Юридический отдел',short:'Директор · Юротдел',note:'Общий кабинет, договоры и архив',bounds:[7,0,10,4],doors:[[8,4,8,5]]},
-    {id:'studio',name:'АСБ · Студия',short:'АСБ · Студия',note:'Прямые эфиры в 13, 15 и 19 часов',bounds:[0,0,5,5],doors:[[5,5,6,5]]},
+    {id:'studio',name:'АСБ · Студия',short:'АСБ · Студия',note:'Все съёмки · Зелёнка для новостей и выгородки для подкастов',bounds:[0,0,5,5],doors:[[5,5,6,5]]},
     {id:'meeting',name:'Переговорная',short:'Переговорная',note:'Стеклянные стены и длинный стол',bounds:[7,10,9,13],doors:[[9,11,10,11]],glass:true},
     {id:'glass',name:'Кабинет у ёлки',short:'Кабинет',note:'Стеклянная перегородка и рабочие места',bounds:[7,14,9,15],doors:[[9,14,10,14]],glass:true},
-    {id:'newsroom',name:'Опенспейс',short:'Опенспейс',note:'Редакция и съёмочная площадка у окна',bounds:[0,7,5,15],doors:[]}
+    {id:'newsroom',name:'Опенспейс',short:'Опенспейс',note:'Редакция · Ряды компьютеров у окон',bounds:[0,7,5,15],doors:[]}
   ];
   const byCell=new Map(),edges=new Map();
   const key=(x,y)=>x+16*y;
@@ -75,7 +75,7 @@ window.OfficeRooms=(()=>{
         pixel(-6,-49,19,1,'#fef9eb');pixel(-6,-46,14,1,'#a5cbfb');
         if(room.id==='studio'){
           pixel(-17,-65,34,12,'#822044');pixel(-16,-64,32,10,'#dc2655');
-          c.fillStyle='#fffbec';c.textAlign='center';c.font='bold 8px Arial';c.fillText('ON AIR',0,-56)
+          c.fillStyle='#fffbec';c.textAlign='center';c.font='bold 8px Arial';c.fillText('АСБ',0,-56)
         }
         wall.open=document.createElement('canvas');wall.open.width=144;wall.open.height=112;
         const oc=wall.open.getContext('2d');oc.drawImage(el,0,0);oc.clearRect(61,49,22,29)
@@ -91,9 +91,23 @@ window.OfficeRooms=(()=>{
     return pieces
   }
   const sameRoom=(x,y,u,v)=>byCell.get(key(x,y))===byCell.get(key(u,v));
+  // An aisle must connect to the common corridor without crossing a chair.
+  // A group of desks may leave small pockets between a monitor and the wall.
+  function aisles(free,blocked){
+    const cells=new Set(),queue=[[8,9]];
+    for(const [x,y] of queue){
+      const id=key(x,y);
+      if(cells.has(id)||blocked.has(id)||!free(x,y))continue;
+      cells.add(id);
+      for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+        if(canStep(x,y,u,v))queue.push([u,v])
+      }
+    }
+    return cells
+  }
   function navigation(walkable,free,project,me){
     const round=Math.round,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-    function path(a,to,radius=0,avoidSet=false){
+    function path(a,to,radius=0,avoidVenue=null,blocked=null){
       const x=round(a.x),y=round(a.y),queue=[{x,y}],seen=new Set([x+','+y]);
       let best=queue[0];
       for(let i=0;i<queue.length;i++){
@@ -103,7 +117,9 @@ window.OfficeRooms=(()=>{
         for(const [u,w] of [[1,0],[0,1],[-1,0],[0,-1]]){
           const x=n.x+u,y=n.y+w,s=x+','+y;
           if(!canStep(n.x,n.y,x,y))continue;
-          if(avoidSet&&OfficePodcast.inSet(x,y)&&!OfficePodcast.inSet(n.x,n.y))continue;
+          if(blocked?.has(key(x,y))&&(x!==to.x||y!==to.y))continue;
+          // Anyone already inside at call time can leave, but cannot come back through the shot.
+          if(avoidVenue&&OfficePodcast.inSet(x,y,avoidVenue)&&!OfficePodcast.inSet(n.x,n.y,avoidVenue))continue;
           if(!seen.has(s)&&(walkable(x,y)||!walkable(n.x,n.y)&&free(x,y))){seen.add(s);queue.push({x,y,from:n})}
         }
       }
@@ -123,5 +139,5 @@ window.OfficeRooms=(()=>{
     }
     return {path,walk}
   }
-  return {rooms,walls,canStep,sameRoom,navigation}
+  return {rooms,walls,canStep,sameRoom,aisles,navigation}
 })();

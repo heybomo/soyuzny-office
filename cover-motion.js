@@ -19,54 +19,45 @@ window.catalogMotion=(()=>{
     for(let i=0;i<4;i++){c.quadraticCurveTo(0,0,0,r);c.rotate(PI/2)}
     c.fill();c.restore();
   }
-  function gallop(c,t){
-    // Three swifts pass above the distant town. Fade into the treeline.
-    const u=((t+2.7)%12)/12;
-    light(c,389,188,95,'#ffeaa7',.18+.26*pulse(t*1.4));
-    c.save();c.globalAlpha=.78*sin(PI*u)**2;
-    c.strokeStyle='#4b2c21';c.lineWidth=1.65;c.lineCap='round';
-    for(let i=0;i<3;i++){
-      const x=263+253*u-17*i, y=145-44*u+7*sin(6*u+i)+[0,-11,5][i];
-      const tip=1.3+3.4*sin(9.7*t+i*2);
-      c.beginPath();c.moveTo(x-6,y-tip);c.quadraticCurveTo(x-3,y-3,x,y);
-      c.quadraticCurveTo(x+2,y-3,x+5,y-tip);c.stroke();
+  function sparks(c,t,x,y,width,rise,color){
+    c.save();c.fillStyle=color;
+    for(let i=0;i<11;i++){
+      const v=(i*.382+t*(.21+.023*(i%4)))%1;
+      const px=x+width*((i*.618)%1)+8*sin(4*v+i);
+      const py=y-9*cos(i*7)-rise*v;
+      c.globalAlpha=.78*sin(PI*v)**2;
+      c.beginPath();c.arc(px,py,1+i%3*.55,0,2*PI);c.fill();
     }
     c.restore();
-    for(let i=0;i<22;i++){
-      const v=(i*.382+t*(.16+.014*(i%4)))%1;
-      const x=315+(i*137)%183+13*v,y=411-(29+(i%6)*5)*v;
-      c.globalAlpha=.7*sin(PI*v);
-      c.fillStyle='#ffe69c';c.beginPath();c.arc(x,y,1+i%3*.55,0,2*PI);c.fill();
-    }
-    c.globalAlpha=1;
-    glint(c,246,284,11,t*1.34+.5,'#ffb346');
-    glint(c,650,327,16,t*1.1-1,'#ffcc6d');
-    glint(c,524,186,10,t*1.76+2,'#ffdf95');
+  }
+  function office(c,t){
+    const tally=pulse(t*3.1);
+    c.save();c.translate(389,76);c.rotate(.12);
+    light(c,0,0,44,'#ff3148',.22+.35*tally);
+    c.scale(1,.36);light(c,0,0,33,'#fff6d5',.57*tally);
+    c.restore();
+    light(c,546,205,50,'#3fefff',.24*pulse(1.7*t));
+    glint(c,546,205,20,1.7*t,'#77f9ff');
+    glint(c,634,265,14,1.35*t+3,'#da9cff');
+    glint(c,181,51,13,1.5*t+1,'#73deff');
+    glint(c,657,71,12,1.85*t-1,'#c7afff');
+  }
+  function gallop(c,t){
+    sparks(c,t,280,374,182,61,'#ffe7a3');
+    glint(c,100,138,13,t*1.35+.5,'#ffcf68');
+    glint(c,706,185,15,t*1.44-1,'#ffcc6d');
+    glint(c,350,24,13,t*1.76+2,'#9bdeff');
+    glint(c,316,298,11,t*1.57-2,'#d7adff');
+    glint(c,524,338,11,t*1.28+3,'#ffe493');
   }
   function farm(c,t){
-    light(c,744,2,117,'#fffba5',.28*pulse(t*1.6));
-    glint(c,343,19,21,t*1.93,'#fff9aa');
-    glint(c,705,76,15,t*1.76-2,'#ffe998');
-    glint(c,481,321,11,t*1.34+2.1,'#ffb131');
-    glint(c,562,335,11,t*1.34+.7,'#ffb131');
-    // Two butterflies weave between the fence and the daisies.
-    for(let i=0;i<2;i++){
-      const a=t*(i ? .86 : .67)+i*2;
-      c.save();c.translate(103+57*sin(a)+i*17,307+28*cos(1.7*a)+8*sin(3*a)-61*i);
-      c.rotate(.43*sin(1.93*a)+.3);c.scale(i ? .69 : 1,i ? .69 : 1);
-      const flap=.16+.84*pulse(19*t+i);
-      for(const side of [-1,1]){
-        c.save();c.scale(side*flap,1);
-        c.strokeStyle=i?'#9c4622':'#285063';c.lineWidth=1.35;
-        c.fillStyle=i?'#ffbf2e':'#47daff';
-        c.beginPath();c.moveTo(0,0);c.bezierCurveTo(14,-21,18,-6,8,1);
-        c.bezierCurveTo(13,10,3,11,0,1);c.fill();c.stroke();
-        c.fillStyle='#fffcd3';c.beginPath();c.ellipse(9,-6,2,3,.52,0,2*PI);c.fill();
-        c.restore();
-      }
-      c.fillStyle='#66321c';c.beginPath();c.ellipse(0,1,1.4,6,0,0,2*PI);c.fill();
-      c.restore();
-    }
+    light(c,410,94,44,'#ffd966',.16+.29*pulse(t*1.5));
+    sparks(c,t,340,324,180,59,'#ffef9c');
+    glint(c,151,55,14,t*1.5,'#ceebff');
+    glint(c,563,64,10,t*1.28+2,'#fff5b0');
+    glint(c,185,378,13,t*1.43-1,'#62eeff');
+    glint(c,423,392,13,t*1.74+.8,'#85eeff');
+    glint(c,571,371,15,t*1.36+3,'#d99cff');
   }
   function chess(c,t){
     // Follow the two painted orbital paths with a short tapered tail.
@@ -94,7 +85,7 @@ window.catalogMotion=(()=>{
     light(c,414,326,52,'#63ddff',.27*pulse(t*1.97));
   }
   const scenes={
-    office:[320,180,window.officeHighlights],gallop:[768,433,gallop],
+    office:[768,432,office],gallop:[768,432,gallop],
     farm:[768,432,farm],chess:[768,512,chess],gems:[1280,720,null],
     kontur:[1280,720,window.konturHighlights]
   };
@@ -150,7 +141,7 @@ window.catalogMotion=(()=>{
     function watch(poster){
       const key=poster.dataset.art,[width,height,render]=scenes[key];
       const small=!!poster.closest('article');
-      const scale=key==='office'?1:small ? .5 : 1;
+      const scale=small ? .5 : 1;
       const layer=Object.assign(document.createElement('canvas'),{
         className:'cover-motion',width:Math.round(width*scale),height:Math.round(height*scale),hidden:true
       });
@@ -175,7 +166,7 @@ window.catalogMotion=(()=>{
         paint(t);
         if(layer.hidden)layer.hidden=false;
       };
-      layers.set(poster,{draw,layer,visible:false,interval:small||key==='office'?58:0,next:0});
+      layers.set(poster,{draw,layer,visible:false,interval:small?58:0,next:0});
       observer.observe(poster);
       return ()=>{
         observer.unobserve(poster);

@@ -2,6 +2,9 @@
 window.OfficePodcast=(()=>{
   'use strict';
   const episodes=[660,810,990].map(start=>({start}));
+  const venue=()=>'studio';
+  const studio={host:[2,3],seats:[[3,2],[2,2]],posts:[[1,5],[5,1],[0,5],[5,0]]};
+  const inSet=(x,y,where)=>where==='studio'&&x<=5&&y<=5;
   const programs=[
     {key:'facts',backdrop:'relief',name:'Факты на стол',short:'Факты на стол',presenter:'Аббас Джума',color:'#f06946',talk:[
       ['Где первый факт?','На столе. Под кружкой.','А я уже подписал салфетку!'],
@@ -54,10 +57,13 @@ window.OfficePodcast=(()=>{
     const count=i===2?0:i===3?1+rolling(day+7)%2:1;
     const seed=rolling(day*3+slot),side=seed%2;
     const cast=[2*((seed>>>4)%3)+side,2*((seed>>>9)%3)+1-side].slice(0,count);
-    return {...programs[i],start,minutes,phase,i,count,cast}
+    return {...programs[i],start,minutes,phase,i,count,cast,venue:venue(start)}
   }
-  const inSet=(x,y)=>x<=4&&y>=10||x===5&&y===12;
-  const seats=[[3,12],[2,12]],door=[[9,15],[8,15]];
+  const door=[[10,15],[11,15]];
+  const studioCues={
+    setup:['Убираем новостной стол.','Выкатываем выгородку.','Разворачиваем боковые секции на зелёнке.','Проверяю свет на общем плане.'],
+    wrap:['Запись окончена.','Откатываем декорации.','Складываю боковые секции.','Возвращаем новостной стол.']
+  };
   const cues={
     setup:['Переносим съёмку к окну.','Разверните кресло к свету.','Проверяю дорожки по отдельности.','Общий план готов. Блики убрал.',
       'Карточки с вопросами у меня.','Соседей попросили говорить тише.','Сейчас пишем тишину комнаты.','Вторая камера берёт гостя.'],
@@ -70,14 +76,17 @@ window.OfficePodcast=(()=>{
   }
   function create(staff,{walk,path}){
     const visitors=guestRoster.map(([name,job,country],i)=>actor('guest'+i,'guest',name,job,country+' · Вымышленный гость'));
-    const presenters=programs.map((program,i)=>actor('presenter'+i,'presenter',i===3?'Ведущая':'Ведущий',program.short,'Съёмка в опенспейсе'));
+    const presenters=programs.map((program,i)=>actor('presenter'+i,'presenter',i===3?'Ведущая':'Ведущий',program.short,'Съёмочная группа'));
     // A member of the newsroom already presents History. Do not duplicate him.
     const existing=staff.find(p=>p.name===programs[2].presenter);
     if(existing)existing.look='presenter2';
     const team=[staff.find(p=>p.role==='Редактор подкастов'),...['producer','tech','montage'].map(t=>staff.find(p=>p.team===t))].filter(Boolean);
-    const posts=[[4,12],[4,10],[5,12],[4,11]];
     let crew=[],host=null,scene=null,cueAt=0,turn=0,question=0;
     const guests=[];
+    function cue(index){
+      const list=scene.venue==='studio'&&studioCues[scene.phase]||cues[scene.phase];
+      return list[index%list.length]
+    }
     function line(p){
       if(!scene)return 'Площадка свободна.';
       if(p.team==='guest'){
@@ -87,10 +96,10 @@ window.OfficePodcast=(()=>{
       }
       if(p===host&&scene.phase==='recording')return scene.talk[question][0];
       if(!scene.count&&p===host)return scene.phase==='wrap'?'Закрываем картотеку!':'Проверим даты на табло.';
-      return cues[scene.phase][Math.max(0,crew.indexOf(p))%4]
+      return cue(Math.max(0,crew.indexOf(p)))
     }
     function route(p,x,y,go,leave){
-      const [a,b]=p.team==='guest'?door[p.index]:[7,15];
+      const [a,b]=p.team==='guest'?door[p.index]:[10,14];
       p.x=go?a:x;p.y=go?b:y;p.until=0;
       p.route=go||leave?path(p,leave?{x:a,y:b}:{x,y}):[];
       p.moving=!!p.route.length;p.activity=p.moving?'walk':'talk'
@@ -104,10 +113,14 @@ window.OfficePodcast=(()=>{
       guests.length=0;host=null;crew=[];
       if(!scene)return move;
       host=scene.i===2&&existing?existing:presenters[scene.i];
+      const {host:mark,posts,seats}=studio;
       crew=team.slice();
       for(const [i,p] of crew.entries())p.post=posts[i];
-      if(host===existing){host.post=[2,13];crew.push(host)}
-      else route(host,2,13,scene.phase==='setup'&&scene.minutes===-15,false);
+      if(host===existing){host.post=mark;crew.push(host)}
+      else{
+        host.dept='Съёмка в студии';
+        route(host,...mark,scene.phase==='setup'&&scene.minutes===-15,false)
+      }
       for(const p of crew){p.friend=null;p.until=0}
       turn=scene.minutes===0?-1:0;cueAt=now;question=Math.floor(Math.max(0,scene.minutes)/5)%scene.talk.length;
       if(scene.phase==='setup'||scene.minutes>60)return move;
@@ -124,7 +137,7 @@ window.OfficePodcast=(()=>{
       const {phase,count,talk}=scene;
       if(host!==existing)walk(host,dt,Math.max(2.6,speed/18));
       for(let i=guests.length-1;i>=0;i--){
-        const g=guests[i];walk(g,dt,Math.max(2.4,speed/18));
+        const g=guests[i];walk(g,dt,Math.max(2.4,speed/10));
         if(!g.moving&&phase==='wrap')guests.splice(i,1)
       }
       if(now>=cueAt){
@@ -139,7 +152,9 @@ window.OfficePodcast=(()=>{
           cueAt=now+(speed===1&&turn%(count+1)===count?22:4.8)
         }else{
           const group=[host,...team,...guests],p=group[turn%group.length];
-          speak(p,!count?(p===host?line(p):phase==='arrival'?'Свет на картотеку.':phase==='wrap'?'Убираю архив.':cues.setup[turn%4]):p.team==='guest'?line(p):cues[phase][turn%cues[phase].length]);
+          if(p.team==='guest'||!count&&p===host)speak(p,line(p));
+          else if(!count&&phase==='arrival')speak(p,'Свет на картотеку.');
+          else speak(p,cue(turn));
           cueAt=now+(speed===1?13:3.3)
         }
         turn++
@@ -160,5 +175,5 @@ window.OfficePodcast=(()=>{
       return {...at(start,date),day:date}
     })
   }
-  return {create,at,episodes,inSet,programs,airings}
+  return {create,at,episodes,inSet,programs,airings,venue}
 })();

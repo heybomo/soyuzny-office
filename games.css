@@ -84,8 +84,8 @@ nav a[aria-current] svg:has(use[href="#grid"]) { fill: currentColor; stroke-widt
 #feature[data-id=gems] { --sky: #193fc4 }
 #feature[data-id=kontur] { --sky: #004799 }
 #feature[data-id=office] { --sky: #214fdb }
-[data-art=office],[data-scene=office] { image-rendering: pixelated }
-.banner :is([data-art=office],[data-scene=office]) { object-position: 63% 45% }
+.banner :is([data-art=office],[data-scene=office]) { object-position: 70% 42% }
+.banner :is([data-art=farm],[data-scene=farm]) { object-position: center 45% }
 .banner {
   position: absolute; right: 0; top: 0; width: 68%; height: 100%; z-index: -1;
   mask-image: linear-gradient(90deg,transparent 0%,#0001 9%,#000b 27%,black 42%);
@@ -281,7 +281,6 @@ dialog .picture { aspect-ratio: 2; overflow: hidden }
   #slides button::before { width: 6px; height: 6px }
   #slides button[aria-pressed=true] { width: 28px }
   #slides button[aria-pressed=true]::before { width: 20px }
-  #feature[data-id=office] .banner { top: 21px }
   #feature[data-id=gems] { padding-top:clamp(182px,calc(43vw + 28px),271px) }
   #feature[data-id=gems] .banner { top:27px; mask-image:linear-gradient(transparent,black 9%,black 58%,transparent) }
   .pitch { width: 100%; margin: 0; padding: 0 5% 23px }
@@ -444,7 +443,7 @@ dialog .picture { aspect-ratio: 2; overflow: hidden }
 }
 
 #feature[data-id=gallop]{--sky:#194680}
-.banner :is([data-art=gallop],[data-scene=gallop]){object-position:center 55%}
+.banner :is([data-art=gallop],[data-scene=gallop]){object-position:center 46%}
 /* Save links stay available even when a collection is empty. */
 .row { gap: 12px }
 #saves {

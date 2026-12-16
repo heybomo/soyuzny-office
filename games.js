@@ -95,7 +95,6 @@
   }
   // Reuse the same artwork on the carousel, tiles and rules sheet.
   const art=Object.fromEntries(all('[data-art]').map(el=>[el.dataset.art,el]));
-  window.officeCover(art.office);
   window.konturCover(art.kontur,false);
   function cover(key){
     const original=art[key],copy=original.cloneNode();

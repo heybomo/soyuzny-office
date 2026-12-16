@@ -6,12 +6,17 @@ window.OfficeLayout=(()=>{
   const ease=n=>n*n*(3-2*n);
   // x, y, destination x/y, start/end fraction, optional backstage storage
   const lounge=[
-    [0,10,0,8,.02,.28],[1,11,1,9,.12,.38],[0,15,0,14,.18,.42],
-    [5,13,5,14,.05,.38],[4,15,5,15,.31,.59]
+    [0,10,0,8,.02,.28],[5,13,5,14,.05,.38]
   ];
   const tracks={
     day:[],
-    podcast:[...lounge.map(t=>t[1]===10||t[1]===11?[...t,true]:t),[3,13,4,14,.03,.35],[1,14,1.42,14,.21,.56,true]],
+    // The bulletin desk rolls downstage and the stands fold away before
+    // the interview furniture moves in. Keep the route to the door clear.
+    studio:[
+      [2.84,2.84,3.8,3.8,0,.26,true],[4,1,4.32,.66,.05,.31,true],
+      [0,4,.32,3.66,.08,.36,true],[4,0,3.66,.32,.11,.4,true],
+      [3,5,2.7,5,.24,.53,true],[5,3,5,2.7,.28,.57,true]
+    ],
     news:[
       [0,4,0,3,.12,.56],[4,0,3,0,.19,.61],[2.84,2.84,2.63,2.63,0,.46],
       [3,5,2,5,.24,.8],[5,3,5,2,.34,.86],
@@ -25,7 +30,7 @@ window.OfficeLayout=(()=>{
     ]
   };
   function plan(minute,time=0,demo=true){
-    let mode='day',phase='idle',progress=0,shot=0;
+    let mode='day',phase='idle',progress=0,shot=0,venue=null;
     function windowAt(start,end,tail,kind){
       if(minute<start||minute>=end+tail)return false;
       mode=kind;
@@ -35,14 +40,19 @@ window.OfficeLayout=(()=>{
     }
     if(demo&&(minute<300||minute>=1170)){
       windowAt(minute<300?-270:1170,minute<300?290:1730,10,'party');
-    }else if(demo&&OfficePodcast.episodes.some(e=>windowAt(e.start-15,e.start+60,5,'podcast'))){
-      // Recording starts five minutes after the guests arrive.
-    }else [780,900,1140].some(at=>windowAt(at-10,at+10,5,'news'));
+    }else{
+      const episode=demo&&OfficePodcast.episodes.find(e=>windowAt(e.start-15,e.start+60,5,'podcast'));
+      if(episode)venue=OfficePodcast.venue(episode.start);
+      else [780,900,1140].some(at=>windowAt(at-10,at+10,5,'news'))
+    }
     if(mode==='podcast'||mode==='news'){
       if(phase==='setup')shot=progress<.45?0:progress<.72?1:2;
       if(phase==='ready')shot=[0,1,0,2][Math.floor(time/8)%4];
     }
-    return {minute,mode,phase,shot,progress};
+    return {minute,mode,venue,phase,shot,progress};
+  }
+  function furniturePlan(layout){
+    return layout.venue==='studio'?'studio':layout.mode;
   }
 
   function create(props,project,baseFree,canStep=OfficeRooms.canStep){
@@ -52,17 +62,26 @@ window.OfficeLayout=(()=>{
       const moving=list.map(([x,y,a,b,start,end,store])=>{
         const src=props.find(p=>p.x===x&&p.y===y);
         if(!src)throw new Error('Missing office furniture at '+x+','+y);
+        // A stored desk frees all three cells for the seated participants.
+        if(mode==='studio'&&src.key==='broadcast')return {src,a,b,start,end,store};
         for(let i=0;i<=12;i++){
           closed.add(Math.round(x+(a-x)*i/12)+','+Math.round(y+(b-y)*i/12));
         }
         return {src,a,b,start,end,store};
       });
+      // Clear the two banks only for the party, never for a recording.
+      if(mode==='party')for(const src of props.filter(p=>p.seat?.bank)){
+        const start=.02+(src.y-11)*.03,chair=src.key==='chair';
+        moving.push({src,a:src.x+(chair?-.84:.12),b:src.y-.15,
+          start:start+(chair?0:.14),end:start+(chair ? .2:.4),store:true})
+      }
       // Only dispatch staff to connected cells. Clipped corners behind cupboards
       // and the dolly tracks are not standing spots, even between camera moves.
       const cells=new Set(),queue=[[8,9]];
       for(const [x,y] of queue){
         const id=x+','+y;
-        if(!baseFree(x,y)||closed.has(id)||cells.has(id))continue;
+        const desk=mode==='studio'&&(id==='2,3'||id==='3,2'||id==='3,3');
+        if((!baseFree(x,y)&&!desk)||closed.has(id)||cells.has(id))continue;
         cells.add(id);
         for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(canStep(x,y,a,b))queue.push([a,b]);
       }
@@ -71,13 +90,13 @@ window.OfficeLayout=(()=>{
     let scene=scenes.day;
     const free=(x,y)=>scene.cells.has(x+','+y);
     function prepare(minute){
-      const next=scenes[plan(minute).mode],changed=scene!==next;
+      const next=scenes[furniturePlan(plan(minute))],changed=scene!==next;
       scene=next;return changed;
     }
     function place(layout,time){
       const {progress,mode,shot}=layout;
       if(!progress)return props;
-      const {fixed,moving}=scenes[mode],items=fixed.slice();
+      const {fixed,moving}=scenes[furniturePlan(layout)],items=fixed.slice();
       for(const {src,a,b,start,end,store} of moving){
         const u=ease(unit((progress-start)/(end-start)));
         if(store&&u===1)continue;
