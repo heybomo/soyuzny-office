@@ -931,8 +931,8 @@ window.OfficeArt = (() => {
     const two=scene.count===2,m=scene.minutes,live=scene.phase==='recording';
     const u=layout?.progress??1;
     if(u<=0)return;
-    const kit=studio??=podcastSet(),set=kit.recordingSet(scene.i),prev=c;
-    const history=scene.i===2,meet=scene.i===3;
+    const history=scene.backdrop==='archive',meet=scene.backdrop==='cloth';
+    const kit=studio??=podcastSet(),set=kit.recordingSet(history?2:meet?3:0),prev=c;
     const focus=layout?framing(ctx,scene,time,layout):0;
     const elapsed=Number.isFinite(layout?.minute-scene.start)?layout.minute-scene.start:m;
     const search=layout?1-.68*ease(elapsed,-1,0)*(1-ease(elapsed,60,61)):0;

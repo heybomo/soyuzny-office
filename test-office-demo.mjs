@@ -16,6 +16,8 @@ const programmes=[
   ['Будем знакомы','Анна Миско']
 ];
 assert.deepEqual(Array.from(podcasts.programs,p=>[p.name,p.presenter]),programmes);
+const sets=['relief','relief','archive','cloth'];
+assert.deepEqual(Array.from(podcasts.programs,p=>p.backdrop),sets);
 const slots=[660,810,990], castBySlot=slots.map(()=>new Set()), guestIds=new Set();
 const allowedCounts=[[1],[1],[0],[1,2]];
 const observedCounts=programmes.map(()=>new Set());
@@ -25,6 +27,11 @@ for(let day=20000;day<20028;day++){
     const scene=podcasts.at(at,day);
     assert.equal(scene.i,(day*slots.length+slot)%programmes.length);
     assert.deepEqual([scene.name,scene.presenter],programmes[scene.i]);
+    for(const offset of [-15,-5,0,59,60,64]){
+      const viewed=podcasts.at(at+offset,day);
+      assert.equal(viewed.backdrop,sets[scene.i]);
+      assert.equal(viewed.phase==='recording',offset>=0&&offset<60)
+    }
     const picks=Array.from(scene.cast);
     assert.equal(picks.length,scene.count);
     assert(allowedCounts[scene.i].includes(scene.count),scene.name+' guests on day '+day);

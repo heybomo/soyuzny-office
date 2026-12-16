@@ -18,5 +18,5 @@ const single=html
   .replace('title="Все игры"','title="Все игры · Нужен интернет"')
   .replace(/<script defer src="(office[\w-]*\.js)\?v=\d+"><\/script>/g,(_,name)=>{scripts.push(read(name));return ''})
   .replace('</body>',()=>'<script>\n'+scripts.join('\n;\n')+'\n</script>\n</body>');
-if(scripts.length!==14||single.includes('<script defer')||single.includes('<link rel="stylesheet"'))throw Error('Missing office resources');
+if(scripts.length!==17||single.includes('<script defer')||single.includes('<link rel="stylesheet"'))throw Error('Missing office resources');
 write('soyuzny-office-offline.html',single);

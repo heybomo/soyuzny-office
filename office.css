@@ -227,6 +227,15 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 }
 #podButton{border-left:5px solid var(--programme);max-width:48vw}
 #podButton #podCredit{color:#e4ecff}
+#podButton #podAction{display:none}
+body:has(#podButton[data-phase=recording][aria-pressed=true]) .tools :is(#plus,#minus,#focus){display:none}
+@media (orientation:portrait){
+  body:has(#podButton[data-phase=recording][aria-pressed=true]) .tools{flex-direction:row}
+}
+#podButton[data-phase=recording] #podAction{display:block;color:#9bffef;margin-top:3px}
+#podButton #podAction::after{content:" →"}
+#podButton[aria-pressed=true] #podAction::after{content:""}
+#podButton[aria-pressed=true] #podAction::before{content:"← "}
 #incidentButton{position:fixed;top:calc(var(--top) + 71px);left:var(--pad);padding:7px 12px;gap:8px;
   max-width:45vw;text-align:left;background:linear-gradient(#733650,#421d4d);border-color:#ff9968;color:#fff4db;font-size:15px}
 #incidentButton small,#incidentButton svg{color:#ffd69c;font-size:12px}

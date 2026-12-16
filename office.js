@@ -50,6 +50,7 @@
   let cameraZone='',cameraZoom=1;
   const crowd=demo?[...demo.staff,cat]:Object.values(actors);
   const pod=demo?.podcast??OfficePodcast.create([],{walk,path});
+  const inRecording=()=>cameraZone==='podcast'&&pod.scene?.phase==='recording';
   let incident=null,incidentFocus=false,roomFocus=null;
   const support=demo?null:OfficeEvents.support({path,walk,project,say:(...args)=>say(...args)});
   function campaignScene(dt,reset=false){
@@ -176,7 +177,7 @@
     cameraZone='podcast';cameraZoom=zoom;
     cx=-320;cy=204;adjust();
     $('podButton').setAttribute('aria-pressed','true');
-    $('podButton').title='Показать весь этаж'
+    updatePodAction()
   }
   function showStudio(){
     leaveSet();watch=null;follow=false;
@@ -201,7 +202,7 @@
     cameraZone='';nightZone='';incidentFocus=false;roomFocus=null;
     $('incidentButton').setAttribute('aria-pressed','false');
     $('podButton').setAttribute('aria-pressed','false');
-    $('podButton').title='Приблизить место съёмки в опенспейсе'
+    updatePodAction()
   }
   function focusIncident(){
     if(!incident)return;
@@ -225,8 +226,23 @@
     }
     if(incident)$('incidentMeter').style.transform='scaleX('+(incident.stage==='victory'?1:incident.progress/.8)+')'
   }
+  function updatePodAction(){
+    const scene=pod.scene,button=$('podButton');
+    if(!scene)return;
+    const label=cameraZone==='podcast'?'К офису':scene.phase==='recording'?'В камеру':'К площадке';
+    button.title=label;
+    button.setAttribute('aria-label',label+' · '+scene.name+' · '+scene.presenter);
+    $('podAction').textContent=label
+  }
+  let recording=false;
   function podcastHud(){
     const scene=pod.scene,button=$('podButton');
+    const wasRecording=recording;
+    recording=scene?.phase==='recording';
+    // Enter once from the unattended overview. A deliberate camera choice
+    // or a return to the floor takes precedence until the next programme.
+    if(recording&&!wasRecording&&demo&&!watch&&!cameraZone&&!nightZone&&
+       !roomFocus&&!incidentFocus&&!manual&&zoom===1&&!modal.open)showSet();
     if(!scene&&button.getAttribute('aria-pressed')==='true')recenter();
     const k=scene?.i+':'+scene?.minutes+':'+scene?.count;
     if(k===podKey)return;
@@ -238,7 +254,7 @@
     $('podName').textContent=scene.short;
     $('podCredit').textContent=scene.presenter;
     button.style.setProperty('--programme',scene.color);
-    button.setAttribute('aria-label',scene.name+' · '+scene.presenter+' · Съёмка в опенспейсе')
+    updatePodAction()
   }
   function updateSky(force=false){
     const minute=demo?.state().m;
@@ -291,7 +307,8 @@
     show('Расписание','Демонстрация · 24-й этаж');
     const {m,speed:rate}=demo.state();
     choice('Сейчас в Москве · '+OfficeDemo.clock(OfficeDemo.moscow()),'Вернуться к реальному времени',()=>{
-      paused=false;demo.setRate(1);recenter();close()
+      paused=false;demo.setRate(1);recenter();close();
+      if(pod.scene?.phase==='recording')showSet()
     },rate===1);
     const day=Math.floor(OfficeDemo.moscow()/1440);
     const group=(title,items,label)=>{
@@ -373,7 +390,7 @@
   function watchHelp(){
     show('Офис круглые сутки','Демонстрация · Москва');
     note('59 героев работают с 10:00 до 19:30. Новости выходят в 13:00, 15:00 и 19:00. С 15:00 до 16:00 — обед. Дежурная группа присоединяется после выпуска.');
-    note('В 11:00, 13:30 и 16:30 в опенспейсе снимают по одной часовой программе. В «Истории» ведущий работает с архивом, в остальных передачах участвуют гости. Микрофон приближает съёмку.');
+    note('В 11:00, 13:30 и 16:30 в опенспейсе снимают по одной часовой программе. В «Истории» ведущий работает с архивом, в остальных передачах участвуют гости. Во время записи микрофон переключает вид между камерой и офисом.');
     note('На происшествия выезжает дежурная пара. Нажмите на уведомление, чтобы посмотреть, как коллеги справятся. Эфиры и записи продолжаются по плану.');
     note('С 19:30 до 05:00 весь этаж на вечеринке. В меню с нотой выбирайте танцпол, сцену, бар или игротеку. Покер идёт на игровые фишки. После пяти все отдыхают. Утром цикл повторяется сам.');
     note('Кнопка у часов меняет скорость. В расписании можно выбрать сцену. Нажмите на коллегу, чтобы увидеть его должность. Пробел — пауза, F — полный экран.');
@@ -561,7 +578,7 @@
   }
   function recenter(){
     leaveSet();
-    if(demo){watch=null;zoom=1;follow=false;adjust(true);return}
+    if(demo){watch=null;zoom=1;manual=false;follow=false;adjust(true);return}
     manual=false;follow=true;zoom=1;adjust(true);
     if(width/scale<850)[cx,cy]=project(me.x,me.y)
   }
@@ -616,7 +633,13 @@
     incidentHud();
     if(!paused)followShot(layout,dt);
     caption({demo,game,v,watch,layout,paused,nightZone,incident,incidentFocus});
-    adjust();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(sky,0,0,width,height);
+    adjust();ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(inRecording()){
+      OfficeMonitor.draw(ctx,pod,time,width,height,layout.shot,reduced.matches);
+      if(hoverAt&&!modal.open)showHover(...hoverAt);
+      return
+    }
+    ctx.drawImage(sky,0,0,width,height);
     const [ox,oy]=screen(0,0);ctx.translate(round(ox),round(oy));ctx.scale(scale,scale);
     ctx.drawImage(facade,-560,-128);ctx.drawImage(floor,-560,-128);
     // Warm sky around the third bulletin. The control-room meters follow the clock.
@@ -700,6 +723,7 @@
     if(hoverAt&&!modal.open)showHover(...hoverAt)
   }
   function pick(px,py){
+    if(inRecording())return OfficeMonitor.pick(px,py)||{};
     const sign=signs.find(s=>Math.abs(s.x-px)<s.w/2&&Math.abs(s.y-py)<13);
     if(sign)return sign;
     const x=(px-width/2)/scale+cx,y=(py-height/2)/scale+cy;
@@ -719,7 +743,7 @@
   }
   function showHover(x,y){
     const a=pick(x,y),el=$('hover'),staff=cast[a.id];hovered=a.id||a.key?a:null;
-    canvas.style.cursor=hovered||a.room?'pointer':free(a.x,a.y)?'crosshair':'grab';
+    canvas.style.cursor=hovered||a.room?'pointer':inRecording()?'default':free(a.x,a.y)?'crosshair':'grab';
     if(!hovered&&!a.room){el.hidden=true;return}
     const label=a===pod.host?pod.scene.short+' · '+pod.scene.presenter:staff?staff[0]+' · '+staff[1]:a.name?a.name+' · '+a.role:a.label||'Титр · Редакционный кот';
     if(el.textContent!==label)el.textContent=label;
@@ -939,6 +963,7 @@
     if(!pointers.delete(e.pointerId)||dragged)return;
     if(!demo&&v.ended)return summary();
     const a=pick(e.clientX,e.clientY);
+    if(inRecording()&&!a.id)return;
     if(a.room){visit(a.room);return}
     if(demo){
       if(a.team)watchPerson(a);
@@ -960,7 +985,7 @@
     if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return;
     if(movement.includes(e.code)){
       e.preventDefault();
-      if(demo){leaveSet();watch=null;cx+=(+['ArrowRight','KeyD'].includes(e.code)-['ArrowLeft','KeyA'].includes(e.code))*28/scale;
+      if(demo){leaveSet();watch=null;manual=true;cx+=(+['ArrowRight','KeyD'].includes(e.code)-['ArrowLeft','KeyA'].includes(e.code))*28/scale;
         cy+=(+['ArrowDown','KeyS'].includes(e.code)-['ArrowUp','KeyW'].includes(e.code))*28/scale;return}
       if(e.repeat)return;if(cameraZone||incidentFocus||roomFocus)recenter();cancel();if(paused)pause();keys.add(e.code)
     }else if(!e.repeat){
@@ -968,7 +993,8 @@
       if(e.code==='KeyE'&&!demo)near();
       if(e.code==='KeyF'){e.preventDefault();toggleFullscreen()}
       if(e.code==='Escape'){
-        if(inFullscreen())toggleFullscreen();
+        if(inRecording())recenter();
+        else if(inFullscreen())toggleFullscreen();
         else help()
       }
       if(e.code==='KeyM')demo?watchRoster():team()
