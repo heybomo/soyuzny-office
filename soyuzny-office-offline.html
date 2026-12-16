@@ -490,7 +490,7 @@ window.OfficeRooms=(()=>{
     {id:'makeup',name:'Гримёрная',short:'Гримёрная',note:'Зеркала с подсветкой и кресла',bounds:[12,6,15,9],doors:[[12,8,11,8]]},
     {id:'director',name:'Приёмная директора',short:'Приёмная директора',note:'Стол секретаря и гостевые места',bounds:[12,0,15,4],doors:[[13,4,13,5]]},
     {id:'legal',name:'Коммерческий директор · Юридический отдел',short:'Директор · Юротдел',note:'Общий кабинет, договоры и архив',bounds:[7,0,10,4],doors:[[8,4,8,5]]},
-    {id:'studio',name:'АСБ · Студия',short:'АСБ · Студия',note:'Все съёмки · Зелёнка для новостей и выгородки для подкастов',bounds:[0,0,5,5],doors:[[5,5,6,5]]},
+    {id:'studio',name:'АСБ · Студия',short:'АСБ · Студия',note:'Все съёмки · Зелёнка для новостей и выгородки для подкастов',bounds:[0,0,5,5],doors:[[2,5,2,6]]},
     {id:'meeting',name:'Переговорная',short:'Переговорная',note:'Стеклянные стены и длинный стол',bounds:[7,10,9,13],doors:[[9,11,10,11]],glass:true},
     {id:'glass',name:'Кабинет у ёлки',short:'Кабинет',note:'Стеклянная перегородка и рабочие места',bounds:[7,14,9,15],doors:[[9,14,10,14]],glass:true},
     {id:'newsroom',name:'Опенспейс',short:'Опенспейс',note:'Редакция · Ряды компьютеров у окон',bounds:[0,7,5,15],doors:[]}
@@ -4440,7 +4440,12 @@ window.OfficeDemo=(()=>{
   function create(roster,{free,walk,path:route,project,prepare,seats=[]},start){
     const tiles=[];
     // The studio desk can move away, freeing seats that are blocked on the daytime floor.
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++)tiles.push({x,y,key:y*16+x});
+    // Both sides of the studio entrance are for through traffic only.
+    const entry=window.OfficeRooms?.rooms.find(r=>r.id==='studio').doors[0];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      if(entry&&((x===entry[0]&&y===entry[1])||(x===entry[2]&&y===entry[3])))continue;
+      tiles.push({x,y,key:y*16+x});
+    }
     const staff=roster.map((p,i)=>({
       ...p,i,id:'demo'+i,x:0,y:0,dx:i%2?1:-1,dy:1,route:[],moving:false,working:true,until:0,
       news:intense.includes(p.team),onDuty:OfficeJobs.onDuty({...p,i}),response:0,
@@ -4843,12 +4848,12 @@ window.OfficeLayout=(()=>{
     ],
     news:[
       [0,4,0,3,.12,.56],[4,0,3,0,.19,.61],[2.84,2.84,2.63,2.63,0,.46],
-      [3,5,2,5,.24,.8],[5,3,5,2,.34,.86],
+      [3,5,3.1,4.6,.24,.8],[5,3,5,2,.34,.86],
       [0,6,0,5,.1,.4],[6,0,5,0,.1,.42]
     ],
     party:[
       ...lounge,[2.84,2.84,1,1,0,.31,true],
-      [3,5,1,5,.04,.45],[5,3,5,1,.08,.51],[0,4,0,3,.22,.48],[4,0,3,0,.13,.43],
+      [3,5,4,5,.04,.45],[5,3,5,1,.08,.51],[0,4,0,3,.22,.48],[4,0,3,0,.13,.43],
       [3,8,3,7,.13,.55],[3,9,3,8,.22,.67],[6,11,6,12,.06,.33],[6,10,6,11,.16,.51],
       [10,9,10,10,.17,.48],[12,10,12,10.45,.1,.52,true]
     ]

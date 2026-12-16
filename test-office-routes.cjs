@@ -38,6 +38,8 @@ function path(actor,to,radius=0,avoidVenue=null,blocked){
 }
 // Check pathfinding from the starting tile, not just the presence of a door sprite.
 const spawn={x:8,y:9};
+assert.ok(canStep(2,6,2,5)&&canStep(2,5,2,6),'Studio entry on the left wall');
+assert.ok(!canStep(6,5,5,5)&&!canStep(5,5,6,5),'Former front entrance closed');
 for(let y=0;y<16;y++)for(let x=0;x<16;x++){
   if(!free(x,y))continue;
   const destination={x,y};
@@ -98,6 +100,7 @@ function checkCells(all){
   for(const a of all){
     const who=here+' '+a.id+' ('+a.cell.x+','+a.cell.y+')';
     assert.ok(walkable(a.cell.x,a.cell.y),'Blocked destination '+who);
+    assert.ok(a.cell.x!==2||![5,6].includes(a.cell.y),'Standing in studio doorway '+who);
     if(scene&&!a.post){
       assert.ok(!OfficePodcast.inSet(a.cell.x,a.cell.y,scene.venue),'On set without a post '+who);
       if(scene.phase==='recording')assert.ok(!OfficePodcast.inSet(round(a.x),round(a.y),scene.venue),'Crossing the shot '+who);

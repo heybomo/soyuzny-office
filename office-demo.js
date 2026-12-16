@@ -145,7 +145,12 @@ window.OfficeDemo=(()=>{
   function create(roster,{free,walk,path:route,project,prepare,seats=[]},start){
     const tiles=[];
     // The studio desk can move away, freeing seats that are blocked on the daytime floor.
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++)tiles.push({x,y,key:y*16+x});
+    // Both sides of the studio entrance are for through traffic only.
+    const entry=window.OfficeRooms?.rooms.find(r=>r.id==='studio').doors[0];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      if(entry&&((x===entry[0]&&y===entry[1])||(x===entry[2]&&y===entry[3])))continue;
+      tiles.push({x,y,key:y*16+x});
+    }
     const staff=roster.map((p,i)=>({
       ...p,i,id:'demo'+i,x:0,y:0,dx:i%2?1:-1,dy:1,route:[],moving:false,working:true,until:0,
       news:intense.includes(p.team),onDuty:OfficeJobs.onDuty({...p,i}),response:0,
