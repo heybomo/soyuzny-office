@@ -736,5 +736,230 @@ window.OfficeArt = (() => {
     }
     c.restore();c=prev
   }
-  return {project,build,skyline,stations,tower,windows,lighting,podcast}
+  // The after-hours set is only built when the first night begins. Artwork is
+  // kept in native pixel units. No changes to the daytime floor or hit map.
+  const clubInk='#180f40',brass='#ffb749',rose='#ff4fa6',mint='#55ffe7';
+  const neon=[cyan,'#45afff','#aa87ff','#f06dff','#ff609c','#ffc270',mint];
+  function halo(x,y,r,col){
+    const glow=c.createRadialGradient(x,y,0,x,y,r);
+    glow.addColorStop(0,col+'8a');glow.addColorStop(.4,col+'40');glow.addColorStop(1,col+'00');
+    rect(x-r,y-r,2*r,2*r,glow)
+  }
+  function sparkle(x,y,n,col){
+    rect(x-n,y,2*n+1,1,col);rect(x,y-n,1,2*n+1,col);
+    if(n>=3)rect(x-1,y-1,3,3,col);
+    rect(x,y,1,1,white)
+  }
+  function nightStage(){
+    // Velvet pleats follow the two 45-degree walls. Two pairs of swags
+    // are tied back at their sides and edged with amber braid.
+    for(const dir of [-1,1]){
+      for(let i=0;i<180;i++){
+        const x=dir*i,top=round(i/2)-99,bottom=top+80;
+        rect(x,top,1,80,clubInk);
+        const fold=Math.floor((Math.sin(i*.53)+1)*1.99);
+        rect(x,top+3,1,75,['#21114f','#32186c','#3d2178','#482780'][fold]);
+        const swag=19+Math.sin(i*Math.PI/90)*9*(i<90?1:-1);
+        for(let j=0;j<=81;j++){
+          const width=15+Math.min(50,Math.abs(j-52)*1.1);
+          if(j<swag||i>178-width){
+            const f=Math.floor((Math.sin(.55*i+j*.14)+1)*1.99);
+            rect(x,top+j,1,1,['#5e123d','#951643','#bd2551','#dc3d53'][f]);
+            if((j===51||j===52)&&i>178-width)rect(x,top+j,1,1,brass)
+          }
+        }
+        rect(x,top,1,2,brass);rect(x,top+3,1,1,'#ffec9b');
+        rect(x,top+swag,1,2,'#ee8747');rect(x,top+swag,1,1,'#ffdf89');
+        if(i%6===0)rect(x,top+swag+2,1,2,brass);
+        if(i%11===5){rect(x-2,top+6,5,4,'#a34542');rect(x-1,top+6,3,3,'#fff9b8')}
+        if(i%14===7&&i<144)sparkle(x,bottom-7-(i*7%34),2,'#ffe7a1')
+      }
+      // Festoon bulbs follow the window soffits towards the outer bays.
+      for(let i=186;i<=505;i++){
+        const y=i/2-92+9*Math.abs(Math.sin((i-186)*Math.PI/80));
+        rect(dir*i,y,1,2,clubInk);
+        if(i%12===2){
+          const col=neon[((i-2)/12)%neon.length];
+          const x=dir*i;rect(x-1,y+1,3,5,ink);
+          halo(x,y+7,10,col);oval(x,y+7,3,3,col);rect(x-1,y+5,2,3,white)
+        }
+      }
+      for(const i of [48,113]){
+        const x=dir*i,y=i/2-75;
+        rect(x-1,y,3,10,ink);rect(x-7,y+6,15,8,ink);
+        rect(x-6,y+7,13,2,'#7164bc');rect(x-6,y+12,13,4,brass);
+        rect(x-5,y+13,11,2,white);halo(x,y+15,19,i===48?rose:brass)
+      }
+    }
+    // A bulb-lined riser with an inlaid channel emblem.
+    for(const [y,w,h,col] of [[65,104,50,ink],[63,103,50,'#710e4c'],[59,103,50,brass],[58,102,49,'#b82255'],[56,96,46,'#f77c64'],[56,94,45,'#6e185a'],[56,87,41,'#84205e']])oval(0,y,w,h,col);
+    for(let i=0;i<21;i++){
+      const a=i*Math.PI/20;rect(101*Math.cos(a)-1,62+50*Math.sin(a),3,2,'#fff2a1')
+    }
+    oval(0,59,48,22,'#ac255e');oval(0,59,12,5,'#802260');rect(0,58,50,2,'#802260');
+    rect(-37,-67,75,25,ink);rect(-38,-66,77,23,ink);
+    rect(-36,-66,73,23,brass);rect(-35,-65,71,21,'#930d4f');rect(-33,-62,67,15,'#2b1052');
+    for(let i=-31;i<=31;i+=5)for(const y of [-64,-46])rect(i,y,2,2,'#fff2b0');
+    letters('(СОЮЗНЫЙ)',-26,-58);
+    for(const d of [-1,1])sparkle(d*30,-55,2,brass)
+  }
+  function danceFloor(shift){
+    // Drop-in LED tiles on the meeting room rug. Blend two palettes rather
+    // than flashing between frames. Each light has its own dark gasket.
+    const pane=surface(256,132);c=pane.getContext('2d');c.translate(128,66);
+    plane(-65,-57,130,114,0,clubInk);plane(-63,-55,126,110,0,shift?rose:cyan);
+    plane(-62,-54,124,108,0,'#2f2469');
+    for(let i=0;i<8;i++)for(let j=0;j<7;j++){
+      const col=neon[(i+2*j+shift)%7],x=i*15-60,y=j*15-52;
+      plane(x,y,14,14,0,col);plane(x+1,y+1,12,12,0,'#19106540');
+      plane(x+2,y+2,10,10,0,'#fff4fa38');
+      plane(x+1,y+1,11,1,0,'#fcfff889')
+    }
+    return pane
+  }
+  function bottleRack(){
+    // The old drinks trolley stays in place. The bar is fitted into its
+    // window bay, keeping the tower clock and the floor number visible.
+    c.save();c.translate(-453,209);
+    box(-2,-40,4,80,10,42,['#d8a1ff','#472467','#381c50']);
+    for(let i=0;i<2;i++){
+      const z=9+i*21;
+      box(0,-40,8,80,z,3,['#e38688','#881c5f','#773d6f']);
+      line(p(8,-40,z+1),p(8,40,z+1),i?mint:rose,2);
+      for(let j=0;j<9;j++){
+        const [x,y]=p(5,-35+8*j,z+3),col=[brass,rose,'#b495ff',mint,cyan][(i+j)%5];
+        const h=7+(j*7+i*2)%5;
+        rect(x-2,y-h+3,5,h-3,col);rect(x-1,y-h,3,4,col);
+        rect(x-2,y-h,4,1,white);rect(x-1,y-4,3,2,'#fffada')
+      }
+    }
+    c.translate(-3,-57);
+    halo(0,0,35,rose);rect(-20,-8,41,17,clubInk);rect(-19,-9,39,19,clubInk);
+    for(const d of [-1,1]){rect(-18,d*8,37,1,rose);rect(d*19,-7,1,15,rose)}
+    const sign=['111100111001110','100001000101001','111001000101001','100101111101110','100101000101000','100101000101000','111001000101000'];
+    sign.forEach((s,y)=>{for(let x=0;x<s.length;x++)if(s[x]==='1')rect(x-3,y-3,1,1,'#ffeeae')});
+    line([-16,-3],[-12,1],mint);line([-8,-3],[-12,1],mint);rect(-16,-4,9,1,mint);
+    rect(-12,1,1,4,mint);rect(-15,4,7,1,mint);rect(-11,-5,2,2,brass);
+    c.restore()
+  }
+  function partyTables(){
+    // The existing conference table is three joined tiles. Place a felt
+    // runner over it, with cards, stacks of tokens and a miniature board.
+    c.save();c.translate(0,365);
+    plane(-47,-15,94,30,0,'#8e3f40');plane(-46,-14,92,28,0,brass);
+    plane(-45,-13,90,26,0,'#075761');plane(-42,-11,84,22,0,'#128572');
+    const card=(x,y,n)=>{
+      plane(x,y,8,11,1,ice);plane(x+1,y+1,6,9,1,white);
+      const [u,v]=p(x+4,y+5,1);
+      rect(u-1,v-1,3,3,n%2?'#e83351':ink);rect(u,v+2,1,1,n%2?'#e83351':ink)
+    };
+    for(let i=0;i<3;i++)card(-40+i*10,-6,i);
+    for(const [x,y,n,col] of [[-6,1,3,rose],[0,2,2,cyan],[-2,5,2,brass],[7,6,4,'#98aaff']]){
+      for(let i=0;i<n;i++){
+        oval(x,y-i*2,3,2,ink);oval(x,y-i*2-1,3,1,col);rect(x-1,y-i*2-1,2,1,white)
+      }
+    }
+    plane(15,-13,26,26,0,ink);
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++)plane(16+i*4,-12+j*4,4,4,0,(i+j)%2?'#8f5268':'#ffeebc');
+    for(const [x,y,col] of [[20,5,white],[17,10,rose],[35,14,white],[32,18,rose],[23,18,white],[42,13,rose]]){
+      oval(x,y,3,1,ink);rect(x-1,y-3,3,4,col);oval(x,y-4,2,2,col);rect(x-1,y-5,1,1,white)
+    }
+    c.restore();
+    // Two flutes, a lime cocktail and bottles on the low table in the lounge.
+    c.save();c.translate(-320,244);
+    plane(-15,-10,30,20,0,'#50204c');plane(-14,-9,28,18,0,'#a74569');
+    for(const [x,y,col] of [[-3,-4,'#0eb397'],[4,-1,'#ae369b']]){
+      rect(x-3,y-10,7,10,ink);rect(x-1,y-16,3,7,ink);
+      rect(x-2,y-9,5,8,col);rect(x,y-15,1,6,col);rect(x-2,y-6,5,3,'#ffeabb');
+      rect(x-1,y-16,3,2,brass);rect(x-1,y-9,1,3,mint)
+    }
+    for(const [x,y,col] of [[-13,1,brass],[0,6,rose],[13,1,mint]]){
+      rect(x-3,y,7,1,white);rect(x,y-5,1,5,ice);
+      poly([[x-5,y-11],[x+5,y-11],[x,y-4]],ice);
+      poly([[x-4,y-10],[x+4,y-10],[x,y-5]],col);
+      rect(x-5,y-12,11,1,white);oval(x+4,y-12,2,2,'#c7fc71')
+    }
+    c.restore()
+  }
+  const club={};
+  function buildClub(){
+    const prev=c;
+    club.back=surface(1040,628);c=club.back.getContext('2d');c.translate(520,110);
+    poly([[0,-16],[512,240],[0,496],[-512,240]],'#2a085764');
+    nightStage();bottleRack();
+    for(const [x,y,r,col] of [[-320,215,100,'#ff6048'],[0,366,114,'#6885ff'],[-16,240,126,'#9b37ff'],[352,177,106,'#2b53ff']])halo(x,y,r,col);
+    for(const dir of [-1,1]){
+      for(let x=0;x<506;x++){
+        const y=496-x*.5;
+        rect(dir*x,y,1,2,dir===1?rose:mint);rect(dir*x,y+4,1,1,'#e3ceff')
+      }
+    }
+    club.tiles=[danceFloor(0),danceFloor(3)];
+    club.front=surface(444,204);c=club.front.getContext('2d');c.translate(368,-202);
+    partyTables();
+    c=prev
+  }
+  function mirrorBall(){
+    const sphere=surface(116,116);c=sphere.getContext('2d');c.translate(58,58);
+    halo(0,0,58,'#35adff');halo(0,0,36,'#d684ff');
+    oval(0,0,22,22,clubInk);oval(0,0,21,21,'#593d9d');
+    for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+      const x=i*4,y=j*4;
+      if(x*x+y*y>366)continue;
+      const col=['#9c7ff9','#e197ff','#278dff',mint,'#81dbff','#f4e3ff'][(i*i+4*j*j+3*i+j+32)%6];
+      rect(x-1,y-1,3,3,col);
+      if(i+j>3)rect(x-1,y-1,3,3,'#3f187b70')
+    }
+    sparkle(-7,-8,5,white);
+    return sphere
+  }
+  function nightlife(ctx,minute,time=0,layer='back'){
+    if(minute>=300&&minute<1170)return;
+    const prev=c;
+    if(!club.back)buildClub();
+    club.ball??=mirrorBall();
+    c=ctx;c.save();
+    if(layer==='back'){
+      c.drawImage(club.back,-520,-110);
+      c.drawImage(club.tiles[0],-144,178);
+      c.globalAlpha=.5+.48*Math.sin(time*1.65);c.drawImage(club.tiles[1],-144,178);
+      c.globalAlpha=1;
+      for(const d of [-1,1]){
+        const x=d*(43+28*Math.sin(time*.85+d*.8));
+        oval(x,59,29,14,'#ffcc6d77');oval(x,59,20,9,'#ffeca684');
+        for(const [a,y,w,col] of [[d*48,-35,31,'#ffdf9166'],[d*113,-3,25,'#ea74fc55']]){
+          c.fillStyle=col;c.beginPath();c.moveTo(a-6,y);c.lineTo(a+6,y);
+          c.lineTo(x+w,59);c.lineTo(x-w,59);c.closePath();c.fill()
+        }
+      }
+    }else{
+      c.drawImage(club.front,-368,202);
+      // The moving reflections travel in offset lanes rather than strobing.
+      for(let i=0;i<54;i++){
+        const a=time*.3+i*1.31,r=82+(i*79)%323;
+        const x=Math.cos(a)*r,y=241+Math.sin(a)*r*.49;
+        c.globalAlpha=.28+.22*Math.sin(time*1.9+i);
+        rect(x-2,y,5,2,neon[i%7]);rect(x-1,y-1,3,1,white)
+      }
+      c.globalAlpha=1;
+      const bx=-16,by=140;
+      rect(bx-1,113,3,11,ink);rect(bx,113,1,11,ice);
+      c.drawImage(club.ball,bx-58,by-58);
+      for(const d of [-1,1]){
+        for(let x=194;x<497;x+=24){
+          const y=x/2-85+9*Math.abs(Math.sin((x-186)*Math.PI/80));
+          c.globalAlpha=.55+.3*Math.sin(time*1.35+x*.08);
+          sparkle(x*d,round(y),2,neon[((x-2)/12)%7])
+        }
+      }
+      for(let i=0;i<5;i++){
+        const a=time*.78+i*1.26;
+        const x=bx+Math.sin(a)*16,y=by+i*5-10;
+        c.globalAlpha=.6+.35*Math.cos(a*2);
+        sparkle(round(x),y,2,white)
+      }
+    }
+    c.restore();c=prev
+  }
+  return {project,build,skyline,stations,tower,windows,lighting,podcast,nightlife}
 })();

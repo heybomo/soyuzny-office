@@ -142,6 +142,20 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 @media(max-height:500px){.tools a{min-height:32px}}
 
 /* Spectator controls */
+#staffSearch{width:100%;font:800 16px Nunito,sans-serif;background:#101f4a;color:white;border:2px solid #618ac7;border-radius:8px;padding:11px 12px;box-sizing:border-box}
+#staffSearch:focus{outline:2px solid var(--cyan)}
+#staffSearch::placeholder{color:#c3d6fa}
+#body .person .jobLabel{margin-top:3px;color:#95f6e5;font-size:13px}
+#body .person span,.top>div{min-width:0;overflow-wrap:anywhere}
+#nightButton{position:fixed;right:var(--pad);top:calc(var(--top) + 71px);padding:6px 12px;gap:8px;text-align:left;font-size:15px;background:linear-gradient(#6630ad,#341b71);border-color:#d397ff}
+#nightButton svg{color:#f6adff}
+#nightButton small{color:#70f9ff;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+@media(max-width:680px),(max-height:500px){
+  #nightButton{top:calc(var(--top) + 57px);font-size:12px;gap:4px;padding:3px 6px;min-height:37px}
+  #nightButton small{font-size:9px}
+  #nightButton svg{width:17px}
+}
+@media(max-height:400px){#nightButton{left:var(--pad);right:auto;top:calc(var(--top) + 49px)}}
 #podButton{position:fixed;right:var(--pad);top:calc(var(--top) + 71px);padding:6px 12px;gap:8px;text-align:left;font-size:15px}
 #podButton small{color:#8bfaff;font-size:12px}
 #podButton svg{color:var(--cyan)}

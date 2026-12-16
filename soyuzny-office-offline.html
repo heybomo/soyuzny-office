@@ -153,6 +153,20 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 @media(max-height:500px){.tools a{min-height:32px}}
 
 /* Spectator controls */
+#staffSearch{width:100%;font:800 16px Nunito,sans-serif;background:#101f4a;color:white;border:2px solid #618ac7;border-radius:8px;padding:11px 12px;box-sizing:border-box}
+#staffSearch:focus{outline:2px solid var(--cyan)}
+#staffSearch::placeholder{color:#c3d6fa}
+#body .person .jobLabel{margin-top:3px;color:#95f6e5;font-size:13px}
+#body .person span,.top>div{min-width:0;overflow-wrap:anywhere}
+#nightButton{position:fixed;right:var(--pad);top:calc(var(--top) + 71px);padding:6px 12px;gap:8px;text-align:left;font-size:15px;background:linear-gradient(#6630ad,#341b71);border-color:#d397ff}
+#nightButton svg{color:#f6adff}
+#nightButton small{color:#70f9ff;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+@media(max-width:680px),(max-height:500px){
+  #nightButton{top:calc(var(--top) + 57px);font-size:12px;gap:4px;padding:3px 6px;min-height:37px}
+  #nightButton small{font-size:9px}
+  #nightButton svg{width:17px}
+}
+@media(max-height:400px){#nightButton{left:var(--pad);right:auto;top:calc(var(--top) + 49px)}}
 #podButton{position:fixed;right:var(--pad);top:calc(var(--top) + 71px);padding:6px 12px;gap:8px;text-align:left;font-size:15px}
 #podButton small{color:#8bfaff;font-size:12px}
 #podButton svg{color:var(--cyan)}
@@ -231,6 +245,7 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 
 
 
+
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -255,6 +270,10 @@ h2{font-size:23px;line-height:1.1;margin:2px 0}
 <button id="demoSwitch" title="Демонстрация по московскому времени"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v16H1zM3 5v12h18V5zM10 7l7 4-7 4zM7 20h10v2H7z"/></svg><span>Демо</span></button>
 <button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
 </header>
+<button id="nightButton" class="block" hidden title="Выбрать зону вечеринки">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h4V4h5V3h5v15h-2v2h-5v-2h-1v-3h2v-1h4V8l-10 2v10H8v2H3v-2H2v-3h2v-1h4Z"/></svg>
+  <span><small>Игровая сцена</small><b id="nightLabel">Ночной этаж</b></span>
+</button>
 <button id="podButton" class="block" hidden title="Приблизить место съёмки в опенспейсе" aria-pressed="false">
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6v2h2v8h-2v2H9v-2H7V4h2zM4 10h2v4h2v2h8v-2h2v-4h2v5h-2v2h-2v1h-3v2h4v2H7v-2h4v-2H8v-1H6v-2H4z"/></svg>
   <span><small id="podPhase"></small><b id="podName"></b></span>
@@ -1013,7 +1032,232 @@ window.OfficeArt = (() => {
     }
     c.restore();c=prev
   }
-  return {project,build,skyline,stations,tower,windows,lighting,podcast}
+  // The after-hours set is only built when the first night begins. Artwork is
+  // kept in native pixel units. No changes to the daytime floor or hit map.
+  const clubInk='#180f40',brass='#ffb749',rose='#ff4fa6',mint='#55ffe7';
+  const neon=[cyan,'#45afff','#aa87ff','#f06dff','#ff609c','#ffc270',mint];
+  function halo(x,y,r,col){
+    const glow=c.createRadialGradient(x,y,0,x,y,r);
+    glow.addColorStop(0,col+'8a');glow.addColorStop(.4,col+'40');glow.addColorStop(1,col+'00');
+    rect(x-r,y-r,2*r,2*r,glow)
+  }
+  function sparkle(x,y,n,col){
+    rect(x-n,y,2*n+1,1,col);rect(x,y-n,1,2*n+1,col);
+    if(n>=3)rect(x-1,y-1,3,3,col);
+    rect(x,y,1,1,white)
+  }
+  function nightStage(){
+    // Velvet pleats follow the two 45-degree walls. Two pairs of swags
+    // are tied back at their sides and edged with amber braid.
+    for(const dir of [-1,1]){
+      for(let i=0;i<180;i++){
+        const x=dir*i,top=round(i/2)-99,bottom=top+80;
+        rect(x,top,1,80,clubInk);
+        const fold=Math.floor((Math.sin(i*.53)+1)*1.99);
+        rect(x,top+3,1,75,['#21114f','#32186c','#3d2178','#482780'][fold]);
+        const swag=19+Math.sin(i*Math.PI/90)*9*(i<90?1:-1);
+        for(let j=0;j<=81;j++){
+          const width=15+Math.min(50,Math.abs(j-52)*1.1);
+          if(j<swag||i>178-width){
+            const f=Math.floor((Math.sin(.55*i+j*.14)+1)*1.99);
+            rect(x,top+j,1,1,['#5e123d','#951643','#bd2551','#dc3d53'][f]);
+            if((j===51||j===52)&&i>178-width)rect(x,top+j,1,1,brass)
+          }
+        }
+        rect(x,top,1,2,brass);rect(x,top+3,1,1,'#ffec9b');
+        rect(x,top+swag,1,2,'#ee8747');rect(x,top+swag,1,1,'#ffdf89');
+        if(i%6===0)rect(x,top+swag+2,1,2,brass);
+        if(i%11===5){rect(x-2,top+6,5,4,'#a34542');rect(x-1,top+6,3,3,'#fff9b8')}
+        if(i%14===7&&i<144)sparkle(x,bottom-7-(i*7%34),2,'#ffe7a1')
+      }
+      // Festoon bulbs follow the window soffits towards the outer bays.
+      for(let i=186;i<=505;i++){
+        const y=i/2-92+9*Math.abs(Math.sin((i-186)*Math.PI/80));
+        rect(dir*i,y,1,2,clubInk);
+        if(i%12===2){
+          const col=neon[((i-2)/12)%neon.length];
+          const x=dir*i;rect(x-1,y+1,3,5,ink);
+          halo(x,y+7,10,col);oval(x,y+7,3,3,col);rect(x-1,y+5,2,3,white)
+        }
+      }
+      for(const i of [48,113]){
+        const x=dir*i,y=i/2-75;
+        rect(x-1,y,3,10,ink);rect(x-7,y+6,15,8,ink);
+        rect(x-6,y+7,13,2,'#7164bc');rect(x-6,y+12,13,4,brass);
+        rect(x-5,y+13,11,2,white);halo(x,y+15,19,i===48?rose:brass)
+      }
+    }
+    // A bulb-lined riser with an inlaid channel emblem.
+    for(const [y,w,h,col] of [[65,104,50,ink],[63,103,50,'#710e4c'],[59,103,50,brass],[58,102,49,'#b82255'],[56,96,46,'#f77c64'],[56,94,45,'#6e185a'],[56,87,41,'#84205e']])oval(0,y,w,h,col);
+    for(let i=0;i<21;i++){
+      const a=i*Math.PI/20;rect(101*Math.cos(a)-1,62+50*Math.sin(a),3,2,'#fff2a1')
+    }
+    oval(0,59,48,22,'#ac255e');oval(0,59,12,5,'#802260');rect(0,58,50,2,'#802260');
+    rect(-37,-67,75,25,ink);rect(-38,-66,77,23,ink);
+    rect(-36,-66,73,23,brass);rect(-35,-65,71,21,'#930d4f');rect(-33,-62,67,15,'#2b1052');
+    for(let i=-31;i<=31;i+=5)for(const y of [-64,-46])rect(i,y,2,2,'#fff2b0');
+    letters('(СОЮЗНЫЙ)',-26,-58);
+    for(const d of [-1,1])sparkle(d*30,-55,2,brass)
+  }
+  function danceFloor(shift){
+    // Drop-in LED tiles on the meeting room rug. Blend two palettes rather
+    // than flashing between frames. Each light has its own dark gasket.
+    const pane=surface(256,132);c=pane.getContext('2d');c.translate(128,66);
+    plane(-65,-57,130,114,0,clubInk);plane(-63,-55,126,110,0,shift?rose:cyan);
+    plane(-62,-54,124,108,0,'#2f2469');
+    for(let i=0;i<8;i++)for(let j=0;j<7;j++){
+      const col=neon[(i+2*j+shift)%7],x=i*15-60,y=j*15-52;
+      plane(x,y,14,14,0,col);plane(x+1,y+1,12,12,0,'#19106540');
+      plane(x+2,y+2,10,10,0,'#fff4fa38');
+      plane(x+1,y+1,11,1,0,'#fcfff889')
+    }
+    return pane
+  }
+  function bottleRack(){
+    // The old drinks trolley stays in place. The bar is fitted into its
+    // window bay, keeping the tower clock and the floor number visible.
+    c.save();c.translate(-453,209);
+    box(-2,-40,4,80,10,42,['#d8a1ff','#472467','#381c50']);
+    for(let i=0;i<2;i++){
+      const z=9+i*21;
+      box(0,-40,8,80,z,3,['#e38688','#881c5f','#773d6f']);
+      line(p(8,-40,z+1),p(8,40,z+1),i?mint:rose,2);
+      for(let j=0;j<9;j++){
+        const [x,y]=p(5,-35+8*j,z+3),col=[brass,rose,'#b495ff',mint,cyan][(i+j)%5];
+        const h=7+(j*7+i*2)%5;
+        rect(x-2,y-h+3,5,h-3,col);rect(x-1,y-h,3,4,col);
+        rect(x-2,y-h,4,1,white);rect(x-1,y-4,3,2,'#fffada')
+      }
+    }
+    c.translate(-3,-57);
+    halo(0,0,35,rose);rect(-20,-8,41,17,clubInk);rect(-19,-9,39,19,clubInk);
+    for(const d of [-1,1]){rect(-18,d*8,37,1,rose);rect(d*19,-7,1,15,rose)}
+    const sign=['111100111001110','100001000101001','111001000101001','100101111101110','100101000101000','100101000101000','111001000101000'];
+    sign.forEach((s,y)=>{for(let x=0;x<s.length;x++)if(s[x]==='1')rect(x-3,y-3,1,1,'#ffeeae')});
+    line([-16,-3],[-12,1],mint);line([-8,-3],[-12,1],mint);rect(-16,-4,9,1,mint);
+    rect(-12,1,1,4,mint);rect(-15,4,7,1,mint);rect(-11,-5,2,2,brass);
+    c.restore()
+  }
+  function partyTables(){
+    // The existing conference table is three joined tiles. Place a felt
+    // runner over it, with cards, stacks of tokens and a miniature board.
+    c.save();c.translate(0,365);
+    plane(-47,-15,94,30,0,'#8e3f40');plane(-46,-14,92,28,0,brass);
+    plane(-45,-13,90,26,0,'#075761');plane(-42,-11,84,22,0,'#128572');
+    const card=(x,y,n)=>{
+      plane(x,y,8,11,1,ice);plane(x+1,y+1,6,9,1,white);
+      const [u,v]=p(x+4,y+5,1);
+      rect(u-1,v-1,3,3,n%2?'#e83351':ink);rect(u,v+2,1,1,n%2?'#e83351':ink)
+    };
+    for(let i=0;i<3;i++)card(-40+i*10,-6,i);
+    for(const [x,y,n,col] of [[-6,1,3,rose],[0,2,2,cyan],[-2,5,2,brass],[7,6,4,'#98aaff']]){
+      for(let i=0;i<n;i++){
+        oval(x,y-i*2,3,2,ink);oval(x,y-i*2-1,3,1,col);rect(x-1,y-i*2-1,2,1,white)
+      }
+    }
+    plane(15,-13,26,26,0,ink);
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++)plane(16+i*4,-12+j*4,4,4,0,(i+j)%2?'#8f5268':'#ffeebc');
+    for(const [x,y,col] of [[20,5,white],[17,10,rose],[35,14,white],[32,18,rose],[23,18,white],[42,13,rose]]){
+      oval(x,y,3,1,ink);rect(x-1,y-3,3,4,col);oval(x,y-4,2,2,col);rect(x-1,y-5,1,1,white)
+    }
+    c.restore();
+    // Two flutes, a lime cocktail and bottles on the low table in the lounge.
+    c.save();c.translate(-320,244);
+    plane(-15,-10,30,20,0,'#50204c');plane(-14,-9,28,18,0,'#a74569');
+    for(const [x,y,col] of [[-3,-4,'#0eb397'],[4,-1,'#ae369b']]){
+      rect(x-3,y-10,7,10,ink);rect(x-1,y-16,3,7,ink);
+      rect(x-2,y-9,5,8,col);rect(x,y-15,1,6,col);rect(x-2,y-6,5,3,'#ffeabb');
+      rect(x-1,y-16,3,2,brass);rect(x-1,y-9,1,3,mint)
+    }
+    for(const [x,y,col] of [[-13,1,brass],[0,6,rose],[13,1,mint]]){
+      rect(x-3,y,7,1,white);rect(x,y-5,1,5,ice);
+      poly([[x-5,y-11],[x+5,y-11],[x,y-4]],ice);
+      poly([[x-4,y-10],[x+4,y-10],[x,y-5]],col);
+      rect(x-5,y-12,11,1,white);oval(x+4,y-12,2,2,'#c7fc71')
+    }
+    c.restore()
+  }
+  const club={};
+  function buildClub(){
+    const prev=c;
+    club.back=surface(1040,628);c=club.back.getContext('2d');c.translate(520,110);
+    poly([[0,-16],[512,240],[0,496],[-512,240]],'#2a085764');
+    nightStage();bottleRack();
+    for(const [x,y,r,col] of [[-320,215,100,'#ff6048'],[0,366,114,'#6885ff'],[-16,240,126,'#9b37ff'],[352,177,106,'#2b53ff']])halo(x,y,r,col);
+    for(const dir of [-1,1]){
+      for(let x=0;x<506;x++){
+        const y=496-x*.5;
+        rect(dir*x,y,1,2,dir===1?rose:mint);rect(dir*x,y+4,1,1,'#e3ceff')
+      }
+    }
+    club.tiles=[danceFloor(0),danceFloor(3)];
+    club.front=surface(444,204);c=club.front.getContext('2d');c.translate(368,-202);
+    partyTables();
+    c=prev
+  }
+  function mirrorBall(){
+    const sphere=surface(116,116);c=sphere.getContext('2d');c.translate(58,58);
+    halo(0,0,58,'#35adff');halo(0,0,36,'#d684ff');
+    oval(0,0,22,22,clubInk);oval(0,0,21,21,'#593d9d');
+    for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+      const x=i*4,y=j*4;
+      if(x*x+y*y>366)continue;
+      const col=['#9c7ff9','#e197ff','#278dff',mint,'#81dbff','#f4e3ff'][(i*i+4*j*j+3*i+j+32)%6];
+      rect(x-1,y-1,3,3,col);
+      if(i+j>3)rect(x-1,y-1,3,3,'#3f187b70')
+    }
+    sparkle(-7,-8,5,white);
+    return sphere
+  }
+  function nightlife(ctx,minute,time=0,layer='back'){
+    if(minute>=300&&minute<1170)return;
+    const prev=c;
+    if(!club.back)buildClub();
+    club.ball??=mirrorBall();
+    c=ctx;c.save();
+    if(layer==='back'){
+      c.drawImage(club.back,-520,-110);
+      c.drawImage(club.tiles[0],-144,178);
+      c.globalAlpha=.5+.48*Math.sin(time*1.65);c.drawImage(club.tiles[1],-144,178);
+      c.globalAlpha=1;
+      for(const d of [-1,1]){
+        const x=d*(43+28*Math.sin(time*.85+d*.8));
+        oval(x,59,29,14,'#ffcc6d77');oval(x,59,20,9,'#ffeca684');
+        for(const [a,y,w,col] of [[d*48,-35,31,'#ffdf9166'],[d*113,-3,25,'#ea74fc55']]){
+          c.fillStyle=col;c.beginPath();c.moveTo(a-6,y);c.lineTo(a+6,y);
+          c.lineTo(x+w,59);c.lineTo(x-w,59);c.closePath();c.fill()
+        }
+      }
+    }else{
+      c.drawImage(club.front,-368,202);
+      // The moving reflections travel in offset lanes rather than strobing.
+      for(let i=0;i<54;i++){
+        const a=time*.3+i*1.31,r=82+(i*79)%323;
+        const x=Math.cos(a)*r,y=241+Math.sin(a)*r*.49;
+        c.globalAlpha=.28+.22*Math.sin(time*1.9+i);
+        rect(x-2,y,5,2,neon[i%7]);rect(x-1,y-1,3,1,white)
+      }
+      c.globalAlpha=1;
+      const bx=-16,by=140;
+      rect(bx-1,113,3,11,ink);rect(bx,113,1,11,ice);
+      c.drawImage(club.ball,bx-58,by-58);
+      for(const d of [-1,1]){
+        for(let x=194;x<497;x+=24){
+          const y=x/2-85+9*Math.abs(Math.sin((x-186)*Math.PI/80));
+          c.globalAlpha=.55+.3*Math.sin(time*1.35+x*.08);
+          sparkle(x*d,round(y),2,neon[((x-2)/12)%7])
+        }
+      }
+      for(let i=0;i<5;i++){
+        const a=time*.78+i*1.26;
+        const x=bx+Math.sin(a)*16,y=by+i*5-10;
+        c.globalAlpha=.6+.35*Math.cos(a*2);
+        sparkle(round(x),y,2,white)
+      }
+    }
+    c.restore();c=prev
+  }
+  return {project,build,skyline,stations,tower,windows,lighting,podcast,nightlife}
 })();
 
 ;
@@ -1084,7 +1328,7 @@ window.OfficeCast=(()=>{
   const hairTones=[cocoa,ginger,navy,blond,raven,plum,silver,types.editor[1],types.reporter[1],types.sound[1],pink];
   const outfits=[sea,types.host[2],jade,berry,teal,denimCoat,mango,cobalt,types.montage[2],mint,types.editor[2],plum,types.producer[2],types.operator[2],types.makeup[2]];
   const complexions=[0,1,1,2,0,2,1,3,2],demoRigs={};
-  for(let i=0;i<59;i++){
+  for(let i=0;i<90;i++){
     const n=i>>1,pool=rigs[i%2],base=pool[n%pool.length];
     const [,,,trim,jacket=base,cut=jacket,prop=jacket]=types[base];
     demoRigs['demo'+i]=base;
@@ -1098,20 +1342,27 @@ window.OfficeCast=(()=>{
     guest2:[3,['#71415d','#c98662','#f7c28e','#fff4ba'],types.host[2],aqua,'host','artist'],
     guest3:[0,silver,['#422949','#603659','#855881','#cf88ac'],cream,'producer','producer'],
     guest4:[0,['#241d46','#503877','#7a50a3','#e095f8'],mint,lemon,'artist','reporter'],
-    guest5:[1,types.sound[1],berry,white,'montage','player']
+    guest5:[1,types.sound[1],berry,white,'montage','player'],
+    // Two adult theatre performers. These are separate from the newsroom and its visitors.
+    show0:[2,['#6d1f42','#a03351','#de5461','#ffa661'],['#481957','#89227c','#cf45a1','#ff99dc'],gold,'host','host'],
+    show1:[1,raven,['#17152f','#292844','#38426b','#657bad'],aqua,'producer','producer']
   });
   const tools={
     editor:'script',reporter:'reporter',producer:'tablet',studio:'operator',montage:'montage',
     design:'artist',archive:'book',tech:'laptop',social:'phone',management:'folder',
     admin:'editor',finance:'calculator',network:'phone',hr:'badge',law:'book'
   };
-  const rates={talk:5,dance:7,drink:2,play:6,eat:2.5,sleep:1.2,live:4,podcast:1.6,speaking:4};
+  const rates={talk:5,dance:7,drink:2,play:6,eat:2.5,sleep:1.2,live:4,podcast:1.6,speaking:4,
+    cards:2.5,board:3,stroll:3.5,dj:5,cabaret:7};
   const sprites=new Map(), demoSprites=new Map(), phases=Object.keys(types), round=Math.round;
   function paint(person,back,moving,working,f,avatar,activity,prop){
     const c=document.createElement('canvas');
-    c.width=44;c.height=52;
+    const show=activity==='cabaret',fan=person==='show0',act=show?f:0;
+    const beat=Math.min(15,Math.max(0,act-4));
+    if(show)f%=4;
+    c.width=show?72:44;c.height=show?72:52;
     const g=c.getContext('2d');
-    g.translate(22,48);
+    g.translate(c.width/2,c.height-4);
     function r(x,y,w,h,color){g.fillStyle=color;g.fillRect(round(x),round(y),w,h);}
     function dot(x,y,color){r(x,y,1,1,color);}
     function line(x,y,a,b,color,s=1){
@@ -1132,17 +1383,18 @@ window.OfficeCast=(()=>{
     person=demoRigs[person]||person;
     const [tone,hair,jacket,accent,id=person,cut=id,baseItem=id]=costume, [shade,skinMid,face,light,blush]=skin[tone],
       item=prop||baseItem,sleep=activity==='sleep',dance=activity==='dance',play=activity==='play',
-      eat=activity==='eat',drink=activity==='drink',talk=activity==='talk',live=activity==='live',
+      eat=activity==='eat',drink=activity==='drink',talk=activity==='talk'||activity==='stroll',live=activity==='live',
       speaking=activity==='speaking',podcast=speaking||activity==='podcast',
-      seated=sleep||play||eat||podcast,
+      cards=activity==='cards',board=activity==='board',dj=activity==='dj',
+      seated=sleep||play||eat||podcast||cards||board,
       [dark,mid,lit,shine]=hair, [deep,low,cloth,high]=jacket,
       brisk=['intern','crew','field','stage','cut'].includes(person),
       steady=['anchor','driver','coord','copy','archive'].includes(person),
       female=['editor','host','artist','makeup','reporter'].includes(cut), step=moving?[0,2,3,2,0,-2,-3,-2][f]:0,
       bob=moving?(brisk?[-2,0,0,-1,-2,0,0,-1]:steady?[0,0,1,0,0,0,1,0]:[-1,0,0,-1,-1,0,0,-1])[f]:
-        dance?[0,-2,0,-1][f]:seated?(sleep?6:3)+(f===2?1:0):working?[0,0,1,0][f]:f===1?-1:0,
+        show||dance||dj?[0,-2,0,-1][f]:seated?(sleep?6:3)+(f===2?1:0):working?[0,0,1,0][f]:f===1?-1:0,
       blink=sleep||(!moving&&!working&&!talk&&f===2&&!speaking),
-      lean=sleep?3:dance?[-2,0,2,0][f]:speaking?[0,1,2,1][f]:working&&f===2?1:0,
+      lean=sleep?3:show?[-1,-1,0,1,1,1,0,-1][beat%8]:dj?[0,-1,0,1][f]:dance?[-2,0,2,0][f]:speaking?[0,1,2,1][f]:working&&f===2?1:0,
       skirt=id==='editor'||id==='host', phones=['montage','sound','cut','sound2','coord','shoot'].includes(person);
     const armMove=working?[0,1,3,1][f]:0;
     function legs(){
@@ -1159,8 +1411,8 @@ window.OfficeCast=(()=>{
       const chino=id==='producer'||id==='operator';
       for(const side of [1,-1]){
         const phase=(f+(side===1?0:4))%8;
-        const lift=dance?(f===(side===1?1:3)?4:0):moving?Math.max(0,[3,2,0,0,0,0,1,2][phase]-(steady?1:0)):0;
-        const x=side*3+(back?-1:1)*round(step*side*.6);
+        const lift=dance||show?(f===(side===1?1:3)?4:0):moving?Math.max(0,[3,2,0,0,0,0,1,2][phase]-(steady?1:0)):0;
+        const x=side*3+(back?-1:1)*round(step*side*.6)+(show?side*lift:0);
         line(side*3-3,-11,x-3,-7-lift,ink,6);
         line(side*3-2,-10,x-2,-6-lift,chino?'#84544c':denim,4);
         r(x-2,-7-lift,2,3,chino?'#d1905c':'#5578a1');
@@ -1236,7 +1488,22 @@ window.OfficeCast=(()=>{
         r(-3,-15,8,5,cloth);r(-3,-15,8,1,high);
         r(-2,-13,6,3,low);dot(-2,-12,white);dot(2,-13,scarlet);dot(0,-11,aqua);
       }
-      if(person.startsWith('guest')){
+      if(person==='show1'||person==='show0'){
+        for(const d of [-1,1]){
+          box(d*3-2,-19,5,4,ink);r(d*3-1,-18,3,2,fan?gold:scarlet);
+          line(4*d,-15,2*d,-12,fan?gold:ice);
+        }
+        r(-1,-18,3,3,fan?aqua:gold);dot(-1,-18,white);dot(0,-13,lemon);
+        if(fan){
+          const x=-2*lean;
+          for(let j=0;j<7;j++){
+            const w=j+6,v=round(j*x/6);
+            r(v-w,-11+j,2*w+1,2,ink);r(v-w+1,-11+j,2*w-1,1,j===6?gold:low);
+            for(let k=-1;k<=1;k++)r(v+round(w*k*.64)-1,-11+j,3,1,j===6?lemon:cloth);
+          }
+          for(let j=0;j<4;j++)dot(x-7+5*j,-8+(f+j)%3,white);
+        }
+      }else if(person.startsWith('guest')){
         // A contrast scarf, pocket square, pearl pendant, bow tie, brooch or varsity stripes.
         switch(person){
           case 'guest0':r(-5,-19,10,3,'#ec643d');r(-4,-18,8,1,gold);r(-4,-16,3,4,scarlet);dot(-3,-13,lemon);break;
@@ -1254,12 +1521,70 @@ window.OfficeCast=(()=>{
     }
     // The near hand and its prop must overlap the face, the far one sits behind it.
     let nearHand;
+    // The top hat follows a 16-frame outward arc and its brim stays in the raised hand.
+    // Opposite colour capes sweep aside before the hat tip and fan flourish.
+    function cape(){
+      const gap=[0,0,1,3,7,10,14,18,22][Math.min(act,23-act,8)];
+      const lining=fan?teal:berry;
+      if(gap<22){
+        for(const d of [-1,1]){
+          for(let j=0;j<16;j++){
+            const u=round(gap*(.76+j/48)),w=10+Math.floor(j/4)-round(gap/3);
+            const x=d*(u+1),y=-21+j-round(gap*.42);
+            const l=d<0?x-w:x;
+            r(l,y,w+1,1,ink);
+            r(l+1,y,w-1,1,j===14?gold:lining[1]);
+            r(l+2,y,2,1,j===14?lemon:lining[2]);
+            if(j%5===1)dot(l+w-2,y,lining[3]);
+            dot(x,y,gold)
+          }
+        }
+        if(gap<4){box(-2,-18,5,4,gold);r(-1,-17,3,2,aqua)}
+      }else{
+        const x=[-5,4,-3,6][f],y=[-13,-15,-9,-11][f];
+        r(x-1,y,3,1,gold);r(x,y-1,1,3,white);
+        dot(-x,-12,lemon);dot(x-2,-17,aqua)
+      }
+    }
+    const arc=Math.min(beat,16-beat);
+    const hatX=[0,0,0,0,5,12,18,23,24][arc], hatY=[-38,-38,-38,-40,-44,-46,-43,-39,-36][arc];
+    function hat(x,y){
+      box(x-8,y-10,17,11,ink);r(x-7,y-9,15,8,night);
+      r(x-6,y-9,3,7,denim);r(x-6,y-9,1,6,ice);
+      r(x-7,y-3,15,3,scarlet);r(x-7,y-3,15,1,gold);
+      box(x-10,y,21,3,ink);r(x-8,y+1,17,1,navy[2]);dot(x-5,y-2,lemon);
+    }
+    function plumes(x,y,d){
+      const swing=[-2,-1,0,2,2,0,-1,-2][beat%8];
+      for(let j=0;j<5;j++){
+        const u=x+d*(j*3+swing-2),v=y-13+Math.abs(j-2)*2;
+        const col=j%2?pink:plum;
+        line(x-1,y-1,u-2,v,deep,3);
+        oval(u,v,3,5,deep);oval(u,v,2,4,col[2]);
+        line(x,y,u,v-3,col[3]);r(u-d,v-3,2,2,white);
+      }
+      oval(x,y-1,2,2,gold);dot(x,y-2,lemon);
+    }
     function arm(d){
       const hold=!avatar&&d===1&&(working||drink||eat||(!activity&&!back&&(item==='reporter'||item==='producer')));
       const swing=(back?-1:1)*round(step*(brisk?.88:steady?.45:.65));
       let x=hold?9+lean:d*8-swing*d;
       let y=hold?-14-armMove:(working?-12-armMove:-11+Math.min(swing*d,0));
-      if(dance){
+      if(show&&fan){
+        const t=(beat+(d===1?4:0))%8;
+        x=d*[14,17,19,19,18,17,16,14][t];y=[-30,-26,-21,-17,-14,-16,-20,-25][t];
+        plumes(x,y,d);
+      }else if(show){
+        if(d>0){
+          x=[12,13,11,10,12,15,16,16,16][arc];
+          y=[-15,-24,-36,-38,-42,-44,-41,-37,-34][arc]
+        }else{x=-14-f;y=[-16,-21,-22,-19][f]}
+      }else if(dj){
+        if(d<0){x=-12;y=[-27,-28,-26,-21][f]}
+        else{x=[11,7,9,13][f];y=-10}
+      }else if(cards||board){
+        x=d<0?-9:[8,11,15,12][f];y=d<0?-11:[-11,-9,-8,-10][f];
+      }else if(dance){
         const beat=(f+(d<0?2:0))%4;
         x=d*[14,14,12,13][beat];y=[-19,-26,-20,-14][beat];
       }else if(speaking){
@@ -1283,9 +1608,9 @@ window.OfficeCast=(()=>{
       if(id==='player'||skirt)r(x-2,y-2,4,1,white);
       function hand(){
         if(hold)tool(x,y);
-        box(x-2,y-1,5,5,ink);r(x-1,y,3,3,skinMid);r(x-1,y,2,2,light);
+        box(x-2,y-1,5,5,ink);r(x-1,y,3,3,show?ice:skinMid);r(x-1,y,2,2,show?white:light);
       }
-      if(hold&&!back)nearHand=hand;
+      if((hold||show&&!fan&&d===1)&&!back)nearHand=hand;
       else hand();
     }
     function tool(x,y){
@@ -1354,7 +1679,41 @@ window.OfficeCast=(()=>{
       }
     }
     function pastime(){
-      if(play&&!back){
+      if(cards){
+        // A three-card fan in one hand, sliding a chip off the stack with the other.
+        const spread=[2,4,5,3][f];
+        for(let i=-1;i<=1;i++){
+          const x=-10+i*spread,y=-18+Math.abs(i)*2;
+          box(x-3,y-1,8,10,ink);r(x-2,y,6,8,cream);
+          const suit=i===0?night:scarlet;
+          r(x-1,y+1,2,2,suit);r(x,y+3,2,3,suit);r(x-1,y+4,4,1,suit);
+        }
+        r(-11,-10,5,2,skinMid);r(-11,-10,3,1,light);
+        for(let j=0;j<3;j++){
+          const x=j<2?6:[7,12,16,16][f],y=j<2?-6-2*j:[-11,-10,-6,-6][f];
+          box(x-3,y-1,8,4,ink);r(x-2,y,6,2,j?scarlet:gold);dot(x-1,y,white);dot(x+2,y,white);
+        }
+      }else if(board){
+        box(-13,-11,25,9,ink);
+        for(let j=0;j<3;j++)for(let i=0;i<6;i++)r(-12+4*i,-10+2*j,4,2,(i+j)%2?denim:cream);
+        for(const [x,y,t] of [[-11,-10,scarlet],[-7,-6,scarlet],[6,-10,ice],[1,-7,aqua]]){
+          box(x-1,y-2,5,4,ink);r(x,y-1,3,2,t);dot(x,y-1,white);
+        }
+        const x=[9,12,15,14][f],y=[-14,-21,-16,-11][f];
+        box(x-4,y-4,9,9,ink);r(x-3,y-3,7,7,cream);r(x-3,y+3,7,1,gold);
+        for(const [u,v] of [[-2,-2],[2,2],[0,0],[-2,2],[2,-2]].slice(0,[1,5,2,3][f]))dot(x+u,y+v,ink);
+      }else if(dj){
+        box(-17,-13,35,12,ink);r(-16,-12,33,8,denim);
+        r(-16,-4,33,2,night);
+        for(const d of [-1,1]){
+          const x=d*10,y=-9;
+          oval(x,y,6,4,d>0?aqua:pink[2]);oval(x,y,5,3,ink);r(x-1,y-1,3,2,gold);
+          r(x+[-3,0,3,1][f],y+[-1,-2,0,2][f],2,1,white);
+          for(let i=0;i<4;i++)r(x-5+i*3,-4,2,1,i===f?gold:aqua);
+        }
+        for(let i=0;i<3;i++)r(-3+i*2,-6-(i+f)%5,1,2+(i+f)%5,i===2?scarlet:aqua);
+        box(5+f,-11,5,4,ink);r(6+f,-10,3,2,light);
+      }else if(play&&!back){
         const y=-15+f%2;
         for(const d of [-1,1]){
           box(d*5-2,y,5,8,ink);
@@ -1423,13 +1782,13 @@ window.OfficeCast=(()=>{
         if(['sound','shoot','design','guest5'].includes(person)){r(-2,8,5,2,dark);r(-1,8,3,1,lit);}
         r(-1,6,3,1,female?'#b53e4a':'#853e40');
         if(!blink&&id!=='sound')dot(2,5,shade);
-        if(['driver','coord','guest3'].includes(person)){
+        if(['driver','coord','guest3','show1'].includes(person)){
           r(-4,5,9,1,mid);r(-3,4,7,1,dark);r(-5,5,2,2,dark);r(4,5,2,2,dark);
         }
       }
       if((talk||live||speaking)&&f%2){r(-1,5,4,3,ink);r(-1,5,3,1,cream);r(0,7,2,1,scarlet)}
       if(podcast&&f===2){r(-2,6,5,2,ink);r(-1,6,3,1,white);dot(-3,5,shade);dot(3,5,shade);}
-      if(dance||drink){r(-2,5,5,2,ink);r(-1,5,3,1,cream);r(-1,7,3,1,scarlet)}
+      if(dance||drink||show||dj){r(-2,5,5,2,ink);r(-1,5,3,1,cream);r(-1,7,3,1,scarlet)}
     }
     // Local to the eye line. Each fringe and crown has its own silhouette.
     function fringe(){
@@ -1488,7 +1847,16 @@ window.OfficeCast=(()=>{
         if(person==='guest4'){box(4,-9,5,5,gold);r(6,-10,1,7,lemon);r(3,-7,7,1,lemon);dot(6,-7,white)}
         if(person==='guest5'){line(-4,-6,0,-10,'#16d5d9',2);line(-4,-6,-2,-8,aqua)}
       }
-      if(podcast){
+      if(person==='show1'&&avatar)hat(0,-7);
+      if(person==='show0'){
+        r(-8,-6,17,2,gold);r(-8,-6,16,1,lemon);
+        for(let j=0;j<3;j++){
+          const x=-9+j*3,y=-11-j-(show?f%2:0);
+          oval(x,y,2,4,deep);oval(x,y,1,3,j%2?aqua:pink[2]);dot(x,y-2,white)
+        }
+        box(-8,-8,5,5,gold);r(-7,-7,3,3,aqua);dot(-7,-7,white);
+      }
+      if(podcast||dj){
         // Padded headband, brushed steel yokes, and two full-size isolating ear cups.
         box(-8,-15,17,5,ink);r(-6,-14,13,2,denim);r(-5,-14,10,1,ice);
         for(const d of [-1,1]){
@@ -1497,7 +1865,7 @@ window.OfficeCast=(()=>{
           r(x-1,-8,3,8,ink);r(x,-7,1,5,white);
           box(x-3,-4,7,11,ink);box(x-2,-3,5,9,denim);
           r(x-1,-3,3,1,ice);r(x-1,4,3,1,night);
-          box(x-2,-1,5,5,night);box(x-1,0,3,3,speaking?gold:aqua);dot(x,1,white);
+          box(x-2,-1,5,5,night);box(x-1,0,3,3,speaking?gold:dj&&f%2?pink[2]:aqua);dot(x,1,white);
         }
         return;
       }
@@ -1603,13 +1971,15 @@ window.OfficeCast=(()=>{
       g.restore();
     }
     if(!avatar)legs();
-    g.translate(dance?lean:0,bob);
+    g.translate(dance||show?lean:0,bob);
     hairBehind();
     if(!back)arm(1);
     torso();
     if(back)arm(1);
     arm(-1);
+    if(show)cape();
     head();
+    if(show&&!fan)hat(hatX,hatY);
     if(nearHand)nearHand();
     pastime();
     return c;
@@ -1628,16 +1998,17 @@ window.OfficeCast=(()=>{
     return sprite;
   }
   function draw(ctx,actor,x,y,t=0){
-    const moving=!!actor.moving||actor.activity==='walk', back=actor.dy<0;
+    const moving=!!actor.moving||actor.activity==='walk';
     const activity=moving?'':actor.activity||'';
+    const back=actor.dy<0&&!['cabaret','dj','cards','board'].includes(activity);
     const working=!moving&&(activity?activity==='work'||activity==='live':!!actor.working);
-    const prop=working&&activity?tools[actor.onCamera&&activity==='live'?'reporter':actor.team]||'':'';
+    const prop=working&&activity?(actor.onCamera&&activity==='live'?'reporter':actor.jobProp||tools[actor.team]||''):'';
     const index=Math.max(0,phases.indexOf(actor.id));
     const phase=Math.max(0,t)+index*.237;
     const f=moving?Math.floor(phase*(index<10?12:10+index%5))%8:
-      rates[activity]?Math.floor(phase*rates[activity])%4:working?Math.floor(phase*6)%4:
+      rates[activity]?Math.floor(phase*rates[activity])%(activity==='cabaret'?24:4):working?Math.floor(phase*6)%4:
       phase%3.6>3.48?2:phase%2.1>1.3?1:0;
-    const s=frame(actor.id,back,moving,working,f,false,activity,prop);
+    const s=frame(actor.look||actor.id,back,moving,working,f,false,activity,prop);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     ctx.translate(round(x),round(y));
@@ -1645,7 +2016,7 @@ window.OfficeCast=(()=>{
     ctx.fillStyle='rgba(25,27,64,.28)';
     ctx.fillRect(-5,-3,11,1);ctx.fillRect(-9,-2,19,1);ctx.fillRect(-11,-1,23,3);
     ctx.fillRect(-9,2,19,1);ctx.fillRect(-5,3,11,1);
-    ctx.drawImage(s,-22,-48);
+    ctx.drawImage(s,-s.width/2,4-s.height);
     // Occasional marks above heads stay readable even for mirrored sprites.
     if((activity==='sleep'||activity==='dance')&&phase%6<1.6){
       if(actor.dx<0)ctx.scale(-1,1);
@@ -2143,7 +2514,7 @@ window.OfficeShift=(()=>{
 
 ;
 // Демонстрация. Численность и названия должностей сгруппированы по подразделениям.
-// Имена, реплики и распределение игровых задач вымышлены. Порядок задаёт облик спрайта.
+// Имена и должности из штатного списка. Портреты условны, все действия и реплики вымышлены.
 window.OfficeRoster=(()=>{
   'use strict';
   const lines={
@@ -2240,209 +2611,351 @@ window.OfficeRoster=(()=>{
   };
   const people=[];
   let dept;
-  function add(name,role,team,work,rush,live,after){
+  function add(name,look,role,team,work,rush,live,after){
     const shared=lines[team];
-    people.push({name,role,dept,team,
+    people.push({name,look,role,dept,team,
       work:[work,...shared.work],rush:[rush,...shared.rush],
       live:[live,...shared.live],after:[after,...shared.after]});
   }
   dept='Дирекция программирования';
-  add('Вера','Выпускающий редактор','editor',
+  add("Анна Ренард-Коктыш","demo0",'Выпускающий редактор','editor',
     'Сверяю сетку с длиной выпуска.','Дайте точный хронометраж новостей!',
     'До стыка с программой есть запас.','Отмечу фактическое время выхода.');
-  add('Богдан','Руководитель','management',
+  add("Юлия Столбова","demo2",'Руководитель','management',
     'Куда поставим повтор интервью?','Следующая программа готова?',
     'Следим за стыком двух передач.','Обновлю сетку на остаток дня.');
 
   dept='Дирекция цифровых проектов';
-  add('Фая','Администратор','admin',
+  add("Виктория Какалиа","demo4",'Администратор','admin',
     'Проверю брони обеих студий.','Машина у входа, кто заберёт гостя?',
     'Вторая студия свободна для записи.','Внесу изменения в план выездов.');
-  add('Егор','Выпускающий режиссер новостей','studio',
+  add("Ольга Лобашева","demo6",'Выпускающий режиссер новостей','studio',
     'Разберём планы с операторами.','На первую камеру. Пробуем заход!',
     'Вторая, крупно. Первая, готовность!','Уберём паузу перед отбивкой.');
-  add('Инга','Главный инженер ОТК','tech',
+  add("Денис Курбатов","demo1",'Главный инженер ОТК','tech',
     'Сравню уровни звука двух файлов.','Чёрный кадр в начале! Исправляем!',
     'Контроль выхода, звук в норме.','Ищу пропуски на записи выпуска.');
-  add('Савва','Продюсер 1 категории','producer',
+  add("Оксана Сдерихина","demo8",'Продюсер 1 категории','producer',
     'Узнаю, кто даст комментарий.','Эксперт на линии. Сколько минут?',
     'Собеседник нас слышит.','Договорюсь о второй записи.');
-  add('Алиса','Продюсер 1 категории','producer',
+  add("Полина Дюльгер","demo10",'Продюсер 1 категории','producer',
     'Закажу декорацию для беседы.','В гримёрной остался один гость!',
     'Второй гость ждёт за кадром.','Снимем с брони малую студию.');
-  add('Тимур','Продюсер 2 категории','producer',
+  add("Ирина Ребизова","demo12",'Продюсер 2 категории','producer',
     'Сверю маршрут с водителем.','Группа у входа, несут материал!',
     'Проверю, куда едет вторая машина.','Отмечу возврат камеры и света.');
-  add('Тася','Редактор новостей 1 категории','editor',
+  add("София Хиюзова","demo14",'Редактор новостей 1 категории','editor',
     'Начнём с самого важного факта.','Убираем повтор из второй строки!',
     'Первую тему дали без сокращений.','Уточню текст для нового выпуска.');
-  add('Тихон','Редактор новостей 2 категории','editor',
+  add("Анастасия Баннова","demo16",'Редактор новостей 2 категории','editor',
     'Проверю ударение в названии.','В суфлёр ушёл новый абзац!',
     'Слушаю, как звучит фраза.','Запишу произношение в словарь.');
-  add('Лада','Редактор новостей 2 категории','editor',
+  add("Дарья Синолицина","demo18",'Редактор новостей 2 категории','editor',
     'Нужна подпись с местом съёмки.','В ГЕО остался старый город!',
     'Географию вывели правильно.','Отмечу правку в исходной строке.');
-  add('Денис','Редактор новостей 2 категории','editor',
+  add("Наталья Листопадова","demo20",'Редактор новостей 2 категории','editor',
     'Сверю числа с таблицей.','БЗ сократил на восемь секунд!',
     'Графика совпала с текстом.','Обновлю сводку по свежим данным.');
-  add('Ася','Редактор подкастов','studio',
+  add("Ирина Кузьминская","demo22",'Редактор подкастов','studio',
     'Подберу гостя для аудиоверсии.','Чистый звук для подкаста пишем?',
     'Ставлю метку на ответе гостя.','Добавлю к беседе вступление.');
-  add('Ян','Редактор smm','social',
+  add("Максим Волобоев","demo3",'Редактор smm','social',
     'Проверю, влезет ли заголовок.','Вертикальная версия готова?',
     'В чате спрашивают про повтор.','Прикреплю запись к первому посту.');
-  add('Яна','Режиссер монтажа','montage',
+  add("Андрей Левин","demo5",'Режиссер монтажа','montage',
     'Эту склейку спрячу на детали.','Новый финал уже на сервере!',
     'Синхрон начался точно в кадр.','Соберу ещё и короткий финал.');
-  add('Мирон','Режиссер монтажа','montage',
+  add("Денис Носеевич","demo7",'Режиссер монтажа','montage',
     'На первом кадре оставлю живой звук.','На стыке щелчок, сейчас поправлю!',
     'Чистый звук с места слышен.','Разложу исходники по эпизодам.');
-  add('Яра','Руководитель','management',
+  add("Юлия Дудулина","demo24",'Руководитель','management',
     'Сверим темы для всех площадок.','Что успеем отдать в ленту сразу?',
     'Проверяю эфир на сайте и в ленте.','Сравним просмотры полной версии.');
-  add('Лев','Специальный корреспондент','reporter',
+  add("Андрей Титов","demo9",'Специальный корреспондент','reporter',
     'Нужен комментарий организатора.','Передаю стендап, берите дубль два!',
     'Отвечаю на вопрос о выставке.','Запрошу у музея цифры за год.');
-  add('Нора','Специальный корреспондент','reporter',
+  add("Анна Бажайкина","demo26",'Специальный корреспондент','reporter',
     'Посмотрим, как работает цех.','Шум станков не перебивает голос?',
     'В кадре тот самый новый станок.','Добавлю пояснение инженера.');
-  add('Стас','Специальный корреспондент','reporter',
+  add("Екатерина Петрушина","demo28",'Специальный корреспондент','reporter',
     'Беру интервью после тренировки.','Финальный счёт уже в редакции!',
     'Вот он, решающий момент игры.','Соберу реакции болельщиков.');
-  add('Рада','Специальный корреспондент','reporter',
+  add("Юрий Оганесян","demo11",'Специальный корреспондент','reporter',
     'Как пройти к новой экспозиции?','С музеем сверили название картины!',
     'Крупный план картины удался.','Запишу рассказ экскурсовода.');
-  add('Илья','Шеф-редактор','editor',
+  add("Анастасия Ольденбургская","demo30",'Шеф-редактор','editor',
     'Что тянет на первую новость?','Вёрстка закрыта. Ждём команды!',
     'Если выйдем за время, снимем БЗ.','Что добавить к следующей теме?');
 
   dept='Отдел видеоархива';
-  add('Рита','Редактор','archive',
+  add("Елена Меандрова","demo32",'Редактор','archive',
     'Размечу синхроны по героям.','Нашла нужный эпизод, отдаю!',
     'Хронику взяли с нужной секунды.','Проставлю метки начала сюжетов.');
-  add('Борис','Руководитель','archive',
+  add("Роман Ленкин","demo13",'Руководитель','archive',
     'Какой материал оцифруем первым?','Эту заявку берём вне очереди!',
     'Проверяю резервную запись эфира.','Сверю комплект эфирных материалов.');
 
   dept='Отдел дизайна';
-  add('Лика','Главный дизайнер','design',
+  add("Андрей Болотов","demo15",'Главный дизайнер','design',
     'Подберём единый цвет для рубрики.','Утверждаю финальный вариант!',
     'Смотрю, как ведёт себя анимация.','Соберу замечания к оформлению.');
-  add('Марк','Дизайнер','design',
+  add("Елизавета Сапсай","demo34",'Дизайнер','design',
     'Разведу подписи на карте.','На карте две метки слиплись!',
     'Сравниваю цвета карты и студии.','Подготовлю карту для сайта.');
-  add('Зоя','Дизайнер','design',
+  add("Иван Стрелко","demo17",'Дизайнер','design',
     'Поставлю цифры в две колонки.','График готов, запускаю рендер!',
     'Цифры сменились вместе с голосом.','Оставлю больше места под единицы.');
 
   dept='Отдел контроля и организационной работы';
-  add('Павел','Администратор','admin',
+  add("Татьяна Яковлева","demo36",'Администратор','admin',
     'Согласую доступ в переговорную.','Перед студией встречу делегацию.',
     'Проведу гостей через дальний зал.','Верну технику для презентации.');
-  add('Ева','Начальник отдела контроля и организационной работы','admin',
+  add("Елена Любутова","demo38",'Начальник отдела контроля и организационной работы','admin',
     'Какие поручения ещё без срока?','Кто подтверждает готовность зала?',
     'Соберу ответы отделов к совещанию.','Сверю решения с протоколом.');
-  add('Семён','Референт','admin',
+  add("Екатерина Клиншова","demo40",'Референт','admin',
     'Уточню состав участников встречи.','Время встречи подтвердили все?',
     'Принимаю вопросы для руководителя.','Пришлю краткую справку о выпуске.');
-  add('Соня','Референт','admin',
+  add("Ярослава Кинева","demo42",'Референт','admin',
     'Соберу материалы к обсуждению.','Папка с правками уже в приёмной!',
     'Уточняю время следующего звонка.','Разложу материалы по темам.');
-  add('Фёдор','Старший делопроизводитель','admin',
+  add("Екатерина Пискун","demo44",'Старший делопроизводитель','admin',
     'Присвою письму входящий номер.','Срочное письмо уже у редактора!',
     'Проверю отметки о получении.','Зарегистрирую ответ редакции.');
 
   dept='Отдел развития сети';
-  add('Мила','Ведущий специалист','network',
+  add("Екатерина Белиашвили","demo46",'Ведущий специалист','network',
     'Уточню список точек приёма.','Проверим сигнал в новой точке!',
     'Пошли первые подтверждения приёма.','Обновлю карту охвата.');
-  add('Антон','Коммерческий директор','network',
+  add("Лариса Драгой","demo48",'Коммерческий директор','network',
     'Обсудим условия с партнёром.','Готовы показать канал партнёрам?',
     'Показываю коллегам прямой эфир.','Назначу встречу по итогам показа.');
-  add('Люба','Начальник отдела','network',
+  add("Андрей Чистов","demo19",'Начальник отдела','network',
     'Как идёт подключение новой сети?','Дайте сводку по всем площадкам!',
     'Кто ещё не подтвердил приём?','Сведу отклики в общий отчёт.');
-  add('Олег','Специалист по клиентскому партнерству','network',
+  add("Мария Павлова","demo50",'Специалист по клиентскому партнерству','network',
     'Оператор просит описание выпуска.','У партнёра старая сетка, обновляем!',
     'Уточняю качество звука у оператора.','Отправлю партнёру новый анонс.');
-  add('Кира','Специалист по клиентскому партнерству','network',
+  add("Юлия Туркова","demo52",'Специалист по клиентскому партнерству','network',
     'Помогу сверить карточку канала.','Перепроверьте программу на сегодня!',
     'У клиента появился наш канал.','Уточню, как прошёл первый показ.');
-  add('Глеб','Специалист по кросс-медийным проектам','network',
+  add("Алексей Тоненко","demo21",'Специалист по кросс-медийным проектам','network',
     'Свяжем эфир с опросом на сайте.','Проверьте QR-код на экране!',
     'Переходы по коду уже вижу.','Сравню отклик на двух площадках.');
-  add('Оля','Специалист по кросс-медийным проектам','network',
+  add("Елена Селезнёва","demo54",'Специалист по кросс-медийным проектам','network',
     'Подготовлю баннер с анонсом.','Ссылка с баннера ведёт на эфир?',
     'Проверю ссылку на главной.','Поменяю анонс на запись эфира.');
 
   dept='Отдел финансов, учета и отчетности';
-  add('Роман','Бухгалтер','finance',
+  add("Елена Шустова","demo56",'Бухгалтер','finance',
     'Всё по чекам, кроме одной поездки.','Счёт на доставку у меня!',
     'Вношу поездки по датам.','Подошью чеки к отчёту группы.');
-  add('Дина','Бухгалтер высшей квалификации','finance',
+  add("Ольга Фомина","demo58",'Бухгалтер высшей квалификации','finance',
     'Сверю акты с реестром договоров.','В счёте не совпал номер договора!',
     'Отмечаю поступление актов.','Проверю итоговую сумму по аренде.');
-  add('Макс','Ведущий экономист по бюджетному контролю','finance',
+  add("Ольга Мещерякова","demo60",'Ведущий экономист по бюджетному контролю','finance',
     'Сколько заложили на выезд?','Остатка на второй выезд хватит.',
     'Считаю затраты по рубрикам.','Покажу отклонения от сметы.');
-  add('Нина','Главный бухгалтер','finance',
+  add("Ольга Абрамкина","demo62",'Главный бухгалтер','finance',
     'Пора сверить отчёт по проектам.','Уточните сумму в последней заявке!',
     'Проверю сводный реестр расходов.','Согласую закрывающие документы.');
-  add('Гриша','Заместитель главного бухгалтера','finance',
+  add("Наталья Воробьева","demo64",'Заместитель главного бухгалтера','finance',
     'Проверю, все ли акты подписаны.','Курьер успел привезти оригиналы?',
     'Сверяю оплаты по договорам.','Передам реестр на проверку.');
 
   dept='Телекоммуникационный центр (ТКЦ)';
-  add('Майя','Руководитель ТКЦ','tech',
+  add("Алексей Мочёнов","demo23",'Руководитель ТКЦ','tech',
     'Соберу план проверки линий.','Все точки связи на контроле?',
     'Вижу оба тракта на мониторе.','Назначу время проверки резерва.');
-  add('Вадим','Системный администратор Интернет-решений','tech',
+  add("Роман Болдин","demo25",'Системный администратор Интернет-решений','tech',
     'Проверю плеер на сайте.','Тестовый поток на сайте запущен!',
     'Растёт число подключений.','Сравню пики трафика по выпускам.');
-  add('Лиза','Специалист поддержки внутренних сервисов','tech',
+  add("Алексей Тиков","demo27",'Специалист поддержки внутренних сервисов','tech',
     'Кто оставлял заявку по вёрстке?','Обновите текст в суфлёре!',
     'Следим за очередью выгрузки.','Проверю, у кого остались ошибки.');
 
   dept='Управление делами';
-  add('Артур','Главный специалист по управлению персоналом','hr',
+  add("Галина Ильина","demo66",'Главный специалист по управлению персоналом','hr',
     'Сверяю заявки на стажировку.','Кто встречает новую смену?',
     'Веду список дежурных на площадке.','Согласую следующий график выходов.');
-  add('Даша','Главный юрисконсульт','law',
+  add("Кристина Кадыкова","demo68",'Главный юрисконсульт','law',
     'Проверю условия передачи прав.','По цитате есть ответ автора?',
     'Сверяю условия показа хроники.','Можно ли повторить показ?');
-  add('Тимофей','Руководитель','admin',
+  add("Виктор Кулагин","demo29",'Руководитель','admin',
     'Что нужно съёмочным группам?','Кто откроет запасную переговорную?',
     'Собираю заявки на завтрашний день.','Распределю заявки между отделами.');
-  add('Валя','Специалист по договорной работе','law',
+  add("Марина Сиротинина","demo70",'Специалист по договорной работе','law',
     'Когда истекает срок договора?','Сверьте перечень работ!',
     'Отмечу начало показа по договору.','Сравню акт с перечнем работ.');
-  add('Костя','Специалист по управлению персоналом','hr',
+  add("Евгения Галиневич","demo72",'Специалист по управлению персоналом','hr',
     'Обновлю список наставников.','Табель дежурств уже у координатора!',
     'Разберём со стажёром роли в студии.','Соберу отзывы наставников.');
-  add('Тоня','Юрисконсульт','law',
+  add("Наргиза Яруллина","demo74",'Юрисконсульт','law',
     'Проверю лицензию на музыку.','Как подписали автора снимка?',
     'Вижу нужную строку в титрах.','Уточню срок размещения записи.');
 
   dept='Управляющая структура';
-  add('Матвей','Административный директор','management',
+  add("Александр Гаман","demo31",'Административный директор','management',
     'Обсудим график занятости студий.','Машину второй группе нашли?',
     'Проверяю загрузку площадок.','Сверим заявки на оборудование.');
-  add('Марта','Главный режиссер','studio',
+  add("Александр Гасилин","demo33",'Главный режиссер','studio',
     'Попробуем другую мизансцену.','Прогоним переход на общий план!',
     'Держим крупный план на ответе.','Обсудим смену камер в финале.');
-  add('Лука','Директор','management',
+  add("Екатерина Абрамова","demo76",'Директор','management',
     'Чем сегодня удивим зрителя?','Все отделы готовы к выпуску?',
     'Смотрю, как раскрыли главную тему.','Какой сюжет стоит развить дальше?');
-  add('Эля','Директор по вещанию','management',
+  add("Роман Гальперин","demo35",'Директор по вещанию','management',
     'Сверю окна новостей в сетке.','До эфира успеем дать анонс?',
     'Вышли в назначенную секунду.','Сопоставлю выход с эфирным планом.');
-  add('Даня','Советник Директора','management',
+  add("Алла Печковская","demo78",'Советник Директора','management',
     'Посмотрю, о чём спрашивали зрители.','Последняя справка у шефа?',
     'Отмечаю вопросы для обсуждения.','Соберу предложения по рубрикам.');
-  add('Агата','Технический директор','tech',
+  add("Тимур Кулгарин","demo37",'Технический директор','tech',
     'Обсудим резервирование студии.','Кто проверил запасной тракт?',
     'По всем мониторам сигнал ровный.','Назначим окно профилактики.');
   return people;
+})();
+
+;
+// Simulated work cycles keyed by department and position in office-roster.js.
+// The room reserves an available tile near each destination.
+window.OfficeJobs=(()=>{
+  'use strict';
+  const rooms={
+    desk:[5,8],board:[2,6],field:[3,7],plan:[7,8],edit:[8,6],studio:[4,4],
+    host:[2,2],camera:[4,5],control:[12,3],cut:[14,3],art:[12,5],web:[9,5],
+    archive:[14,9],front:[8,14],office:[9,10],staff:[7,12],accounts:[11,10],
+    legal:[10,14],meeting:[12,11],network:[13,8],director:[13,13],tech:[11,2]
+  };
+  const handoff={
+    editor:'edit',producer:'plan',reporter:'field',studio:'camera',montage:'cut',tech:'control',
+    design:'art',archive:'archive',social:'web',network:'network',finance:'accounts',law:'legal',
+    management:'meeting',admin:'office',hr:'staff'
+  };
+  // Each assignment has two preparation steps, a deadline, work during the
+  // broadcast, and follow-up. Duplicate posts have distinct beats and tools.
+  const jobs=[];
+  function job(home,prop,partner,receive,make,finish,live,after){
+    jobs.push({home,prop,partner,steps:[receive,make,finish,live,after]})
+  }
+  // Дирекция программирования
+  job('edit','script','studio','Получает сетку телепрограмм','Сверяет длительность новостей','Уточняет время выхода из эфира','Следит за стыком двух передач','Заносит в сетку фактический хронометраж');
+  job('director','folder','editor','Разбирает заявки на повторы','Планирует окна для новых программ','Проверяет следующую передачу','Сверяет начало программы с сеткой','Уточняет время повторов');
+  // Дирекция цифровых проектов
+  job('front','keys','producer','Принимает заявки на студии','Бронирует зал и машину','Встречает группу у лифта','Сверяет расписание площадок','Снимает отработанные брони');
+  job('camera','operator','editor','Разбирает вёрстку с редактором','Репетирует переходы между камерами','Даёт отсчёт перед заставкой','Переключает камеры по вёрстке','Разбирает стыки со сменой');
+  job('control','laptop','montage','Принимает файлы на техконтроль','Проверяет уровни звука и цвет','Ищет чёрные кадры на стыках','Контролирует выходной сигнал','Возвращает замечания монтажёру');
+  job('plan','phone','reporter','Подбирает эксперта для интервью','Договаривается о включении','Проверяет связь с экспертом','Держит эксперта на линии','Согласует дополнительный комментарий');
+  job('plan','tablet','admin','Сверяет список гостей','Заказывает реквизит и грим','Провожает гостя к камере','Готовит смену собеседников','Возвращает реквизит');
+  job('front','phone','reporter','Получает маршрут съёмочной группы','Согласует время выезда','Принимает отснятый материал','Проверяет обратный рейс','Отмечает возврат камеры');
+  job('desk','script','editor','Выбирает главный факт сюжета','Пишет подводку к первой теме','Убирает повторы из текста','Сверяет подводку с эфиром','Обновляет текст по итогам эфира');
+  job('edit','book','studio','Уточняет ударения у героев','Размечает паузы для ведущего','Загружает текст в суфлёр','Следит за прокруткой суфлёра','Дополняет словарь ударений');
+  job('desk','tablet','design','Проверяет место съёмки','Передаёт подписи дизайнеру','Сверяет города на плашках','Следит за географией в титрах','Исправляет подпись в карточке сюжета');
+  job('desk','calculator','design','Получает сводку из первоисточника','Сверяет цифры с графикой','Сокращает новость без видео','Проверяет числа на экране','Вносит свежие данные в сводку');
+  job('desk','sound','producer','Отбирает темы подкаста','Готовит карточки с вопросами','Уточняет вопросы у гостей','Размечает запись беседы','Пишет описание к подкасту');
+  job('web','phone','montage','Ищет вопросы от зрителей','Готовит анонс в соцсети','Принимает вертикальный ролик','Модерирует обсуждение выпуска','Публикует ссылку на запись');
+  job('cut','montage','reporter','Принимает исходники от корреспондента','Собирает сюжет по сценарию','Отправляет финал на техконтроль','Держит наготове короткую версию','Собирает ролик для соцсетей');
+  job('cut','sound','tech','Разбирает звуковые дорожки','Выравнивает речь и шумы','Проверяет звук на склейках','Слушает эфирный звук','Сохраняет чистые дорожки');
+  job('director','tablet','social','Распределяет темы между площадками','Согласует цифровые версии','Утверждает очерёдность публикаций','Проверяет показ на сайте','Сравнивает просмотры версий');
+  job('field','reporter','editor','Ищет героев главной темы','Записывает комментарий организатора','Передаёт лучший дубль редактору','Комментирует событие в кадре','Запрашивает дополнение к интервью');
+  job('field','reporter','montage','Договаривается об интервью в цехе','Пишет текст о производстве','Передаёт монтажёру звук из цеха','Слушает интервью инженера','Дополняет сюжет пояснением');
+  job('field','reporter','design','Собирает результаты матчей','Записывает интервью спортсмена','Уточняет финальный счёт','Следит за спортивным блоком','Собирает реакции болельщиков');
+  job('field','reporter','archive','Согласует съёмку выставки','Записывает рассказ экскурсовода','Сверяет названия картин с музеем','Оценивает планы экспозиции','Передаёт архиву описание работ');
+  job('plan','script','studio','Распределяет темы выпуска','Собирает вёрстку из сюжетов','Фиксирует порядок выхода сюжетов','Следит за хронометражем выпуска','Разбирает правки с редакцией');
+  // Архив и дизайн
+  job('archive','book','montage','Ищет хронику по заявке','Размечает синхроны по героям','Передаёт монтажёру эпизод с таймкодом','Сверяет фрагмент с исходником','Ставит метки на записи выпуска');
+  job('archive','folder','tech','Сортирует заявки на оцифровку','Назначает приоритет срочным заказам','Проверяет канал записи эфира','Следит за резервной записью','Принимает выпуск на хранение');
+  job('art','artist','editor','Распределяет заявки на графику','Проверяет стиль рубрики','Утверждает титры и заставки','Оценивает анимацию в эфире','Разбирает замечания к оформлению');
+  job('art','artist','editor','Получает географию сюжета','Расставляет подписи на карте','Разводит соседние метки','Проверяет читаемость карты','Экспортирует карту для сайта');
+  job('art','tablet','editor','Получает числа для графика','Рисует диаграмму для сюжета','Отдаёт анимацию в аппаратную','Сверяет график с текстом ведущего','Сохраняет шаблон диаграммы');
+  // Контроль и организационная работа
+  job('front','badge','management','Проверяет список посетителей','Готовит переговорную','Встречает делегацию','Провожает гостей в обход съёмки','Возвращает оборудование в офис');
+  job('office','folder','management','Назначает сроки по поручениям','Собирает подтверждения отделов','Проверяет готовность зала','Сводит ответы к совещанию','Сверяет решения с протоколом');
+  job('office','phone','management','Уточняет список участников','Согласует время встречи','Подтверждает участие гостей','Собирает вопросы к руководителю','Рассылает краткую справку');
+  job('office','folder','management','Собирает материалы совещания','Обновляет повестку','Передаёт правки в приёмную','Согласует время следующего звонка','Сортирует справки по темам');
+  job('office','script','law','Регистрирует входящие письма','Направляет обращения в отделы','Доставляет срочное письмо редактору','Проверяет отметки о получении','Регистрирует ответы редакции');
+  // Развитие сети
+  job('network','laptop','tech','Получает список точек приёма','Сверяет адреса подключений','Проверяет новую точку приёма','Собирает подтверждения сигнала','Обновляет карту охвата');
+  job('meeting','folder','law','Готовит предложение для партнёра','Обсуждает условия показа','Согласует демонстрацию канала','Показывает партнёрам прямой эфир','Назначает переговоры по итогам показа');
+  job('network','tablet','management','Распределяет задачи по подключению','Сверяет статус операторов','Собирает сводку по площадкам','Проверяет подтверждения приёма','Передаёт отчёт руководству');
+  job('network','phone','editor','Принимает запрос оператора','Отправляет описание программы','Обновляет сетку у оператора','Уточняет качество звука у партнёра','Готовит анонс для сети');
+  job('network','tablet','tech','Проверяет карточку канала','Согласует подключение клиента','Сверяет телепрограмму клиента','Уточняет доступность канала','Собирает отзыв о показе');
+  job('web','phone','social','Планирует зрительский опрос','Связывает опрос с выпуском','Проверяет QR-код на экране','Следит за ответами зрителей','Сравнивает отклик на площадках');
+  job('web','tablet','design','Запрашивает графику для анонса','Размещает баннер на сайте','Проверяет переход к трансляции','Считает переходы с баннера','Меняет ссылку на запись');
+  // Финансы, учёт и отчётность
+  job('accounts','calculator','producer','Принимает отчёт съёмочной группы','Сверяет поездки с чеками','Проверяет счёт на доставку','Заносит поездки в реестр','Подшивает чеки к отчёту');
+  job('accounts','folder','law','Проверяет реквизиты актов','Сверяет номера договоров','Запрашивает исправленный счёт','Отмечает получение актов','Считает итог по аренде');
+  job('accounts','calculator','producer','Получает смету на съёмку','Проверяет лимит расходов','Уточняет остаток на выезд','Считает затраты по рубрикам','Сравнивает расходы с планом');
+  job('accounts','folder','management','Открывает отчёты по проектам','Проверяет заявки на оплату','Уточняет расхождения в суммах','Сверяет сводный реестр расходов','Согласует закрывающие документы');
+  job('accounts','calculator','law','Проверяет подписи на актах','Запрашивает оригиналы документов','Сверяет комплект от курьера','Проверяет оплаты по договорам','Передаёт реестр главному бухгалтеру');
+  // Телекоммуникационный центр
+  job('tech','laptop','studio','Составляет план проверки линий','Проверяет обратную связь','Подтверждает готовность линий','Следит за основным и резервным трактом','Планирует проверку резерва');
+  job('tech','laptop','social','Открывает плеер на сайте','Проверяет трансляцию на телефоне','Запускает тестовый поток','Отслеживает подключение зрителей','Сравнивает нагрузку по выпускам');
+  job('tech','tablet','editor','Сортирует заявки редакции','Проверяет доступ к вёрстке','Обновляет текст на суфлёре','Следит за очередью выгрузки','Проверяет выполнение заявок');
+  // Управление делами
+  job('staff','badge','management','Сверяет заявки на стажировку','Составляет график смен','Назначает встречающих для смены','Сверяет состав дежурной группы','Уточняет график следующей смены');
+  job('legal','book','archive','Запрашивает условия передачи прав','Проверяет договор на хронику','Уточняет разрешение на цитату','Сверяет условия показа хроники','Проверяет право на повтор');
+  job('office','keys','producer','Собирает потребности съёмочных групп','Распределяет помещения','Резервирует свободную переговорную','Принимает заявки на завтра','Назначает ответственных по заявкам');
+  job('legal','folder','finance','Сверяет сроки договоров','Составляет перечень работ','Проверяет приложения к договору','Отмечает начало показа по договору','Сверяет акт с перечнем работ');
+  job('staff','badge','admin','Обновляет список наставников','Знакомит стажёра с командой','Передаёт табель дежурств','Объясняет стажёру работу студии','Собирает отзывы наставников');
+  job('legal','book','design','Проверяет лицензию на музыку','Уточняет авторство фотографий','Проверяет подпись под снимком','Сверяет имена авторов в титрах','Уточняет срок размещения записи');
+  // Управляющая структура
+  job('director','keys','admin','Сверяет график занятости студий','Проверяет список оборудования','Согласует машину второй группе','Контролирует загрузку площадок','Собирает заявки на технику');
+  job('studio','slate','studio','Обсуждает расстановку камер','Репетирует переходы между планами','Утверждает первый план ведущего','Следит за композицией кадра','Разбирает смену камер с режиссёром');
+  job('director','folder','editor','Обсуждает главную тему с редакцией','Согласует приоритеты подразделений','Проверяет готовность отделов','Оценивает раскрытие главной темы','Назначает темы для продолжения');
+  job('control','tablet','studio','Уточняет окна новостей в сетке','Согласует размещение анонсов','Подтверждает время старта','Сверяет время выхода с сеткой','Сопоставляет эфир с планом вещания');
+  job('director','book','social','Читает вопросы зрителей','Собирает справку по теме дня','Передаёт уточнение директору','Отмечает вопросы для обсуждения','Предлагает темы для новых рубрик');
+  job('tech','laptop','management','Планирует резервирование студии','Сверяет доступность оборудования','Принимает проверку резервного тракта','Контролирует мониторинг сигнала','Утверждает окно обслуживания');
+
+  // Slot order is retained when a local import changes display names. If a
+  // caller uses a different order, match department and position first.
+  const roster=window.OfficeRoster;
+  const matches=(a,b)=>a&&a.team===b.team&&a.role===b.role&&a.dept===b.dept;
+  function slot(p){
+    if(matches(roster[p.i],p))return p.i;
+    return roster.findIndex(r=>matches(r,p))
+  }
+  // The show's presenter is a reporter chosen by the room. One picture
+  // editor stays at the desk with playout, quality control and transmission.
+  const duty=new Set([0,3,4,14,21,44,45,46,54,56]);
+  const onDuty=p=>!!p.onCamera||duty.has(slot(p));
+  const take=(label,zone,prop,teamMate=null)=>({label,place:typeof zone==='string'?rooms[zone]:zone,prop,teamMate});
+  const podcast={
+    studio:['sound','Готовит вопросы для беседы','Знакомится с гостями','Ведёт подкаст в опенспейсе','Прощается с гостями'],
+    producer:['tablet','Согласует съёмку с коллегами','Встречает гостей подкаста','Отмечает фразы для анонса','Провожает гостей к лифту'],
+    tech:['sound','Настраивает микрофоны','Проверяет слышимость в наушниках','Следит за уровнями микрофонов','Сохраняет отдельные звуковые дорожки'],
+    montage:['operator','Выставляет свет и камеры','Проверяет крупность планов','Снимает ведущую и гостей','Копирует запись на монтаж']
+  };
+  function task(p,m,phase,day=0){
+    if(p.post&&podcast[p.team]){
+      const [prop,...labels]=podcast[p.team];
+      const elapsed=m-(m<725?660:m<875?810:990);
+      return take(labels[elapsed< -5?0:elapsed<0?1:elapsed<60?2:3],p.post,prop)
+    }
+    const i=slot(p),j=jobs[i];
+    if(!j)return take('Сверяет план с руководителем',handoff[p.team]||'plan','tablet','management');
+    const air=m<790?780:m<910?900:1140;
+    const mark=air===780?'13:00':air===900?'15:00':'19:00';
+    if(p.onCamera&&phase==='rush')return take('Репетирует подводки к '+mark,'host','reporter','editor');
+    if(p.onCamera&&phase==='live')return take('Ведёт новости в '+mark,'host','reporter');
+    const {steps,partner,prop,home}=j;
+    const start=air===780?615:air===900?800:960;
+    const workStep=m<start+(air-25-start)*.34?0:1;
+    const step=phase==='plan'?0:phase==='rush'?2:phase==='live'?3:phase==='after'?4:workStep;
+    const label=steps[step];
+    // Broadcast desks stay put during transmission. Administration, finance
+    // and other support staff continue to work in their own areas.
+    if(step===3)return take(label,home,prop);
+    if(phase==='plan'&&p.news)return take(label,'plan',prop,partner);
+    // Stagger contact with neighbouring departments. Keep deadline checks
+    // close to the desk, especially during the final five minutes.
+    const visit=(Math.floor(m/9)+i+day)%4===0;
+    const send=step===4||step===2&&air-m>5||step<2&&visit;
+    const receiver=i===14&&step===2?'tech':i===14&&step===4?'social':partner;
+    const go=send&&visit&&!(step===2&&onDuty(p));
+    return take(label,go?handoff[receiver]:home,prop,send?receiver:null)
+  }
+  return {task,onDuty}
 })();
 
 ;
@@ -2576,7 +3089,7 @@ window.OfficePodcast=(()=>{
 })();
 
 ;
-// Endless spectator mode. The staff and dialogue are fictional. No employee records or saves.
+// Endless spectator mode. All actions and dialogue are fictional. No saves.
 window.OfficeDemo=(()=>{
   'use strict';
   const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hourCycle:'h23',
@@ -2604,16 +3117,20 @@ window.OfficeDemo=(()=>{
     [990,'Подкаст «Тропами пущи»','16:30–17:30 · Разговор о природе'],
     [1125,'До эфира 15 минут','Аппаратная принимает сюжеты'],
     [1140,'Новости в 19:00','36 строк в эфирной вёрстке'],
-    [1170,'Вечер в редакции','Игры, тосты и танцы'],
-    [60,'Ночной этаж','Тихий час до рассвета'],
+    [1170,'Офисная вечеринка','Дискотека, бар и настольные игры'],
+    [1335,'Танцпол','Диджей, покер на фишки и танцы'],
+    [60,'Ночное кабаре','Два приглашённых артиста на сцене'],
+    [180,'Ночная программа','Вечеринка продолжается до пяти утра'],
+    [330,'После вечеринки','Город просыпается, редакция отдыхает'],
     [435,'Рассвет','Город и редакция просыпаются']
   ];
+  const night=m=>m>=1170||m<300;
+  const showtime=m=>(m>=1320||m<300)&&m%60<15;
   function stage(m){
+    if(night(m))return showtime(m)?['party','Ночное кабаре','Сценический номер · танцы и игры на этаже']:
+      ['party',m<300?'Ночь в редакции':'После смены','Дискотека · бар · настолки · покер на фишки'];
     if(m<420)return ['sleep','Редакция спит','Утренняя планёрка в 10:00'];
     if(m<600)return ['morning','Доброе утро','Кофе и сбор команды к 10:00'];
-    if(m>=1410)return ['sleep','Отбой','До завтра, редакция!'];
-    if(m>=1365)return ['late','Последняя партия','Кто-то уже спит, кто-то доигрывает'];
-    if(m>=1170)return ['party','После смены','Настолки, музыка и тосты'];
     if(m>=1150)return ['after','Итоги дня','В архив уходят три выпуска'];
     if(m>=910&&m<960)return ['lunch','Обеденный перерыв','В 16:00 собираем вечерний выпуск'];
     const ed=editions.find(e=>m<e.air+10);
@@ -2630,15 +3147,65 @@ window.OfficeDemo=(()=>{
     drink:['За три выпуска без накладок!','Чокнемся за монтаж!','Мне сидра, пожалуйста.','Кто откроет игристое?','За тех, кто сводил звук!','Поднимем бокалы за смену!','За команду!','Чей лимонад?'],
     dance:['Диджей, ставь отбивку!','Ноги в ритме таймкода!','Кто заказывал дискотеку?','Танцуем до конца титров!','Громче, это наш трек!','А теперь хоровод!'],
     play:['У тебя ещё два хода!','Реванш в Шнарды?','Лови бонус!','У меня зубр быстрее.','Чей ход? Я за белых!','Геймпад передай!','А кто опять выбрал медведя?','Кто в «Контур»?'],
-    late:['Всё, последняя партия.','Завтра на текстах. Спать!','Выключите свет, пожалуйста.','Будильник на девять…']
+    cards:['А я пас!','Сдавай по пять.','Показываем карты!','Хорошо блефуешь.','В этот раз я раздаю.','Играем на фишки, без денег.'],
+    board:['Кто забрал все синие фишки?','Бросай кубик!','Теперь мой ход.','Двигаю фишку.','Ход конём!','Одну партию и на танцпол.','Передай мне правила.'],
+    stroll:['Какой вид с нашего этажа!','Пройдёмся до окна?','Пошли смотреть выступление!','Покажу, где прячется кот.','Слышишь? Нашу песню включили!','Идём за лимонадом?'],
+    dj:['На танцпол, редакция!','Сейчас будет ремикс заставки.','Трек для ночной смены!','Кто заказывал диско?'],
+    cabaret:['Добрый вечер, двадцать четвёртый!','Следующий номер с веерами!','Ваши аплодисменты!']
   };
-  const goals={editor:[6,7],reporter:[3,7],producer:[7,10],studio:[2,2],montage:[14,3],design:[11,5],
-    archive:[14,9],tech:[11,2],social:[7,5],management:[12,12],admin:[9,9],finance:[11,10],
-    network:[12,8],hr:[7,13],law:[9,13]};
   const intense=['editor','reporter','producer','studio','montage','design','tech','social','archive'];
   const randomInt=n=>Math.floor(Math.random()*n);
   const title={work:'За работой',talk:'Совещается',walk:'В пути',eat:'Обедает',live:'Ведёт эфир',dance:'Танцует',play:'Играет',drink:'Поднимает тост',sleep:'Спит',podcast:'Слушает в наушниках',speaking:'Говорит в микрофон'};
-  const region={drink:[3,13],play:[12,12],dance:[7,8],eat:[2,12],sleep:[8,10]};
+  Object.assign(title,{board:'Играет в настольную игру',cards:'Играет в покер на фишки',dj:'Играет диджейский сет',
+    stroll:'Гуляет по этажу',play:'Играет на приставке',cabaret:'Выступает в кабаре'});
+  const region={drink:[2,12],play:[13,4],dance:[7,8],eat:[2,12],sleep:[8,10],cards:[13,12],board:[10,12],dj:[12,2]};
+  const performers=['Луна','Феликс'].map((name,i)=>({
+    name,id:'show'+i,team:'artist',role:i?'Артист кабаре':'Артистка кабаре',dept:'Приглашённые артисты · вымышленные персонажи',
+    x:i?2.45:1.35,y:i?1.35:2.45,dx:1,dy:1,activity:'cabaret',moving:false,until:0
+  }));
+  // Count from the start of the evening, so neither the DJ nor the tables reset at midnight.
+  function nightlife(i,day,m){
+    const evening=day-(m<300?1:0),elapsed=(m+270)%1440;
+    const seat=(i*17+evening*5+Math.floor(elapsed/25)*7)%59;
+    return seat===0?'dj':seat<=18?'dance':seat<=29?'drink':seat<=35?'cards':seat<=40?'board':seat<=45?'play':'stroll'
+  }
+  // Each group plays five short hands at its table. Reconstruct them from the
+  // Moscow time slot so a new spectator sees the same score, even after midnight.
+  function rankHand(cards){
+    const ranks=cards.map(n=>n%13+2).sort((a,b)=>b-a);
+    const sameSuit=cards.every(n=>Math.floor(n/13)===Math.floor(cards[0]/13));
+    const groups=[...new Set(ranks)].map(r=>[ranks.filter(v=>v===r).length,r])
+      .sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+    const high=ranks.join()==='14,5,4,3,2'?5:ranks[0];
+    const straight=groups.length===5&&(high===5||high-ranks[4]===4);
+    const a=groups[0][0],b=groups[1][0];
+    const kind=straight&&sameSuit?8:a===4?7:a===3&&b===2?6:sameSuit?5:straight?4:a===3?3:b===2?2:a===2?1:0;
+    const name=['старшая карта','пара','две пары','тройка','стрит','флеш','фулл-хаус','каре','стрит-флеш'][kind];
+    const values=straight?[high]:groups.map(g=>g[1]);
+    let score=kind;
+    for(let i=0;i<5;i++)score=score*15+(values[i]||0);
+    return {name,score}
+  }
+  function tables(staff,day,m){
+    const cards=staff.filter(p=>p.pastime==='cards'),board=staff.filter(p=>p.pastime==='board');
+    const elapsed=(m+270)%1440,round=1+Math.floor(elapsed%25/5);
+    let seed=((day-(m<300?1:0))*37+Math.floor(elapsed/25))>>>0;
+    const pick=n=>Math.floor(n*((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));
+    for(const p of cards)p.chips=10;
+    for(const p of board)p.points=0;
+    for(let r=1;r<=round;r++){
+      const deck=Array.from({length:52},(_,i)=>i);
+      for(const p of cards){
+        p.chips--;
+        p.hand=rankHand(Array.from({length:5},()=>deck.splice(pick(deck.length),1)[0]))
+      }
+      const best=Math.max(...cards.map(p=>p.hand.score)),winners=cards.filter(p=>p.hand.score===best);
+      cards.forEach((_,i)=>winners[i%winners.length].chips++);
+      for(const p of board){p.die=1+pick(6);p.points+=p.die}
+    }
+    for(const p of cards)p.tableLabel='Покер · '+p.hand.name+' · фишки '+p.chips;
+    for(const p of board)p.tableLabel='Настолка · бросок '+p.die+' · клетка '+p.points;
+  }
   // The two voices of a hand-off come from the desks actually involved.
   const exchanges={
     work:[
@@ -2668,7 +3235,7 @@ window.OfficeDemo=(()=>{
     for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(free(x,y))tiles.push({x,y,key:y*16+x});
     const staff=roster.map((p,i)=>({
       ...p,i,id:'demo'+i,x:0,y:0,dx:i%2?1:-1,dy:1,route:[],moving:false,working:true,until:0,
-      news:intense.includes(p.team),onDuty:['studio','tech','montage'].includes(p.team)||/Выпускающий|Шеф-редактор|по вещанию|Главный режиссёр/i.test(p.role)
+      news:intense.includes(p.team),onDuty:OfficeJobs.onDuty({...p,i})
     }));
     const podcast=OfficePodcast.create(staff,{walk,path});
     const anchor=staff.find(p=>p.team==='reporter');
@@ -2677,13 +3244,14 @@ window.OfficeDemo=(()=>{
     anchor.onCamera=true;
     const slots=new Map(),near=(p,q)=>Math.abs(p.x-q.x)+Math.abs(p.y-q.y);
     let absolute=moscow(),speed=1,now=0,lastSync=-1,phase='',day=0,m=0,edition,headline,sub,chatAt=0;
-    let reply=null,turn=0,previousLine=null,lastCue=0;
+    let reply=null,turn=0,previousLine=null,lastCue=0,acts=[],lastMinute=-1;
     const countdown=()=>phase==='rush'&&edition.air-m===1
       ?Math.ceil((day*1440+edition.air-absolute)*60-1e-6):0;
     const activity=p=>{
-      if(phase==='sleep'||phase==='morning'&&m<425+p.i*2.35||phase==='late'&&m>=1365+p.i*.73)return 'sleep';
+      if(p.team==='artist')return 'cabaret';
+      if(phase==='sleep'||phase==='morning'&&m<425+p.i*2.35)return 'sleep';
       if(phase==='lunch'||m>=900&&m<910&&!p.onDuty)return 'eat';
-      if(phase==='party'||phase==='late')return ['play','dance','drink'][(p.i+Math.floor(m/25)+day)%3];
+      if(phase==='party')return p.pastime;
       if(phase==='live'&&p.onDuty)return 'live';
       if(phase==='morning')return 'talk';
       return 'work';
@@ -2692,16 +3260,11 @@ window.OfficeDemo=(()=>{
       const what=activity(p);
       if(what==='sleep')return [[2,13],[12,14],[7,10],[13,5]][p.i%4];
       if(what==='eat')return p.i%3?[3,12]:[11,12];
+      if(what==='stroll')return [[4,4],[12,7],[7,2],[8,14],[2,8]][(p.i+Math.floor(now/11))%5];
       if(region[what])return region[what];
       if(phase==='morning')return p.i%2?[2,12]:[7,9];
-      if(['rush','live'].includes(phase)&&p.onDuty){
-        if(p===anchor)return [2,2];
-        if(p.team==='studio')return [4,4];
-        if(p.team==='tech'||p.team==='montage')return [13,2];
-        return [5,4]
-      }
-      if(phase==='plan'&&p.news)return [6,8];
-      return goals[p.team]
+      if(['rush','live'].includes(phase)&&p===anchor)return [2,2];
+      return p.job.place
     }
     // Reserve separate walkable cells. Prefer the area of a department, while keeping
     // adjacent silhouettes readable in the isometric projection.
@@ -2709,6 +3272,8 @@ window.OfficeDemo=(()=>{
       let best=Infinity,cell;
       for(const q of tiles){
         if(slots.has(q.key))continue;
+        if(phase==='party'&&q.x<=3&&q.y<=3)continue;
+        if(phase==='party'&&q.x===12&&q.y===2&&p.pastime!=='dj')continue;
         if(p.post){
           if(q.x===p.post[0]&&q.y===p.post[1]){cell=q;break}
           continue
@@ -2716,13 +3281,15 @@ window.OfficeDemo=(()=>{
         if(podcast.scene&&OfficePodcast.inSet(q.x,q.y))continue;
         const crowd=(slots.has(q.key-17)&&q.x>0?1:0)+(slots.has(q.key+17)&&q.x<15?1:0);
         const score=Math.hypot(q.x-x,q.y-y)+crowd*1.35+Math.random()*(loose?3.5:1.6);
-        if(p===anchor&&(phase==='rush'||phase==='live')&&q.x===2&&q.y===2){cell=q;break}
+        if((p===anchor&&(phase==='rush'||phase==='live')&&q.x===2&&q.y===2)||
+           (p.pastime==='dj'&&q.x===12&&q.y===2)){cell=q;break}
         if(score<best){best=score;cell=q}
       }
       if(p.cell)slots.delete(p.cell.key);
       slots.set(cell.key,p);p.cell=cell;return cell
     }
     function wait(p){
+      if(phase==='party'&&p.pastime==='stroll')return 2+Math.random()*5;
       const rush=phase==='rush'&&p.news,active=phase==='party'||phase==='lunch';
       return (rush?1.1:active?5:p.news?7:10)+Math.random()*(rush?3:active?12:19)
     }
@@ -2758,18 +3325,20 @@ window.OfficeDemo=(()=>{
         p.route=path(p,p.pending,0,!!podcast.scene&&!p.post);p.pending=null;
       }else{
         const type=activity(p);
-        if(p.post||type==='sleep'||type==='live'||p===anchor&&phase==='rush')return;
-        const visit=Math.random()<(p.news ? .48 : .29)&&!region[type];
-        const other=visit?staff.filter(q=>q!==p&&!q.post&&q.news===p.news&&!q.moving&&near(p,q)<7):[];
+        if(p.post||['sleep','live','dj','cards','board','play'].includes(type)||p===anchor&&phase==='rush')return;
+        const visit=type==='work'&&p.job.teamMate&&Math.random()<(p.news ? .48 : .29);
+        const other=visit?staff.filter(q=>q!==p&&!q.post&&q.team===p.job.teamMate&&!q.moving&&activity(q)==='work'):[];
         const peer=other[randomInt(other.length)];
         const target=peer?[peer.x,peer.y]:destination(p);
-        const dest=reserve(p,target,!peer);
+        const dest=reserve(p,target,!peer&&type!=='work');
         p.route=path(p,dest,0,!!podcast.scene);p.friend=peer;
       }
     }
     function line(p){
       if(p.post||p.team==='guest')return podcast.line(p);
       const act=activity(p);
+      if(act==='cards'&&p.hand&&Math.random()<.5)return 'У меня '+p.hand.name+'!';
+      if(act==='board'&&Math.random()<.5)return 'Выпало '+p.die+'! Я на клетке '+p.points+'.';
       const pool=act==='eat'?stages.lunch:stages[act]||stages[phase]||p[phase]||p.work;
       let index=randomInt(pool.length);
       if(pool[index]===p.say)index=(index+1)%pool.length;
@@ -2804,13 +3373,34 @@ window.OfficeDemo=(()=>{
       if(pool.length)speak(pool[randomInt(pool.length)])
     }
     function updateClock(force=false){
+      const minute=Math.floor(absolute);
+      if(!force&&minute===lastMinute)return;
+      if(speed===1&&Math.abs(minute-lastMinute)>1)force=true;
+      lastMinute=minute;
       day=Math.floor(absolute/1440);m=Math.floor(absolute-day*1440);
       const prev=phase;
       [phase,headline,sub,edition]=stage(m);
       const move=podcast.update(m,day,now,force);
+      acts=showtime(m)?performers:[];
+      const rotated=[];
+      for(const p of staff){
+        const old=p.pastime;
+        p.pastime=phase==='party'?nightlife(p.i,day,m):null;
+        if(old!==p.pastime)rotated.push(p);
+        p.job=m>=600&&m<1170?OfficeJobs.task(p,m,phase,day):null;
+        p.jobProp=p.job?.prop;
+      }
+      if(phase==='party')tables(staff,day,m);
       if(prev!==phase||force){
         locate(force||!prev);chatAt=now;reply=null;turn=0;lastCue=0;for(const p of staff)p.friend=null
       }else if(move){moveCrew();reply=null}
+      else if(rotated.length){
+        for(const p of rotated){slots.delete(p.cell.key);p.cell=null}
+        for(const p of rotated){
+          p.pending=reserve(p,destination(p));p.route=[];p.friend=null;p.until=0;
+          p.next=now+Math.random()*Math.min(3,120/speed)
+        }
+      }
     }
     function seek(minute){
       absolute=Math.floor(moscow()/1440)*1440+minute;speed=60;lastSync=-1;
@@ -2836,7 +3426,7 @@ window.OfficeDemo=(()=>{
         walk(p,dt,p.post?Math.max(2.6,speed/48):rate*Math.min(2.4,Math.max(1,speed/150)));
         p.activity=p.moving?'walk':act==='work'&&(p.until>now||p.friend&&near(p,p.friend)<=2)?'talk':act;
         if(!p.moving){
-          if(act==='sleep'||act==='live'||act==='play'||act==='eat')p.dy=1;
+          if(['sleep','live','play','eat','cards','board','dj','drink','dance'].includes(act))p.dy=1;
           if(act==='sleep')p.working=false;
         }
       }
@@ -2856,7 +3446,14 @@ window.OfficeDemo=(()=>{
     if(/^([01]\d|2[0-3]):[0-5]\d$/.test(start))seek(+start.slice(0,2)*60 + +start.slice(3));
     else updateClock(true);
     tick(0);
-    return {staff,podcast,tick,state,seek,setRate,speak,line,description:p=>p.post&&p.activity==='work'?'Съёмка подкаста':title[p.activity]||'В редакции'}
+    function description(p){
+      if(p.team==='guest'||p.team==='artist')return title[p.activity]||p.role;
+      if(p.post&&['speaking','podcast'].includes(p.activity))return title[p.activity];
+      const act=activity(p);
+      if(act==='cards'||act==='board')return p.tableLabel;
+      return (act==='work'||act==='live')&&p.job?p.job.label:title[act]||'В редакции'
+    }
+    return {staff,podcast,performers,get acts(){return acts},tick,state,seek,setRate,speak,line,description}
   }
   return {create,clock,moscow,stage,schedule}
 })();
@@ -2908,7 +3505,8 @@ window.OfficeDemo=(()=>{
   const crowd=demo?[...demo.staff,cat]:Object.values(actors);
   const pod=demo?.podcast;
   const podProps=demo&&props.filter(a=>!(a.x===0&&[10,12].includes(a.y)||a.x===3&&a.y===13||a.x===1&&a.y===11));
-  let watch=null,skyMinute=-1,watchKey='';
+  const nightProps=demo&&props.filter(a=>a.key!=='broadcast'&&a.key!=='camera');
+  let watch=null,skyMinute=-1,watchKey='',nightZone='';
   function switchMode(){
     const url=new URL(location.href);
     if(demo)url.searchParams.delete('demo');else url.searchParams.set('demo','1');
@@ -2927,9 +3525,33 @@ window.OfficeDemo=(()=>{
     $('watchPlan').onclick=$('watchInfo').onclick=watchSchedule;
     $('watchTeam').onclick=watchRoster;
     $('help').setAttribute('aria-label','О демонстрации');
-    for(const a of [...demo.staff,...pod.visitors])cast[a.id]=[a.name,a.role];
+    for(const a of [...demo.staff,...pod.visitors,...demo.performers])cast[a.id]=[a.name,a.role,a.look];
+    $('nightButton').onclick=watchNight;
     $('podButton').onclick=()=>$('podButton').getAttribute('aria-pressed')==='true'?recenter():showSet();
     follow=false
+  }
+  const zones={
+    stage:['Сцена кабаре','Костюмированный номер с веерами',0,21,294,217],
+    dance:['Танцпол','Зеркальный шар и дискотека',-22,176,425,285],
+    bar:['Бар у окна','Напитки и тосты',-318,192,319,226],
+    table:['Игротека','Покер на фишки и настольные игры',-3,350,356,226],
+    dj:['Диджейская','Музыка и приставка',306,166,320,228]
+  };
+  function focusZone(key){
+    if(!Object.hasOwn(zones,key)||demo.state().phase!=='party')return recenter();
+    const [,,x,y,w,h]=zones[key];
+    watch=null;nightZone=key;zoom=1;adjust();
+    zoom=Math.min(3.35,width/w,(height-(height<500?108:168))/h)/scale;
+    cx=x;cy=y;adjust()
+  }
+  function watchNight(){
+    show('Ночной этаж','19:30 — 05:00 · Москва');
+    note('Это вымышленная вечеринка. Все события и реплики придуманы для игры.');
+    for(const [key,[name,label]] of Object.entries(zones)){
+      const artists=key==='stage'&&!demo.acts.length;
+      choice(name,artists?'Начало в каждый полный час с 22:00 до 04:00':label,()=>{focusZone(key);close()},key===nightZone)
+    }
+    choice('Весь этаж','Общий план',()=>{recenter();close()})
   }
   function showSet(){
     if(!pod?.scene)return;
@@ -2941,6 +3563,7 @@ window.OfficeDemo=(()=>{
     $('podButton').title='Показать весь этаж'
   }
   function leaveSet(){
+    nightZone='';
     $('podButton').setAttribute('aria-pressed','false');
     $('podButton').title='Приблизить место съёмки в опенспейсе'
   }
@@ -2963,7 +3586,8 @@ window.OfficeDemo=(()=>{
   }
   function watchHud(){
     const {day,m,phase,edition,ready,speed:rate,headline,sub,live,rush}=demo.state();
-    const k=[day,m,rate,headline,paused,modal.open].join('/');
+    const tracking=watch?demo.description(watch):'';
+    const k=[day,m,rate,headline,paused,modal.open,watch?.id,tracking].join('/');
     if(k===watchKey)return;
     watchKey=k;
     const isNow=rate===1;
@@ -2977,6 +3601,14 @@ window.OfficeDemo=(()=>{
     $('watchPhase').textContent=(live?'● ЭФИР':rush?'● ПЕРЕД ЭФИРОМ':'● ДЕМО')+' · '+(isNow?'МСК':'ускорено');
     $('watchTitle').textContent=headline;
     $('watchDetail').textContent=edition&&!live?ready+' из '+edition.rows+' строк · '+sub:sub;
+    $('nightButton').hidden=phase!=='party';
+    $('nightLabel').textContent=demo.acts.length?'Кабаре · на сцене':'Ночной этаж';
+    if(nightZone&&phase!=='party')recenter();
+    if(watch){
+      $('watchTitle').textContent=watch.name;
+      $('watchDetail').textContent=tracking;
+      $('watchPhase').textContent=phase==='party'?'ИГРОВАЯ СЦЕНА':live?'● ЭФИР':rush?'ПЕРЕД ЭФИРОМ':'НАБЛЮДЕНИЕ'
+    }
     podcastHud();
     updateSky()
   }
@@ -2990,7 +3622,7 @@ window.OfficeDemo=(()=>{
     show('Расписание','Демонстрация · 24-й этаж');
     const {m,speed:rate}=demo.state();
     choice('Сейчас в Москве · '+OfficeDemo.clock(OfficeDemo.moscow()),'Вернуться к реальному времени',()=>{
-      paused=false;demo.setRate(1);close()
+      paused=false;demo.setRate(1);recenter();close()
     },rate===1);
     note('Выберите сцену. В показе минута пройдёт за секунду. Скорость меняется кнопкой рядом с часами.');
     for(const [at,label,hint] of OfficeDemo.schedule){
@@ -3002,24 +3634,47 @@ window.OfficeDemo=(()=>{
   }
   function watchRoster(){
     show('Коллеги','59 героев · 10 подразделений');
-    note('Выберите сотрудника, чтобы найти его на этаже.');
+    const search=element('input'),empty=element('small','Совпадений нет. Попробуйте другую часть имени или должности.');
+    search.type='search';search.id='staffSearch';search.autocomplete='off';search.placeholder='Имя, фамилия, должность или отдел';
+    search.setAttribute('aria-label',search.placeholder);
+    const sections=[];
+    $('body').append(search,element('small','Имена и должности из штатного списка. Портреты условны, все события и реплики вымышлены.'));
     const departments=new Set(demo.staff.map(p=>p.dept));
     for(const dept of departments){
       const group=demo.staff.filter(p=>p.dept===dept);
-      $('body').append(element('h3',dept+' · '+group.length));
+      const heading=element('h3',dept+' · '+group.length),members=[];
+      $('body').append(heading);sections.push({heading,members});
       for(const p of group){
         const b=choice('','',()=>watchPerson(p)),image=element('canvas','','face'),span=element('span');
         b.className='person';image.width=image.height=46;face(p.id,image);
-        span.append(element('strong',p.name),element('small',p.role));b.append(image,span)
+        span.append(element('strong',p.name),element('small',p.role),element('small',demo.description(p),'jobLabel'));b.append(image,span);
+        members.push([b,[p.name,p.role,p.dept].join(' ').toLowerCase().replace(/ё/g,'е')])
       }
+    }
+    $('body').append(empty);empty.hidden=true;
+    search.oninput=()=>{
+      const terms=search.value.toLowerCase().replace(/ё/g,'е').trim().split(/\s+/);
+      let total=0;
+      for(const {heading,members} of sections){
+        let visible=0;
+        for(const [b,index] of members){
+          b.hidden=!terms.every(t=>index.includes(t));
+          if(!b.hidden)visible++
+        }
+        heading.hidden=!visible;total+=visible
+      }
+      empty.hidden=total>0
     }
   }
   function watchPerson(a){
     show(a.name,a.role,a.id);note(a.dept);
+    if(a.team!=='guest'&&a.team!=='artist')$('body').append(element('small','Персонаж игры. Действия и реплики вымышлены.'));
     row('На этаже',demo.description(a),true);
+    if(a.friend&&a.job?.teamMate===a.friend.team)row('По работе',a.friend.name);
     if(a.activity!=='sleep')note('«'+(a.until>time?a.say:demo.line(a))+'»');
     choice('Следить за героем','Перетащите карту, чтобы снять фокус',()=>{
       if(a.team==='guest'&&!pod.guests.includes(a)){close();toast('Гость уже покинул этаж');return}
+      if(a.team==='artist'&&!demo.acts.includes(a)){close();toast('Выступление закончилось');return}
       leaveSet();watch=a;zoom=Math.max(1.5,zoom);if(a.activity!=='sleep')demo.speak(a);close()
     },true);
     choice('Все коллеги','',watchRoster)
@@ -3028,11 +3683,11 @@ window.OfficeDemo=(()=>{
     show('Офис круглые сутки','Демонстрация · Москва');
     note('59 героев работают с 10:00 до 19:30. Новости выходят в 13:00, 15:00 и 19:00. С 15:00 до 16:00 — обед. Дежурная группа присоединяется после выпуска.');
     note('В 11:00, 13:30 и 16:30 в опенспейсе записывают часовые подкасты с одним или двумя гостями. Нажмите на микрофон, чтобы увидеть съёмку крупно.');
-    note('После смены начинаются игры и танцы, ночью все отдыхают. Утром цикл повторяется сам. Бюджет и прогресс вашей игры не меняются.');
+    note('С 19:30 до 05:00 весь этаж на вечеринке. В меню с нотой выбирайте танцпол, сцену, бар или игротеку. Покер идёт на игровые фишки. После пяти все отдыхают. Утром цикл повторяется сам.');
     note('Кнопка у часов меняет скорость. В расписании можно выбрать сцену. Нажмите на коллегу, чтобы увидеть его должность. Пробел — пауза, F — полный экран.');
     choice('Открыть расписание','',watchSchedule,true);
     choice('Вернуться к игре','Продолжить свою смену',switchMode);
-    $('body').append(element('small','Состав отделов основан на штатном списке. Имена, реплики, действия, длительность выпусков, темы и время подкастов, гости и досуг вымышлены.'))
+    $('body').append(element('small','Имена сотрудников и должности из штатного списка. Их игровые роли, действия и реплики вымышлены. Время подкастов и длительность эфиров условны. Гости и артисты придуманы для игры.'))
   }
   function watchTick(dt){
     if(!paused){
@@ -3046,7 +3701,7 @@ window.OfficeDemo=(()=>{
       walk(cat,dt,2.4)
     }
     watchHud();
-    if(watch?.team==='guest'&&!pod.guests.includes(watch))recenter();
+    if(watch?.team==='guest'&&!pod.guests.includes(watch)||watch?.team==='artist'&&!demo.acts.includes(watch))recenter();
     if(watch){
       const [x,y]=project(watch.x,watch.y);
       cx=x;cy=y-22
@@ -3054,7 +3709,7 @@ window.OfficeDemo=(()=>{
   }
   function watchBubbles(){
     const visible=[],pad=14,top=height<500?62:81,bottom=height-(width<=585?106:104);
-    const candidates=[...demo.staff,...pod.guests].filter(p=>p===watch||p.until>time).sort((a,b)=>(b===watch)-(a===watch)||b.until-a.until);
+    const candidates=[...demo.staff,...pod.guests,...demo.acts].filter(p=>p===watch||p.until>time).sort((a,b)=>(b===watch)-(a===watch)||b.until-a.until);
     for(const p of candidates){
       let [x,y]=screen(p.u,p.v-46);y-=19;
       if(x<0||x>width||y<top||y>bottom)continue;
@@ -3090,7 +3745,7 @@ window.OfficeDemo=(()=>{
   function face(id,el){
     if(!cast[id]&&id!=='player'){el.hidden=true;return}
     el.hidden=false;
-    const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);OfficeCast.portrait(c,id,0,0,el.width)
+    const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);OfficeCast.portrait(c,demo&&cast[id]?.[2]||id,0,0,el.width)
   }
   function hud(){
     if(demo)return watchHud();
@@ -3213,6 +3868,7 @@ window.OfficeDemo=(()=>{
     // Fullscreen and orientation changes keep the current map position.
     adjust(cx===undefined);
     if(pod?.scene&&$('podButton').getAttribute('aria-pressed')==='true')showSet();
+    if(nightZone)focusZone(nightZone);
     if(modal.open)draw()
   }
   function fit(){return Math.min(width/1060,(height-64)/610)}
@@ -3233,7 +3889,7 @@ window.OfficeDemo=(()=>{
     zoom*=scale/clamp(old*n,.001,100);adjust()
   }
   function recenter(){
-    if(demo){leaveSet();watch=null;zoom=1;follow=false;adjust(true);return}
+    if(demo){leaveSet();nightZone='';watch=null;zoom=1;follow=false;adjust(true);return}
     manual=false;follow=true;zoom=1;adjust(true);
     if(width/scale<850)[cx,cy]=project(me.x,me.y)
   }
@@ -3263,6 +3919,7 @@ window.OfficeDemo=(()=>{
   }
   function demoEffects(){
     const {phase,live,rush}=demo.state();
+    if(phase==='party')return;
     if(!live)r(-19,-96,38,14,'#121a48a6');
     if(live||rush){
       const led=live?'#ff3656':'#ffb840';
@@ -3277,18 +3934,6 @@ window.OfficeDemo=(()=>{
           ctx.beginPath();ctx.moveTo(k*125,6);ctx.lineTo(k*37,72);ctx.lineTo(-k*28,59);ctx.closePath();ctx.fill()
         }
         ctx.restore()
-      }
-    }else if(phase==='party'||phase==='late'){
-      const colors=['#fc6fc2','#66efff','#ffcf4f','#7aff96','#ad73ff'];
-      for(let i=0;i<32;i++){
-        const [x,y]=project(5+i%6,6+Math.floor(i/6));
-        ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+26,y);ctx.lineTo(x,y+13);ctx.lineTo(x-26,y);ctx.closePath();
-        ctx.fillStyle=colors[(i+Math.floor(time*1.6))%5]+'44';ctx.fill()
-      }
-      for(let i=-16;i<=16;i++){
-        const y=-78+Math.abs(i)*12+Math.sin(i*.65)**2*10;
-        const col=colors[(i+20+Math.floor(time))%5];
-        r(i*24-3,y-2,7,9,col);r(i*24-1,y,3,4,'#fffada')
       }
     }
   }
@@ -3310,8 +3955,10 @@ window.OfficeDemo=(()=>{
     if(demo)demoEffects();
     else if(v.minutesLeft<10&&!v.ended&&Math.cos(time*7)>0)r(-20,-97,40,16,'#fffaae44');
     if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'back');
-    const onFloor=pod?.guests.length?crowd.concat(pod.guests):crowd;
-    order=(pod?.scene?podProps:props).concat(onFloor);
+    const party=demo?.state().phase==='party';
+    if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'back');
+    const onFloor=pod?.guests.length?crowd.concat(pod.guests):demo?.acts.length?crowd.concat(demo.acts):crowd;
+    order=(party?nightProps:pod?.scene?podProps:props).concat(onFloor);
     for(const a of onFloor){
       [a.u,a.v]=project(a.x,a.y).map(round);a.depth=a.x+a.y+.27
     }
@@ -3341,6 +3988,7 @@ window.OfficeDemo=(()=>{
     if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'front');
     if(demo)OfficeArt.lighting(ctx,demo.state().m,time);
     else crew.draw(groups,ctx);
+    if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'front');
     ctx.setTransform(dpr,0,0,dpr,0,0);
     if(demo)watchBubbles();
     else for(const a of crowd){
@@ -3627,7 +4275,10 @@ window.OfficeDemo=(()=>{
   addEventListener('blur',()=>{keys.clear();save()});
   document.addEventListener('visibilitychange',()=>{last=performance.now();save()});
   addEventListener('pagehide',save);addEventListener('resize',resize);
-  resize();hud();if(pod?.scene&&demoParam!=='1')showSet();save();draw();if(!demo&&v.ended)summary();requestAnimationFrame(loop)
+  resize();hud();if(pod?.scene&&demoParam!=='1')showSet();
+  const view=new URLSearchParams(location.search).get('view');
+  if(demo&&view)focusZone(view);
+  save();draw();if(!demo&&v.ended)summary();requestAnimationFrame(loop)
 })();
 
 </script>

@@ -9,15 +9,16 @@
 <meta name="description" content="Симулятор телередакции. Готовьте новости или наблюдайте за 59 героями круглосуточно в режиме демонстрации по московскому времени.">
 <title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
 <link rel="icon" href="sign.svg">
-<link rel="stylesheet" href="office.css?v=37">
-<script defer src="office-art.js?v=37"></script>
-<script defer src="office-cast.js?v=37"></script>
+<link rel="stylesheet" href="office.css?v=38">
+<script defer src="office-art.js?v=38"></script>
+<script defer src="office-cast.js?v=38"></script>
 <script defer src="office-crew.js?v=34"></script>
 <script defer src="office-shift.js?v=34"></script>
-<script defer src="office-roster.js?v=37"></script>
+<script defer src="office-roster.js?v=38"></script>
+<script defer src="office-jobs.js?v=38"></script>
 <script defer src="office-podcast.js?v=37"></script>
-<script defer src="office-demo.js?v=37"></script>
-<script defer src="office.js?v=37"></script>
+<script defer src="office-demo.js?v=38"></script>
+<script defer src="office.js?v=38"></script>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -42,6 +43,10 @@
 <button id="demoSwitch" title="Демонстрация по московскому времени"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v16H1zM3 5v12h18V5zM10 7l7 4-7 4zM7 20h10v2H7z"/></svg><span>Демо</span></button>
 <button id="wallet" title="Бюджет и доверие зрителей"><svg><use href="#coin"/></svg><span id="budget"></span><svg><use href="#heart"/></svg><span id="trust"></span></button><button id="help" aria-label="Как играть">?</button></div>
 </header>
+<button id="nightButton" class="block" hidden title="Выбрать зону вечеринки">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h4V4h5V3h5v15h-2v2h-5v-2h-1v-3h2v-1h4V8l-10 2v10H8v2H3v-2H2v-3h2v-1h4Z"/></svg>
+  <span><small>Игровая сцена</small><b id="nightLabel">Ночной этаж</b></span>
+</button>
 <button id="podButton" class="block" hidden title="Приблизить место съёмки в опенспейсе" aria-pressed="false">
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6v2h2v8h-2v2H9v-2H7V4h2zM4 10h2v4h2v2h8v-2h2v-4h2v5h-2v2h-2v1h-3v2h4v2H7v-2h4v-2H8v-1H6v-2H4z"/></svg>
   <span><small id="podPhase"></small><b id="podName"></b></span>

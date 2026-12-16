@@ -4,7 +4,8 @@ import {runInNewContext} from 'node:vm';
 const folder=new URL(existsSync(new URL('./office-demo.js',import.meta.url))?'./':'../dist/',import.meta.url);
 const code=f=>readFileSync(new URL(f,folder),'utf8');
 const sandbox={window:{}};
-for(const file of ['office-roster.js','office-podcast.js','office-demo.js'])runInNewContext(code(file),sandbox);
+for(const file of ['office-roster.js','office-jobs.js','office-podcast.js','office-demo.js'])runInNewContext(code(file),sandbox);
+sandbox.OfficeJobs=sandbox.window.OfficeJobs;
 const podcasts=sandbox.window.OfficePodcast;
 sandbox.OfficePodcast=podcasts;
 const {OfficeDemo:Demo,OfficeRoster:roster}=sandbox.window;
@@ -14,11 +15,12 @@ assert.equal(new Set(roster.map(a=>a.dept)).size,10);
 const lines=new Set(roster.flatMap(a=>['work','rush','live','after'].flatMap(s=>a[s])));
 assert(lines.size>=476);
 for(const a of roster){
-  assert.deepEqual(Object.keys(a).sort(),['after','dept','live','name','role','rush','team','work']);
-  assert(a.name&&!a.name.includes(' '));assert(a.team&&a.role);
+  assert.deepEqual(Object.keys(a).sort(),['after','dept','live','look','name','role','rush','team','work']);
+  assert(a.name&&a.name.includes(' '));assert(a.team&&a.role);
 }
 assert.equal(Demo.clock(Demo.moscow(Date.parse('2026-12-15T21:00:00Z'))),'00:00');
-for(const [m,want] of [[0,'sleep'],[599,'morning'],[600,'plan'],[651,'work'],[755,'rush'],[780,'live'],[790,'after'],[875,'rush'],[900,'live'],[910,'lunch'],[959,'lunch'],[960,'work'],[1115,'rush'],[1140,'live'],[1150,'after'],[1169,'after'],[1170,'party'],[1420,'sleep']]){
+assert.equal(new Set(roster.map(a=>a.look)).size,59);
+for(const [m,want] of [[0,'party'],[299,'party'],[300,'sleep'],[419,'sleep'],[420,'morning'],[599,'morning'],[600,'plan'],[651,'work'],[755,'rush'],[780,'live'],[790,'after'],[875,'rush'],[900,'live'],[910,'lunch'],[959,'lunch'],[960,'work'],[1115,'rush'],[1140,'live'],[1150,'after'],[1169,'after'],[1170,'party'],[1420,'party']]){
   assert.equal(Demo.stage(m)[0],want,'minute '+m)
 }
 const room=Demo.create(roster,{
@@ -57,17 +59,25 @@ for(let i=0;i<3*1440;i++){
     assert(a.activity);
     if(m===900)assert.equal(a.activity,a.onDuty?'live':'eat');
     if(m===935)assert.equal(a.activity,'eat');
-    if(m===30)assert.equal(a.activity,'sleep');
-    if(m===419||m===1409)beds.set(a.i,a.cell.key);
-    if(m===420||m===1410)assert.equal(a.cell.key,beds.get(a.i));
+    if(m>=600&&m<1170)assert(a.job.label&&a.job.prop&&a.job.place.length===2);
+    if(m===330)assert.equal(a.activity,'sleep');
+    if(m===419)beds.set(a.i,a.cell.key);
+    if(m===420)assert.equal(a.cell.key,beds.get(a.i));
+    if(phase==='party')assert(a.pastime&&a.activity!=='sleep');
     if(m===1200)turns.add(a.activity)
   }
+  if(phase==='party'){
+    assert.equal(room.staff.filter(a=>a.pastime==='dj').length,1);
+    assert.equal(room.staff.filter(a=>a.pastime==='cards').reduce((n,a)=>n+a.chips,0),60);
+    assert(room.staff.filter(a=>a.pastime==='board').every(a=>a.die>=1&&a.die<=6&&a.points>=a.die));
+  }
+  assert.equal(room.acts.length,(m<300||m>=1320)&&m%60<15?2:0);
   if(phase==='live'&&edition.air===m)sessions.push(edition.rows);
   room.tick(1/15);
 }
 assert.equal(room.state().day,start+3);
 assert.deepEqual(sessions,[17,15,36,17,15,36,17,15,36]);
-assert.deepEqual(turns,new Set(['play','dance','drink']));
+assert.deepEqual(turns,new Set(['play','dance','drink','cards','board','stroll','dj']));
 assert.deepEqual(guestCounts,new Set([1,2]));
 assert.equal(lengths.size,9);
 assert([...lengths.values()].every(n=>n===60));
