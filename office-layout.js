@@ -6,12 +6,12 @@ window.OfficeLayout=(()=>{
   const ease=n=>n*n*(3-2*n);
   // x, y, destination x/y, start/end fraction, optional backstage storage
   const lounge=[
-    [0,10,0,8,.02,.28],[1,11,1,9,.12,.38],[0,12,0,14,.18,.42],
+    [0,10,0,8,.02,.28],[1,11,1,9,.12,.38],[0,15,0,14,.18,.42],
     [5,13,5,14,.05,.38],[4,15,5,15,.31,.59]
   ];
   const tracks={
     day:[],
-    podcast:[...lounge,[3,13,4,14,.03,.35],[1,14,1.42,14,.21,.56]],
+    podcast:[...lounge.map(t=>t[1]===10||t[1]===11?[...t,true]:t),[3,13,4,14,.03,.35],[1,14,1.42,14,.21,.56,true]],
     news:[
       [0,4,0,3,.12,.56],[4,0,3,0,.19,.61],[2.84,2.84,2.63,2.63,0,.46],
       [3,5,2,5,.24,.8],[5,3,5,2,.34,.86],
@@ -21,8 +21,7 @@ window.OfficeLayout=(()=>{
       ...lounge,[2.84,2.84,1,1,0,.31,true],
       [3,5,1,5,.04,.45],[5,3,5,1,.08,.51],[0,4,0,3,.22,.48],[4,0,3,0,.13,.43],
       [3,8,3,7,.13,.55],[3,9,3,8,.22,.67],[6,11,6,12,.06,.33],[6,10,6,11,.16,.51],
-      [10,9,10,10,.17,.48],[13,6,13,5,.03,.55],[10,6,10,7,.12,.52],
-      [10,13,10,14,.15,.57],[12,13,13,13,.1,.52]
+      [10,9,10,10,.17,.48],[12,10,12,10.45,.1,.52,true]
     ]
   };
   function plan(minute,time=0,demo=true){
@@ -46,7 +45,7 @@ window.OfficeLayout=(()=>{
     return {minute,mode,phase,shot,progress};
   }
 
-  function create(props,project,baseFree){
+  function create(props,project,baseFree,canStep=OfficeRooms.canStep){
     const scenes={};
     for(const [mode,list] of Object.entries(tracks)){
       const closed=new Set();
@@ -65,7 +64,7 @@ window.OfficeLayout=(()=>{
         const id=x+','+y;
         if(!baseFree(x,y)||closed.has(id)||cells.has(id))continue;
         cells.add(id);
-        queue.push([x-1,y],[x+1,y],[x,y-1],[x,y+1]);
+        for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(canStep(x,y,a,b))queue.push([a,b]);
       }
       scenes[mode]={cells,moving,fixed:props.filter(p=>!moving.some(q=>q.src===p))};
     }

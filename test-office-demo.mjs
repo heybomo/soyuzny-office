@@ -4,10 +4,40 @@ import {runInNewContext} from 'node:vm';
 const folder=new URL(existsSync(new URL('./office-demo.js',import.meta.url))?'./':'../dist/',import.meta.url);
 const code=f=>readFileSync(new URL(f,folder),'utf8');
 const sandbox={window:{}};
-for(const file of ['office-roster.js','office-jobs.js','office-podcast.js','office-demo.js'])runInNewContext(code(file),sandbox);
+for(const file of ['office-roster.js','office-jobs.js','office-podcast.js','office-events.js','office-demo.js'])runInNewContext(code(file),sandbox);
 sandbox.OfficeJobs=sandbox.window.OfficeJobs;
 const podcasts=sandbox.window.OfficePodcast;
 sandbox.OfficePodcast=podcasts;
+sandbox.OfficeEvents=sandbox.window.OfficeEvents;
+const programmes=[
+  ['Факты на стол','Аббас Джума'],
+  ['Политика','Георгий Асатрян'],
+  ['История с Романом Гальпериным','Роман Гальперин'],
+  ['Будем знакомы','Анна Миско']
+];
+assert.deepEqual(Array.from(podcasts.programs,p=>[p.name,p.presenter]),programmes);
+const slots=[660,810,990], castBySlot=slots.map(()=>new Set()), guestIds=new Set();
+const allowedCounts=[[1],[1],[0],[1,2]];
+const observedCounts=programmes.map(()=>new Set());
+// Use a fixed calendar sample so a short run's random draw cannot make this test flaky.
+for(let day=20000;day<20028;day++){
+  for(const [slot,at] of slots.entries()){
+    const scene=podcasts.at(at,day);
+    assert.equal(scene.i,(day*slots.length+slot)%programmes.length);
+    assert.deepEqual([scene.name,scene.presenter],programmes[scene.i]);
+    const picks=Array.from(scene.cast);
+    assert.equal(picks.length,scene.count);
+    assert(allowedCounts[scene.i].includes(scene.count),scene.name+' guests on day '+day);
+    observedCounts[scene.i].add(scene.count);
+    assert.equal(new Set(picks).size,picks.length);
+    assert.deepEqual(Array.from(podcasts.at(at+59,day).cast),picks);
+    for(const i of picks)guestIds.add(i);
+    if(picks.length)castBySlot[slot].add([...picks].sort().join(','));
+  }
+}
+assert.deepEqual(observedCounts.map(set=>[...set].sort()),allowedCounts);
+assert.deepEqual(guestIds,new Set([0,1,2,3,4,5]));
+assert(castBySlot.every(options=>options.size>1));
 const {OfficeDemo:Demo,OfficeRoster:roster}=sandbox.window;
 assert.equal(roster.length,59);
 assert.equal(new Set(roster.map(a=>a.name)).size,59);
@@ -29,17 +59,61 @@ const room=Demo.create(roster,{
   path:(p,q)=>[q],walk(p){p.moving=false;const dest=p.route.shift();if(dest){p.x=dest.x;p.y=dest.y}}
 },'00:00');
 const start=room.state().day;
+const {visitors}=room.podcast;
+assert.equal(visitors.length,6);
+assert.equal(new Set(visitors.map(p=>p.name)).size,visitors.length);
+assert.equal(new Set(visitors.map(p=>p.look)).size,visitors.length);
+for(const [i,p] of visitors.entries()){
+  assert.equal(p.look,'guest'+i);
+  assert.equal(p.team,'guest');
+  assert.match(p.dept,/вымышленный гость/i);
+  assert(!room.staff.some(a=>a.name===p.name));
+}
+const historyHost=room.staff.find(a=>a.name===programmes[2][1]);
+assert(historyHost);
+const eventIds=['leak','blast','fire','outbreak'], stages=['alarm','action','victory'];
+const days=Array.from({length:3},()=>({incidents:[],air:[],recorded:[]}));
+let currentIncident=null;
+const rotation=[];
 room.setRate(900);
-const sessions=[],turns=new Set(),beds=new Map(),lengths=new Map(),guestCounts=new Set();
-for(let i=0;i<3*1440;i++){
-  const {m,phase,edition,day}=room.state();
+const sessions=[],turns=new Set(),beds=new Map(),lengths=new Map();
+for(let i=0;i<days.length*1440;i++){
+  const {m,phase,edition,day,incident}=room.state();
+  const daily=days[Math.floor(i/1440)];
   assert.equal(m,i%1440);
   assert.equal(day,start+Math.floor(i/1440));
   assert.equal(new Set(room.staff.map(a=>a.cell.key)).size,59);
   const {scene,guests,crew,host}=room.podcast;
   assert(guests.length<=2);
+  const helpers=room.staff.filter(a=>a.response);
+  if(incident===null){
+    assert.equal(helpers.length,0,'released responders at '+m);
+    currentIncident=null;
+  }else{
+    assert(incident&&eventIds.includes(incident.id),'unknown event at '+m);
+    assert(stages.includes(incident.stage),'unknown stage at '+m);
+    assert.equal(helpers.length,2,incident.id+' at '+m);
+    for(const p of helpers){
+      assert(!p.onDuty&&!p.post&&p!==host&&!crew.includes(p),'double booking '+p.name+' at '+m);
+    }
+    if(!currentIncident||currentIncident.id!==incident.id||currentIncident.day!==day){
+      currentIncident={day,id:incident.id,sequence:[]};
+      daily.incidents.push(currentIncident);
+    }
+    const sequence=currentIncident.sequence;
+    if(sequence.at(-1)!==incident.stage)sequence.push(incident.stage);
+  }
   if(scene){
     assert(!['rush','live','lunch'].includes(phase));
+    assert.deepEqual([scene.name,scene.presenter],programmes[scene.i]);
+    assert.equal(host.look,'presenter'+scene.i);
+    if(scene.i===2){
+      assert.equal(host,historyHost);
+      assert.equal(guests.length,0,'History is a solo programme');
+      assert.equal([...room.staff,...room.podcast.extras].filter(p=>p.name===historyHost.name||p.look==='presenter2').length,1);
+    }else{
+      assert(room.podcast.extras.includes(host));
+    }
     assert(crew.every(p=>p.cell.x===p.post[0]&&p.cell.y===p.post[1]));
     assert(!room.staff.some(p=>!p.post&&podcasts.inSet(p.cell.x,p.cell.y)));
     if(scene.phase==='setup')assert.equal(guests.length,0);
@@ -49,7 +123,13 @@ for(let i=0;i<3*1440;i++){
       lengths.set(key,(lengths.get(key)||0)+1);
       assert.equal(scene.start+scene.minutes,m);
       assert.equal(guests.length,scene.count);
-      guestCounts.add(guests.length);
+      assert(allowedCounts[scene.i].includes(guests.length),scene.name+' guests at '+m);
+      if(scene.minutes===0){
+        daily.recorded.push(scene.start);
+        rotation.push(scene.i);
+      }
+      assert.equal(new Set(guests.map(g=>g.name)).size,guests.length);
+      for(const [j,g] of guests.entries())assert.equal(g,visitors[scene.cast[j]]);
       assert(guests.every(g=>g.team==='guest'&&!room.staff.includes(g)));
       assert([host,...guests].every(p=>['speaking','podcast'].includes(p.activity)));
       assert.equal(new Set([host,...guests].map(p=>p.x+','+p.y)).size,guests.length+1)
@@ -72,16 +152,26 @@ for(let i=0;i<3*1440;i++){
     assert(room.staff.filter(a=>a.pastime==='board').every(a=>a.die>=1&&a.die<=6&&a.points>=a.die));
   }
   assert.equal(room.acts.length,(m<300||m>=1320)&&m%60<15?2:0);
-  if(phase==='live'&&edition.air===m)sessions.push(edition.rows);
+  if(phase==='live'&&edition.air===m){
+    sessions.push(edition.rows);
+    daily.air.push(m);
+  }
   room.tick(1/15);
 }
-assert.equal(room.state().day,start+3);
+assert.equal(room.state().day,start+days.length);
+assert.deepEqual(rotation,Array.from({length:days.length*slots.length},(_,i)=>(start*slots.length+i)%programmes.length));
+for(const [i,daily] of days.entries()){
+  assert.deepEqual(daily.recorded,slots);
+  assert.deepEqual(daily.air,[780,900,1140]);
+  assert.equal(daily.incidents.length,4,'incidents on day '+i);
+  assert.deepEqual(new Set(daily.incidents.map(e=>e.id)),new Set(eventIds));
+  for(const event of daily.incidents)assert.deepEqual(event.sequence,stages,event.id+' on day '+i);
+}
 assert.deepEqual(sessions,[17,15,36,17,15,36,17,15,36]);
 assert.deepEqual(turns,new Set(['play','dance','drink','cards','board','stroll','dj']));
-assert.deepEqual(guestCounts,new Set([1,2]));
 assert.equal(lengths.size,9);
 assert([...lengths.values()].every(n=>n===60));
-for(const at of [660,810,990]){
+for(const at of slots){
   for(const [delta,want] of [[-15,'setup'],[-5,'arrival'],[0,'recording'],[59,'recording'],[60,'wrap'],[65,undefined]]){
     room.seek(at+delta);room.tick(0);
     assert.equal(room.podcast.scene?.phase,want)
@@ -94,4 +184,4 @@ assert.equal(room.state().headline,'До эфира 10 сек');
 assert(room.staff.some(p=>p.say?.startsWith('Десять секунд!')));
 room.tick(.1,Date.parse('2026-12-17T10:00:00Z'));
 assert.equal(room.state().phase,'live');
-console.log('PASS Moscow clock, 59 roles, '+lines.size+' lines, three days, nine broadcasts, nine hour-long podcasts, one or two guests, lunch, parties and sleep');
+console.log('PASS Moscow clock, 59 roles, '+lines.size+' lines, three days, nine broadcasts, nine hour-long recordings, four rotating presenters, solo History and one or two fictional guests in the other programmes, twelve three-stage incidents with two available helpers, lunch, parties and sleep');

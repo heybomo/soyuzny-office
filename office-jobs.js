@@ -4,9 +4,9 @@ window.OfficeJobs=(()=>{
   'use strict';
   const rooms={
     desk:[5,8],board:[2,6],field:[3,7],plan:[7,8],edit:[8,6],studio:[4,4],
-    host:[2,2],camera:[4,5],control:[12,3],cut:[14,3],art:[12,5],web:[9,5],
-    archive:[14,9],front:[8,14],office:[9,10],staff:[7,12],accounts:[11,10],
-    legal:[10,14],meeting:[12,11],network:[13,8],director:[13,13],tech:[11,2]
+    host:[2,2],camera:[4,5],control:[4,2],cut:[2,7],art:[2,9],web:[6,8],
+    archive:[7,1],front:[13,3],office:[14,2],staff:[8,14],accounts:[9,2],
+    legal:[8,3],meeting:[9,11],network:[6,4],director:[13,2],tech:[4,2]
   };
   const handoff={
     editor:'edit',producer:'plan',reporter:'field',studio:'camera',montage:'cut',tech:'control',
@@ -117,6 +117,7 @@ window.OfficeJobs=(()=>{
     if(!j)return take('Сверяет план с руководителем',handoff[p.team]||'plan','tablet','management');
     const air=m<790?780:m<910?900:1140;
     const mark=air===780?'13:00':air===900?'15:00':'19:00';
+    if(p.onCamera&&phase==='work'&&air-m>30&&air-m<=40)return take('Готовится в гримёрной к выпуску в '+mark,[13,7],'reporter');
     if(p.onCamera&&phase==='rush')return take('Репетирует подводки к '+mark,'host','reporter','editor');
     if(p.onCamera&&phase==='live')return take('Ведёт новости в '+mark,'host','reporter');
     const {steps,partner,prop,home}=j;

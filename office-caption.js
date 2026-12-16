@@ -6,6 +6,8 @@ window.OfficeCaption=(()=>{
   const lower=s=>s[0].toLowerCase()+s.slice(1);
   const lens=['общий план','камера слева','камера справа'];
   const findAngle=['Оператор ищет общий план','Оператор ищет ракурс слева','Оператор ищет ракурс справа'];
+  const programme=scene=>'«'+(scene.short||scene.name)+'»';
+  const presenterRole=scene=>scene.i===3?'Ведущая':'Ведущий';
   const roles={
     editor:'Редактор',producer:'Продюсер',reporter:'Репортёр',operator:'Оператор',
     artist:'Дизайнер',montage:'Монтажёр',host:'Ведущая',makeup:'Гримёр',sound:'Звукорежиссёр'
@@ -46,6 +48,14 @@ window.OfficeCaption=(()=>{
       const activity=watch.team==='artist'?'cabaret':watch.pastime;
       return [partyRoles[activity]||'Вечеринка',watch.moving?'Переходит в другую зону':demo.description(watch),'party'];
     }
+    const pod=demo.podcast,scene=pod.scene;
+    // One presenter also has a staff job. Only switch their caption on set.
+    if(scene&&watch===pod.host){
+      const task=scene.i===2?{setup:'Отбирает архивные находки',arrival:'Сверяет даты на карточках',
+        recording:'Показывает архивные находки',wrap:'Закрывает картотеку'}:{setup:'Сверяет вопросы с редакцией',arrival:'Встречает гостей',
+        recording:watch.activity==='speaking'?'Задаёт вопрос':'Слушает ответ',wrap:'Благодарит гостей'};
+      return [presenterRole(scene)+' · '+programme(scene),task[scene.phase],'podcast',scene.presenter||watch.name];
+    }
     const job=watch.job?.label;
     const onBreak=watch.activity==='eat'||s.phase==='lunch'||(s.m>=900&&s.m<910&&!watch.onDuty);
     let task=onBreak?'Обедает с коллегами':job||demo.description(watch);
@@ -57,24 +67,29 @@ window.OfficeCaption=(()=>{
 
   function podcast(demo,s,layout){
     const pod=demo.podcast,scene=pod.scene,shot=layout.shot||0;
+    const title=programme(scene);
     if(scene.phase==='setup'){
       const task=layout.progress<.34?'Команда освобождает площадку':
-        layout.progress<.67?'Ставят кресла и микрофоны':findAngle[shot];
-      return ['Подкаст в '+clock(scene.start),task,'setup'];
+        layout.progress<.67?(scene.i===2?'Готовят картотеку и свет':'Ставят кресла и микрофоны'):findAngle[shot];
+      return [title+' · '+clock(scene.start),task,'setup'];
     }
     if(scene.phase==='arrival'){
+      if(scene.i===2)return [title+' · '+clock(scene.start),'Проверяют свет на документах','setup'];
       const arrival=scene.count===1?'Встречают гостя у лифта':'Встречают гостей у лифта';
-      return ['Перед записью',pod.guests.some(g=>g.moving)?arrival:'Проверяют звук в наушниках','setup'];
+      return [title+' · '+clock(scene.start),pod.guests.some(g=>g.moving)?arrival:'Проверяют звук в наушниках','setup'];
     }
     if(scene.phase==='wrap'){
-      return ['Подкаст записан',pod.guests.length?'Продюсер провожает гостей':
+      if(scene.i===2)return [title+' · финал','Возвращают находки в архив','wrap'];
+      return [title+' · финал',pod.guests.length?'Продюсер провожает гостей':
         scene.minutes<63?'Сохраняют аудиодорожки':'Убирают кресла и камеры','wrap'];
     }
+    if(scene.i===2)return [title+' · запись','Ведущий показывает архивные находки','podcast',lens[shot]];
     const guest=pod.guests.find(g=>g.activity==='speaking');
-    const activity=guest?guest.role+' отвечает на вопрос':
-      pod.host.activity==='speaking'?'Ведущая задаёт вопрос':
+    if(guest)return [title+' · '+guest.dept.split(' · ')[0],guest.name+' · '+guest.role,'podcast','Вымышленный гость'];
+    const activity=
+      pod.host.activity==='speaking'?presenterRole(scene)+' задаёт вопрос':
       ['Обе камеры пишут разговор','Звукорежиссёр следит за уровнем звука','Продюсер отмечает фразы для анонса'][Math.floor(s.now/8)%3];
-    return ['Запись · '+lens[shot],activity,'podcast'];
+    return [title+' · запись',activity,'podcast',lens[shot]];
   }
 
   function party(demo,s,layout,zone){
@@ -143,29 +158,51 @@ window.OfficeCaption=(()=>{
     bar.append(stamp,headline,name,detail);
     const mission=document.getElementById('mission'),info=document.getElementById('watchInfo');
     const role=document.getElementById('role');
-    let key='',lastView;
+    let key='',lastView,announced='',briefUntil=0;
+    // The shift's button still goes to a colleague. Automatic notices borrow
+    // its caption only briefly, regardless of the simulation playback rate.
+    function showIncident(incident,focus,demo,s,watch,layout){
+      if(!incident){announced='';return false}
+      if(watch)return false;
+      if(focus)return true;
+      if(s?.live||demo?.podcast.scene?.phase==='recording'||
+        layout?.mode==='news'&&layout.phase==='ready')return false;
+      if(demo)return true;
+      const now=performance.now();
+      if(announced!==incident.id){
+        announced=incident.id;
+        briefUntil=now+3500;
+      }
+      return now<briefUntil;
+    }
     function write(node,text){
       if(node.textContent!==text)node.textContent=text;
     }
-    update=({demo,v,watch,layout={},paused,nightZone})=>{
+    update=({demo,v,watch,layout={},paused,nightZone,incident,incidentFocus})=>{
       const button=demo?info:mission;
       if(bar.parentElement!==button){
         bar.parentElement?.classList.remove('has-caption');
         button.classList.add('has-caption');button.append(bar);
       }
       const s=demo?.state(),m=s?.m??layout?.minute;
+      const notice=showIncident(incident,incidentFocus,demo,s,watch,layout);
+      const scene=demo?.podcast.scene;
       // Use simulation time even at 900×. Do not rebuild captions each frame.
       const next=[m===undefined?'':Math.floor(m),s?.day,s?.speed,s?.headline,Math.floor((s?.now||0)*4),
         watch?.id,watch?.activity,layout?.mode,layout?.phase,layout?.shot,Math.floor((layout?.progress||0)*3),
+        scene?.i,scene?.phase,notice,incident?.id,incident?.stage,incident?.title,incident?.detail,
         paused,nightZone].join('/');
       if(next===key&&lastView===v)return;
       key=next;lastView=v;
-      const [title,note,phase,person]=demo?story(demo,s,watch,layout||{},nightZone):campaign(v,layout,role?.textContent);
-      const hint=person?person+' · '+watch.role+' · '+note:'';
+      const [title,note,phase,aside]=notice?[incident.title,incident.detail,incident.stage]:
+        demo?story(demo,s,watch,layout||{},nightZone):campaign(v,layout,role?.textContent);
+      const hint=notice&&!demo?v.objective.label:notice?'':
+        watch&&aside?aside+' · '+watch.role+' · '+note:
+        scene&&!watch?'«'+scene.name+'»'+(scene.presenter?' · '+scene.presenter:''):'';
       if(bar.title!==hint)bar.title=hint;
       write(stamp,demo?clock(s.m):v.time);
       write(headline,title);
-      write(name,person||'');
+      write(name,aside||'');
       write(detail,note);
       const mode=paused?'pause':phase;
       if(bar.dataset.mode!==mode)bar.dataset.mode=mode;

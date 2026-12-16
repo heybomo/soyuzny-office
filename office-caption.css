@@ -28,6 +28,9 @@
 .office-caption:is([data-mode="setup"],[data-mode="rush"],[data-mode="pause"]) {--signal:#ffdf82}
 .office-caption[data-mode="party"] {--signal:#f6a0ff;background-color:#551662}
 .office-caption:is([data-mode="quiet"],[data-mode="wrap"]) {--signal:#b4caff}
+.office-caption[data-mode="alarm"] {--signal:#ff998b;background-color:#632e4f}
+.office-caption[data-mode="action"] {--signal:#ffcf74}
+.office-caption[data-mode="victory"] {--signal:#84f7c0}
 .office-caption time {
   display:flex;
   align-items:center;
@@ -51,6 +54,12 @@
 .office-caption[data-mode="pause"] time::before {
   border-radius:0;
   background:linear-gradient(to right,currentColor 33%,transparent 33% 67%,currentColor 67%);
+}
+.office-caption[data-mode="alarm"] time::before {
+  height:10px;
+  width:3px;
+  border-radius:0;
+  background:linear-gradient(currentColor 60%,transparent 60% 75%,currentColor 75%);
 }
 .oc-head,.oc-name {
   font-size:16px;

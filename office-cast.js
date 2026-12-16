@@ -74,12 +74,17 @@ window.OfficeCast=(()=>{
   }
   // Visitors have their own wardrobe and portraits, independent of the staff roster.
   Object.assign(types,{
-    guest0:[1,['#562947','#91353e','#cf5732','#ffb76a'],teal,gold,'editor','editor'],
-    guest1:[2,raven,mango,ice,'operator','montage'],
-    guest2:[3,['#71415d','#c98662','#f7c28e','#fff4ba'],types.host[2],aqua,'host','artist'],
-    guest3:[0,silver,['#422949','#603659','#855881','#cf88ac'],cream,'producer','producer'],
-    guest4:[0,['#241d46','#503877','#7a50a3','#e095f8'],mint,lemon,'artist','reporter'],
-    guest5:[1,types.sound[1],berry,white,'montage','player'],
+    // Fictional guests and hosts. Tailoring and hair are independent from job props.
+    guest0:[1,['#562947','#91353e','#cf5732','#ffb76a'],teal,gold,'producer','part','folder'],
+    guest1:[2,raven,mango,ice,'producer','montage','tablet'],
+    guest2:[3,['#71415d','#c98662','#f7c28e','#fff4ba'],types.host[2],aqua,'host','artist','book'],
+    guest3:[0,silver,['#422949','#603659','#855881','#cf88ac'],cream,'producer','producer','script'],
+    guest4:[0,['#241d46','#503877','#7a50a3','#e095f8'],mint,lemon,'editor','reporter','tablet'],
+    guest5:[1,types.sound[1],berry,white,'producer','player','script'],
+    presenter0:[0,['#392231','#57293a','#8e4533','#e38d55'],['#48162b','#732039','#a3314f','#e86272'],ice,'producer','wave','cue'],
+    presenter1:[2,navy,['#222055','#363585','#514fde','#8996ff'],gold,'producer','part','tablet'],
+    presenter2:[1,['#654237','#93603e','#bc8651','#efbe80'],['#643126','#9f5128','#d18b2d','#fabe51'],jade[2],'producer','crop','book'],
+    presenter3:[1,['#621f40','#a02d46','#d75039','#ff965c'],['#063a58','#007779','#00c4b8','#74ffe2'],cream,'host','host','script'],
     // Two adult theatre performers. These are separate from the newsroom and its visitors.
     show0:[2,['#6d1f42','#a03351','#de5461','#ffa661'],['#481957','#89227c','#cf45a1','#ff99dc'],gold,'host','host'],
     show1:[1,raven,['#17152f','#292844','#38426b','#657bad'],aqua,'producer','producer']
@@ -123,7 +128,8 @@ window.OfficeCast=(()=>{
       eat=activity==='eat',drink=activity==='drink',talk=activity==='talk'||activity==='stroll',live=activity==='live',
       speaking=activity==='speaking',podcast=speaking||activity==='podcast',
       cards=activity==='cards',board=activity==='board',dj=activity==='dj',
-      seated=sleep||play||eat||podcast||cards||board,
+      history=person==='presenter2'&&podcast,
+      seated=sleep||play||eat||(podcast&&!history)||cards||board,
       [dark,mid,lit,shine]=hair, [deep,low,cloth,high]=jacket,
       brisk=['intern','crew','field','stage','cut'].includes(person),
       steady=['anchor','driver','coord','copy','archive'].includes(person),
@@ -145,7 +151,7 @@ window.OfficeCast=(()=>{
         }
         return;
       }
-      const chino=id==='producer'||id==='operator';
+      const chino=(id==='producer'||id==='operator')&&!person.startsWith('guest')&&!person.startsWith('presenter');
       for(const side of [1,-1]){
         const phase=(f+(side===1?0:4))%8;
         const lift=dance||show?(f===(side===1?1:3)?4:0):moving?Math.max(0,[3,2,0,0,0,0,1,2][phase]-(steady?1:0)):0;
@@ -240,15 +246,24 @@ window.OfficeCast=(()=>{
           }
           for(let j=0;j<4;j++)dot(x-7+5*j,-8+(f+j)%3,white);
         }
-      }else if(person.startsWith('guest')){
-        // A contrast scarf, pocket square, pearl pendant, bow tie, brooch or varsity stripes.
+      }else if(person.startsWith('guest')||person.startsWith('presenter')){
+        // Woven lapels and the visible top of the shirt sit above the studio table.
+        if(!skirt){
+          r(-2,-19,5,8,white);r(-1,-18,3,2,accent);r(0,-16,1,5,accent);
+          r(-5,-16,3,1,cream);dot(-4,-17,white);
+          for(const d of [-1,1])line(4*d,-19,2*d,-14,high);
+        }
         switch(person){
-          case 'guest0':r(-5,-19,10,3,'#ec643d');r(-4,-18,8,1,gold);r(-4,-16,3,4,scarlet);dot(-3,-13,lemon);break;
-          case 'guest1':r(-2,-18,5,8,teal[1]);r(-2,-16,5,1,ice);r(3,-15,3,1,cream);dot(4,-16,white);break;
+          case 'guest0':r(-1,-18,3,5,'#ec643d');r(-1,-17,3,1,gold);r(-1,-14,3,1,gold);break;
+          case 'guest1':r(-2,-18,5,7,teal[1]);r(-2,-16,5,1,ice);r(3,-15,3,1,cream);dot(4,-16,white);break;
           case 'guest2':line(-3,-18,0,-15,cream);line(3,-18,0,-15,cream);box(-1,-15,3,3,low);dot(0,-14,aqua);break;
           case 'guest3':box(-4,-18,4,4,ink);box(1,-18,4,4,ink);r(-3,-17,7,2,scarlet);dot(0,-17,gold);break;
           case 'guest4':box(-5,-16,5,5,deep);r(-3,-16,1,5,lemon);r(-5,-14,5,1,gold);dot(-3,-14,white);break;
-          case 'guest5':r(-4,-12,9,1,cream);r(-4,-10,9,1,cream);r(0,-17,1,6,deep);break;
+          case 'guest5':r(-1,-18,3,6,teal[1]);r(-1,-15,3,1,aqua);r(3,-16,2,2,gold);break;
+          case 'presenter0':r(-1,-18,3,6,night);line(-1,-14,1,-16,ice);r(-5,-16,3,1,gold);break;
+          case 'presenter1':r(-1,-18,3,6,gold);r(-1,-16,3,1,lemon);r(3,-16,2,3,ice);break;
+          case 'presenter2':r(-2,-18,5,7,'#3b3448');r(-3,-19,7,2,night);dot(-4,-16,gold);dot(4,-16,gold);break;
+          case 'presenter3':r(-2,-18,5,6,cream);line(-2,-18,0,-15,low);line(2,-18,0,-15,low);box(-1,-15,3,3,gold);dot(0,-14,white);break;
         }
       }
       g.restore();
@@ -324,6 +339,13 @@ window.OfficeCast=(()=>{
       }else if(dance){
         const beat=(f+(d<0?2:0))%4;
         x=d*[14,14,12,13][beat];y=[-19,-26,-20,-14][beat];
+      }else if(history){
+        // The solo presenter holds the spine with one hand and gestures with the other.
+        if(d<0){x=-9;y=(speaking?[-13,-14,-13,-12]:[-13,-13,-14,-13])[f]}
+        else{
+          x=(speaking?[11,15,16,13]:[9,11,13,10])[f];
+          y=(speaking?[-14,-19,-25,-19]:[-12,-15,-17,-14])[f];
+        }
       }else if(speaking){
         x=d>0?[10,13,16,14][f]:[-9,-10,-11,-10][f];
         y=d>0?[-13,-18,-22,-17][f]:[-12,-14,-13,-12][f];
@@ -344,11 +366,22 @@ window.OfficeCast=(()=>{
       r(x-2,y-2,4,2,deep);
       if(id==='player'||skirt)r(x-2,y-2,4,1,white);
       function hand(){
-        if(hold)tool(x,y);
+        if(history&&d<0)historyBook(x,y);
+        else if(hold)tool(x,y);
         box(x-2,y-1,5,5,ink);r(x-1,y,3,3,show?ice:skinMid);r(x-1,y,2,2,show?white:light);
       }
-      if((hold||show&&!fan&&d===1)&&!back)nearHand=hand;
+      if((hold||show&&!fan&&d===1||history&&d<0)&&!back)nearHand=hand;
       else hand();
+    }
+    function historyBook(x,y){
+      box(x-8,y-7,17,9,ink);
+      for(const d of [-1,1]){
+        const left=x+(d<0?-7:1);
+        r(left,y-6,7,7,teal[0]);r(left,y-6,7,6,jade[1]);
+        r(left,y-7,7,2,cream);r(left,y-5,7,1,gold);
+        r(left+2,y-3,3,1,lemon);dot(left+3,y-4,gold);
+      }
+      r(x,y-6,1,6,teal[0]);r(x+4,y-7,2,4,scarlet);dot(x+4,y-4,cream);
     }
     function tool(x,y){
       if(drink){
@@ -490,7 +523,7 @@ window.OfficeCast=(()=>{
       }
     }
     function eyes(){
-      const glasses=['editor','copy','design','archive','fact','intern','guest0','guest3'].includes(person);
+      const glasses=['editor','copy','design','archive','fact','intern','guest0','guest3','presenter1'].includes(person);
       for(const d of [-1,1]){
         const x=d*4;
         if(!blink){
@@ -523,6 +556,14 @@ window.OfficeCast=(()=>{
           r(-4,5,9,1,mid);r(-3,4,7,1,dark);r(-5,5,2,2,dark);r(4,5,2,2,dark);
         }
       }
+      if(person==='presenter2'){
+        // A close beard with a broken, light cheek line and a short chin.
+        for(const d of [-1,1]){
+          line(7*d,3,4*d,7,mid,1);line(5*d,6,3*d,8,dark,1);
+          r(d*2-1,5,3,1,mid);dot(d*5,5,mid);dot(d*4,7,lit);
+        }
+        r(-3,8,7,2,dark);r(-2,8,5,1,mid);r(-1,7,3,1,lit);
+      }
       if((talk||live||speaking)&&f%2){r(-1,5,4,3,ink);r(-1,5,3,1,cream);r(0,7,2,1,scarlet)}
       if(podcast&&f===2){r(-2,6,5,2,ink);r(-1,6,3,1,white);dot(-3,5,shade);dot(3,5,shade);}
       if(dance||drink||show||dj){r(-2,5,5,2,ink);r(-1,5,3,1,cream);r(-1,7,3,1,scarlet)}
@@ -530,6 +571,19 @@ window.OfficeCast=(()=>{
     // Local to the eye line. Each fringe and crown has its own silhouette.
     function fringe(){
       switch(cut){
+        case 'wave':
+          oval(-3,-9,7,5,ink);oval(-3,-9,6,4,mid);
+          line(-8,-9,-3,-12,lit,2);r(-5,-12,4,1,shine);
+          line(2,-10,-4,-5,lit,3);r(-7,-6,5,2,lit);r(-6,-6,3,1,shine);
+          r(-9,-5,2,7,dark);r(-9,-4,1,4,lit);line(4,-9,8,-4,mid,2);break;
+        case 'part':
+          line(-3,-8,6,-5,mid,3);line(-2,-10,6,-7,lit,2);r(-2,-9,4,1,shine);
+          line(-4,-10,-7,-5,lit,2);line(-4,-9,-3,-6,dark);
+          r(-9,-5,2,7,mid);r(8,-5,2,5,mid);break;
+        case 'crop':
+          r(-7,-8,15,3,lit);r(-6,-8,5,1,shine);
+          for(let x=-7;x<8;x+=3){r(x,-6,2,2,mid);dot(x+1,-7,shine);}
+          r(-9,-4,2,5,mid);r(-8,-5,1,4,lit);r(8,-4,2,4,mid);break;
         case 'player':
           line(-8,-2,-1,-9,dark,3);line(-8,-3,-1,-9,lit,2);
           line(2,-8,-3,-4,dark,3);line(2,-9,-3,-5,mid,3);
@@ -574,7 +628,14 @@ window.OfficeCast=(()=>{
     }
     function accessories(){
       if(!back){
-        if(person==='guest0'){line(-8,-9,-5,-6,gold,2);dot(-8,-9,lemon);dot(-5,-6,cream)}
+        if(person==='presenter0'){line(2,-9,5,-11,lit,2);dot(5,-11,shine);}
+        if(person==='presenter1'){line(5,-7,8,-4,silver[2]);r(-9,-5,2,3,silver[2]);dot(-8,-4,white);}
+        if(person==='presenter3'){
+          for(let i=0;i<3;i++){oval(-10,1+i*4,2,3,mid);r(-11,i*4,2,2,lit);}
+          r(4,-8,5,1,lemon);r(6,-10,1,5,lemon);dot(6,-8,white);
+          box(-10,5,3,4,gold);dot(-9,6,white);
+        }
+        if(person==='guest0'){line(-5,-10,-4,-7,shine);dot(-5,-10,lemon);}
         if(person==='guest1'){line(2,-10,5,-11,ginger[2],2);dot(4,-11,gold)}
         if(person==='guest2'){
           line(-4,-6,-2,-6,cream);line(-3,-7,-3,-5,cream);
@@ -593,7 +654,7 @@ window.OfficeCast=(()=>{
         }
         box(-8,-8,5,5,gold);r(-7,-7,3,3,aqua);dot(-7,-7,white);
       }
-      if(podcast||dj){
+      if((podcast&&!history)||dj){
         // Padded headband, brushed steel yokes, and two full-size isolating ear cups.
         box(-8,-15,17,5,ink);r(-6,-14,13,2,denim);r(-5,-14,10,1,ice);
         for(const d of [-1,1]){
@@ -707,6 +768,16 @@ window.OfficeCast=(()=>{
       accessories();
       g.restore();
     }
+    // The host keeps the blue programme notes in his left hand, leaving the other hand free.
+    function cueCards(){
+      const x=-9+(moving?round(step*.45):0);
+      const y=speaking?[-13,-15,-14,-13][f]:podcast?-13:-11;
+      box(x-6,y-8,11,8,ink);r(x-5,y-7,9,6,cream);r(x-5,y-7,6,1,gold);
+      box(x-5,y-6,12,8,ink);r(x-4,y-5,10,6,'#176bec');
+      r(x-4,y-5,10,1,ice);r(x+1,y-3,4,1,aqua);r(x+1,y-1,3,1,ice);
+      box(x-3,y-4,4,4,white);r(x-1,y-2,2,1,teal[1]);
+      box(x-3,y-1,5,4,ink);r(x-2,y,3,2,skinMid);r(x-2,y,2,1,light);
+    }
     if(!avatar)legs();
     g.translate(dance||show?lean:0,bob);
     hairBehind();
@@ -718,13 +789,14 @@ window.OfficeCast=(()=>{
     head();
     if(show&&!fan)hat(hatX,hatY);
     if(nearHand)nearHand();
+    if(person==='presenter0'&&!avatar&&!back&&(moving||podcast||talk||!activity))cueCards();
     pastime();
     return c;
   }
   function frame(id,back,moving,working,f,avatar=false,activity='',prop=''){
     if(!phases.includes(id))id='player';
     const key=id+':'+(+back)+(moving?'m':working?'w':avatar?'a':'i')+f+activity+':'+prop;
-    const cache=demoRigs[id]||id.startsWith('guest')?demoSprites:sprites;
+    const cache=demoRigs[id]||id.startsWith('guest')||id.startsWith('presenter')?demoSprites:sprites;
     let sprite=cache.get(key);
     if(!sprite){
       sprite=paint(id,back,moving,working,f,avatar,activity,prop);
@@ -734,18 +806,25 @@ window.OfficeCast=(()=>{
     }
     return sprite;
   }
+  // A station may reuse an actor ID for multiple guests in one day.
+  function appearance(actor){
+    if(typeof actor==='string')return actor;
+    return phases.includes(actor?.look)?actor.look:actor?.id;
+  }
   function draw(ctx,actor,x,y,t=0){
+    const who=appearance(actor);
     const moving=!!actor.moving||actor.activity==='walk';
     const activity=moving?'':actor.activity||'';
-    const back=actor.dy<0&&!['cabaret','dj','cards','board'].includes(activity);
+    const onSet=(activity==='speaking'||activity==='podcast')&&/^(presenter|guest)/.test(who);
+    const back=actor.dy<0&&!onSet&&!['cabaret','dj','cards','board'].includes(activity);
     const working=!moving&&(activity?activity==='work'||activity==='live':!!actor.working);
     const prop=working&&activity?(actor.onCamera&&activity==='live'?'reporter':actor.jobProp||tools[actor.team]||''):'';
-    const index=Math.max(0,phases.indexOf(actor.id));
+    const index=Math.max(0,phases.indexOf(who));
     const phase=Math.max(0,t)+index*.237;
     const f=moving?Math.floor(phase*(index<10?12:10+index%5))%8:
       rates[activity]?Math.floor(phase*rates[activity])%(activity==='cabaret'?24:4):working?Math.floor(phase*6)%4:
       phase%3.6>3.48?2:phase%2.1>1.3?1:0;
-    const s=frame(actor.look||actor.id,back,moving,working,f,false,activity,prop);
+    const s=frame(who,back,moving,working,f,false,activity,prop);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     ctx.translate(round(x),round(y));
@@ -770,7 +849,7 @@ window.OfficeCast=(()=>{
     ctx.restore();
   }
   function portrait(ctx,id,x,y,size){
-    const s=frame(id,false,false,false,0,true);
+    const s=frame(appearance(id),false,false,false,0,true);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.drawImage(s,7,2,30,30,x,y,size,size);
     ctx.restore();

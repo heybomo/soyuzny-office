@@ -9,19 +9,22 @@
 <meta name="description" content="Симулятор телередакции. Готовьте новости или наблюдайте за 59 героями круглосуточно в режиме демонстрации по московскому времени.">
 <title>СОЮЗНЫЙ ОФИС · Редакция в прямом эфире</title>
 <link rel="icon" href="sign.svg">
-<link rel="stylesheet" href="office.css?v=38">
-<link rel="stylesheet" href="office-caption.css?v=40">
-<script defer src="office-art.js?v=40"></script>
-<script defer src="office-cast.js?v=38"></script>
-<script defer src="office-crew.js?v=34"></script>
+<link rel="stylesheet" href="office.css?v=41">
+<link rel="stylesheet" href="office-caption.css?v=41">
+<script defer src="office-rooms.js?v=41"></script>
+<script defer src="office-art.js?v=41"></script>
+<script defer src="office-cast.js?v=41"></script>
+<script defer src="office-crew.js?v=41"></script>
 <script defer src="office-shift.js?v=34"></script>
 <script defer src="office-roster.js?v=38"></script>
-<script defer src="office-jobs.js?v=38"></script>
-<script defer src="office-podcast.js?v=37"></script>
-<script defer src="office-demo.js?v=40"></script>
-<script defer src="office-layout.js?v=40"></script>
-<script defer src="office-caption.js?v=40"></script>
-<script defer src="office.js?v=40"></script>
+<script defer src="office-jobs.js?v=41"></script>
+<script defer src="office-podcast.js?v=41"></script>
+<script defer src="office-events.js?v=41"></script>
+<script defer src="office-event-art.js?v=41"></script>
+<script defer src="office-demo.js?v=41"></script>
+<script defer src="office-layout.js?v=41"></script>
+<script defer src="office-caption.js?v=41"></script>
+<script defer src="office.js?v=41"></script>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -52,7 +55,11 @@
 </button>
 <button id="podButton" class="block" hidden title="Приблизить место съёмки в опенспейсе" aria-pressed="false">
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6v2h2v8h-2v2H9v-2H7V4h2zM4 10h2v4h2v2h8v-2h2v-4h2v5h-2v2h-2v1h-3v2h4v2H7v-2h4v-2H8v-1H6v-2H4z"/></svg>
-  <span><small id="podPhase"></small><b id="podName"></b></span>
+  <span><small id="podPhase"></small><b id="podName"></b><small id="podCredit"></small></span>
+</button>
+<button id="incidentButton" class="block" hidden aria-pressed="false">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 1h4v4h4v3h2v8h2v3H2v-3h2V8h2V5h4zm0 20h4v2h-4z"/></svg>
+  <span><small id="incidentDetail"></small><b id="incidentTitle"></b><i><em id="incidentMeter"></em></i></span>
 </button>
 <div id="paused" hidden>Пауза</div>
 <div id="hover" hidden></div>
@@ -66,7 +73,7 @@
 <button class="block report" id="report" title="Вёрстка выпуска"><svg><use href="#sheet"/></svg><span><b>Эфир <span id="slot"></span></b><small id="count"></small><i><em id="bar"></em></i></span></button>
 <button class="block mission" id="mission" title="Подойти к коллеге"><canvas width="48" height="48" id="face"></canvas><span><small id="role"></small><b id="task"></b></span></button>
 <div class="block menu"><button id="team"><svg><use href="#people"/></svg>Коллеги</button><button id="growth"><svg><use href="#up"/></svg>Развитие</button></div>
-<aside class="block tools"><button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F" aria-keyshortcuts="F" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button><a href="./soyuzny-office-offline.html" download="soyuzny-office-offline.html" title="Скачать игру для запуска без интернета" aria-label="Скачать автономную версию"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1h4v8h4l-6 6-6-6h4zM1 14h3v2h12v-2h3v5H1z"/></svg></a></aside>
+<aside class="block tools"><button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F" aria-keyshortcuts="F" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button><button id="map" aria-label="План этажа" title="План этажа"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3zm3 2v11l3-1V6zm6-1v11l4 1V7zm7 1v11l3-1V6z" fill-rule="evenodd"/></svg></button><button id="plus" aria-label="Приблизить">+</button><button id="focus" aria-label="Найти себя"><svg><use href="#center"/></svg></button><button id="minus" aria-label="Отдалить">−</button><a href="./soyuzny-office-offline.html" download="soyuzny-office-offline.html" title="Скачать игру для запуска без интернета" aria-label="Скачать автономную версию"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1h4v8h4l-6 6-6-6h4zM1 14h3v2h12v-2h3v5H1z"/></svg></a></aside>
 </footer>
 <dialog id="modal" aria-labelledby="heading"><div class="top"><canvas id="avatar" width="56" height="56"></canvas><div><small id="overline"></small><h2 id="heading"></h2></div><button aria-label="Закрыть" id="close">×</button></div><div id="body"></div></dialog>
 </body></html>
