@@ -215,7 +215,7 @@ window.OfficeArt = (() => {
     oval(x,y+5,7,2,shade);rect(x-2,y-2,5,8,ink);rect(x-1,y,1,6,'#888aa9');
     x-=w/2;rect(x-2,z-2,w+4,h+5,ink);rect(x-1,z-1,w+2,h+2,'#4d5977');rect(x,z,w,h,'#172d55');
     rect(x+w-4,y+1,2,1,cyan);
-    if(type==='tv'){
+    if(type==='tv'||type==='design'){
       rect(x,z,w,h,blue);logo(x+w/2,z+h/2,5,blue)
     }else if(type==='cut'){
       rect(x+1,z+1,w/2,h/2,'#7864cd');rect(x+w/2+2,z+1,w/2-3,h/2,'#dea875');
@@ -232,8 +232,99 @@ window.OfficeArt = (() => {
   function mug(x,y,col){
     rect(x+3,y-4,4,4,col);rect(x,y-5,5,6,col);rect(x,y-5,5,1,white);rect(x+1,y-4,3,1,'#996053');rect(x+4,y-3,1,4,'#81443a88')
   }
-  function desk(type){
-    const dark=['cut','sound'].includes(type),palette=dark?navy:wood;
+  // Paint little 8 fps loops once, then blit a single frame per occupied desk.
+  // Keep the pixels left-to-right even when the desk sprite is mirrored.
+  const monitorW=36,monitorH=22,monitorFrames=64,monitorSheets=new Map();
+  function cutScreen(f){
+    const head=1+Math.floor(f*34/monitorFrames),clip=head<12?0:head<25?1:2;
+    rect(0,0,36,22,'#111831');
+    // Media bin with three thumbnails, the active clip and a moving preview.
+    const clips=['#32d3fa','#fb78a4','#ab96ff'];
+    for(let i=0;i<3;i++){
+      const y=1+i*3;
+      rect(1,y,8,2,i===clip?'#4167bb':'#252f50');rect(1,y,3,2,clips[i]);
+      rect(5,y+1,i===clip?4:3,1,i===clip?white:'#8aa2c8');
+    }
+    const sky=['#2e98f1','#f68868','#584cc5'][clip];
+    rect(10,1,18,9,sky);rect(10,6,18,4,clips[clip]);
+    const sun=23-Math.floor(f%21/6);
+    rect(sun,2,2,4,white);rect(sun-1,3,4,2,white);
+    for(let i=0;i<9;i++){
+      const h=[3,5,4,2,4,6,2,3,1][(i+clip*3+Math.floor(f/9))%9];
+      rect(10+i*2,10-h,2,h,'#233067');if(h>3)rect(10+i*2,11-h,1,1,'#ffec92')
+    }
+    for(let i=0;i<2;i++){
+      const h=3+round(3*(1+Math.sin(f*Math.PI/4+i*2)));
+      rect(30+i*3,1,2,9,'#27445a');rect(30+i*3,10-h,2,h,'#35efad');
+      if(h>=6)rect(30+i*3,10-h,2,2,h===9?'#ff6469':'#ffe155')
+    }
+    // Video clips, audio track and playhead.
+    for(let i=1;i<35;i+=3)rect(i,11,1,1,'#738abe');
+    rect(1,13,10,3,clips[0]);rect(12,13,12,3,clips[1]);rect(25,13,10,3,clips[2]);
+    rect(1,17,34,4,'#186562');
+    for(let i=1;i<35;i+=2){
+      const h=1+round(2*Math.abs(Math.sin(i*i)));
+      rect(i,20-h,1,h,'#57eac7')
+    }
+    rect(head-1,11,3,2,white);rect(head,13,1,9,white)
+  }
+  function designScreen(f){
+    const swatches=[cyan,'#ff77ba','#ffca55','#bca4ff'],active=f>>4;
+    rect(0,0,36,22,'#201c48');
+    // Tools, the channel symbol on an artboard, alignment handles and palette.
+    for(let j=0;j<4;j++){
+      rect(1,2+j*5,3,3,j===1?'#bd79ff':'#847dc3');
+      rect(1+j%2,3+j*5,2,1,white);
+      const y=2+j*5;
+      if(j===active)rect(29,y-1,7,5,white);
+      rect(30,y,5,3,swatches[j])
+    }
+    rect(5,1,23,20,'#493393');rect(6,2,21,18,'#382576');
+    rect(16,2,1,18,'#6042a0');rect(6,10,21,1,'#6042a0');
+    logo(16,10,6,'#382576',swatches[active]);
+    for(const x of [8,23])for(const y of [3,17])rect(x,y,2,2,white);
+    // Pause on each swatch, then move back over the graphic.
+    const u=f%16,travel=Math.min(1,Math.max(0,(Math.abs(u-8)-2)/5));
+    const x=round(13+travel*18),y=round(10+travel*((u<8?active:(active+1)%4)*5-8));
+    for(let i=0;i<4;i++)rect(x-1,y+i,i+2,1,ink);
+    rect(x,y,1,4,white);rect(x+1,y+1,1,2,white);rect(x+2,y+2,1,1,white);
+    rect(x+2,y+3,1,2,white)
+  }
+  function typingScreen(f){
+    rect(0,0,36,22,'#85b9eb');rect(0,0,36,3,'#0064df');
+    rect(1,1,2,1,cyan);rect(5,1,8,1,ice);rect(32,1,3,1,white);
+    rect(0,3,36,2,ice);
+    for(let i=2;i<30;i+=4)rect(i,3,2,1,'#608acc');
+    rect(6,6,24,16,'#5787bd');rect(6,5,24,16,'#fcfbf5');
+    rect(8,6,12,2,'#275eae');rect(8,9,20,1,'#a5b8d0');
+    // Wrap typed words, scroll completed lines up and blink at each pause.
+    const step=f%16,chars=Math.floor(step*1.6);
+    const lines=['1111 1111111 111111','11111111 1111 11','111 111111 111 111','11111 1111 11 1111'];
+    for(let row=0;row<5;row++){
+      const words=lines[(row+(f>>4))%4],typing=row===4;
+      const len=typing?Math.min(chars,words.length):words.length;
+      for(let k=0;k<len;k++)if(words[k]==='1')rect(8+k,11+row*2,1,1,typing?'#182f62':'#426493');
+      if(typing&&step<14)rect(8+len,18,1,3,blue)
+    }
+    rect(34,5,1,17,'#5b87be');rect(34,6+(f>>4)*3,1,4,white)
+  }
+  function workScreen(ctx,prop,kind,time){
+    let sheet=monitorSheets.get(kind);
+    if(!sheet){
+      const paint=kind==='cut'?cutScreen:kind==='design'?designScreen:typingScreen;
+      sheet=surface(monitorW*monitorFrames,monitorH);
+      const previous=c;c=sheet.getContext('2d');
+      for(let i=0;i<monitorFrames;i++){
+        paint(i);c.translate(monitorW,0)
+      }
+      c=previous;monitorSheets.set(kind,sheet)
+    }
+    const frame=Math.floor(time*8+prop.seat.x*7+prop.seat.y*13)%monitorFrames;
+    ctx.drawImage(sheet,frame*monitorW,0,monitorW,monitorH,
+      prop.u+5*prop.seat.dx-monitorW/2,prop.v-30-monitorH,monitorW,monitorH)
+  }
+  function desk(type,workstation=false){
+    const dark=['cut','sound','design'].includes(type),palette=dark?navy:wood;
     for(const j of [-19,11]){
       box(j,-9,8,19,0,20,steel);
       for(const z of [6,12,17]){plane(j,9,8,1,z,shade);plane(j+3,9,3,2,z-2,ice)}
@@ -242,7 +333,8 @@ window.OfficeArt = (() => {
     plane(-23,12,46,1,23,dark?cyan:'#fff3ae');
     plane(-9,2,18,8,23,shade);for(let i=0;i<3;i++)plane(-8,3+i*2,15,1,23,'#8199ab');
     plane(12,5,3,4,23,white);
-    display(5,-30,type,dark?32:25,17);
+    if(workstation)display(5,-30,type,monitorW,monitorH);
+    else display(5,-30,type,dark?32:25,17);
     if(!dark){plane(-21,-7,8,12,23,white);plane(-19,-6,5,1,23,'#528bdb');mug(-23,-27,'#f56553')}
     else for(let j=0;j<3;j++)for(let k=0;k<4;k++)rect(-19+k*3-j*2,-34+j+k*1.5,2,2,[cyan,'#da6382',white,'#ffe065'][rnd(4)])
   }
@@ -330,10 +422,10 @@ window.OfficeArt = (() => {
     const computer=(x,y,t,flip=false)=>add(x,y,()=>desk(t),'',flip);
     function workstation(x,y,t,dx,bank=false){
       const sx=x+(dx<0?1:0),sy=y+(dx>0?1:0);
-      const seat={x:sx,y:sy,dx,bank,mobile:false};
+      const seat={x:sx,y:sy,dx,bank,mobile:false,screenKind:t};
       const [u,v]=project(sx,sy);
       seats.push(seat);
-      add(x,y,()=>desk(t),'computer',dx<0);
+      add(x,y,()=>desk(t,true),'computer',dx<0);
       Object.assign(props.at(-1),{seat,label:'Рабочий компьютер'});
       props.push({x:sx,y:sy,u,v,key:'chair',label:'Рабочее кресло',seat,depth:sx+sy+.16})
     }
@@ -342,7 +434,7 @@ window.OfficeArt = (() => {
     add(0,6,fern);add(6,0,fern);
     add(1,6,board,'plan');add(5,6,fern,'plant');
     // Desks face each other in banks, parallel to the office windows.
-    workstation(1,7,'cut',-1);workstation(1,9,'tv',-1);
+    workstation(1,7,'cut',-1);workstation(1,9,'design',-1);
     workstation(3,8,'text',1);
     computer(5,7,'text',true);computer(5,9,'cut',true);
     computer(7,6,'text',true);computer(7,8,'tv',true);
@@ -356,7 +448,7 @@ window.OfficeArt = (() => {
     // Two banks along the windows. The centre aisle leads to the gallery.
     add(0,10,bookcase,'',true);add(5,13,divider,'',true);
     for(const x of [0,3])for(const [i,y] of [11,13,15].entries()){
-      workstation(x,y,(x?['cut','tv','text']:['text','sound','cut'])[i],-1,true)
+      workstation(x,y,(x?['cut','design','text']:['text','design','text'])[i],-1,true)
     }
     // Chairs, vanity lights, clothing rack and a make-up case.
     add(13,6,vanity,'mirror');add(15,7,vanity,'mirror',true);
@@ -1290,5 +1382,5 @@ window.OfficeArt = (() => {
     }
     c.restore();c=prev
   }
-  return {project,build,skyline,stations,tower,windows,lighting,podcast,nightlife,tally}
+  return {project,build,skyline,stations,tower,windows,lighting,podcast,nightlife,tally,workScreen}
 })();

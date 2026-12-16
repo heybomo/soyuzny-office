@@ -1,84 +1,52 @@
 (()=>{
   'use strict';
   const $=id=>document.getElementById(id), modal=$('modal'), canvas=$('world'), ctx=canvas.getContext('2d'),
-    {build,project,stations,skyline}=OfficeArt, {floor,props,seats,free,canStep}=build(),walls=OfficeRooms.walls(project), facade=OfficeArt.tower(), shift=OfficeShift;
-  const cast={
-    editor:['Вера','Редактор','Предложить заголовок «Срочно. Всё по плану»','Это у нас пока в разделе фантастики.'],
-    producer:['Борис','Продюсер','Запросить бюджет на второй понедельник','Согласовано. Первый тогда отменяем!'],
-    reporter:['Тася','Репортёр','Взять интервью у фикуса','Он просил не называть его источник света.'],
-    operator:['Лёша','Оператор','Попросить снять дедлайн','Крупным планом? У него уже дёргается глаз.'],
-    artist:['Лика','Дизайнер','Предложить шрифт из пельменей','Ладно. Но только для горячих новостей.'],
-    montage:['Миша','Монтажёр','Попросить вырезать утро понедельника','Уже вырезал. Осталось склеить пятницу и субботу.'],
-    host:['Даша','Ведущая','Проверить дикцию словом «шнарды»','Шли шнарды по шоссе… Всё, открываем спортивный блок.'],
-    makeup:['Ася','Гримёр','Замазать круги на часах','Готово. Теперь у нас квадратный эфир.'],
-    sound:['Тим','Звукорежиссёр','Заказать тишину в высоком качестве','Записал три секунды. Четвёртую съел кто-то с сухариками.']
-  };
-  const primary=Object.keys(cast),crew=OfficeCrew;
-  Object.assign(cast,crew.cast);
-  const ids=Object.keys(cast),key='soyuz.office.v1', saveOn=new URLSearchParams(location.search).get('save')!=='0';
-  let game=shift.create(Math.floor(Math.random()*4294967296)),social=fresh(),start=[8,9],available=saveOn;
-  function fresh(){return {laughed:[],gifts:[],coffee:false,cat:false,hat:0,props:[],deliveries:[],parcel:null,sound:true}}
-  try{
-    const old=saveOn&&JSON.parse(localStorage.getItem(key));
-    if(old?.version===1&&old.game&&Array.isArray(old.social?.laughed)){
-      const v=shift.view(old.game);
-      if(v.people.editor&&Number.isFinite(v.budget)){
-        game=old.game;social={...fresh(),...old.social};
-        if(Array.isArray(old.pos)&&free(...old.pos))start=old.pos
-      }
-    }
-  }catch{available=false}
-  const actors={},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),round=Math.round,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
-  function actor(id,[x,y]){
-    return actors[id]={id,x,y,dx:1,dy:1,route:[],moving:false,working:false,say:'',until:0}
-  }
-  const me=actor('player',start),cat=actor('cat',[5,10]);
-  const offSet={host:'waitHost',operator:'waitOperator',sound:'waitSound'};
-  function postFor(id,where,layout){
-    if(!offSet[id])return where;
-    if(layout.mode==='podcast')return offSet[id];
-    return layout.mode==='news'&&layout.phase!=='wrap'?id:where
-  }
-  const initialLayout=OfficeLayout.plan(game.minute);
-  primary.forEach(id=>actor(id,stations[postFor(id,id,initialLayout)]));
-  const groups=crew.start(actor,free);
-  const person=id=>v.people[id]||crew.describe(groups,id);
-  let v=shift.view(game),time=0,last=0,paused=false,speed=1,goal=null,marker=null,timer,focusId='',hovered=null,hoverAt=null,keys=new Set(),
-    width,height,dpr,sky,scale,cx,cy,manual=false,follow=true,zoom=1,catAt=4,saveAt=0,chatter=6,soundCtx;
-  // A separate cast and clock let the regular campaign resume at its own checkpoint.
-  const startsLive=document.documentElement.dataset.start==='demo';
-  const modeParams=new URLSearchParams(location.search);
-  const demoParam=modeParams.get('game')==='1'?null:modeParams.get('demo')??(startsLive?'1':null);
+    {build,project,skyline}=OfficeArt, {floor,props,seats,free,canStep}=build(),walls=OfficeRooms.walls(project), facade=OfficeArt.tower();
+  // Watching and walking share one Moscow clock, one cast and one floor.
+  const modeParams=new URLSearchParams(location.search),demoParam=modeParams.get('demo')||'1';
+  const saveOn=modeParams.get('save')!=='0',key='soyuz.office.walk.v1';
+  let walking=modeParams.get('game')==='1';
+  const cast={},social={coffee:false,hat:0,sound:true};
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),round=Math.round,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+  const actor=(id,x,y)=>({id,x,y,dx:1,dy:1,route:[],moving:false,working:false,say:'',until:0});
+  const me=actor('player',8,9),cat=actor('cat',5,10);
+  let time=0,last=0,paused=false,goal=null,marker=null,timer,hovered=null,hoverAt=null,keys=new Set(),
+    width,height,dpr,sky,scale,cx,cy,manual=false,follow=false,zoom=1,catAt=4,saveAt=0,soundCtx;
   const room=OfficeLayout.create(props,project,free,canStep);
-  const walkable=demoParam===null?free:room.free;
+  const walkable=room.free;
   const {path,walk}=OfficeRooms.navigation(walkable,free,project,me);
-  const demo=demoParam===null?null:OfficeDemo.create(OfficeRoster,{free:walkable,path,walk,project,prepare:room.prepare,seats},demoParam);
+  const demo=OfficeDemo.create(OfficeRoster,{free:walkable,path,walk,project,prepare:room.prepare,seats},demoParam);
+  if(saveOn)try{
+    const old=JSON.parse(localStorage.getItem(key)||localStorage.getItem('soyuz.office.v1')||'null');
+    if(old?.pos?.length===2&&old.pos.every(Number.isInteger)&&walkable(...old.pos))[me.x,me.y]=old.pos;
+    if(old?.social){
+      social.coffee=!!old.social.coffee;social.sound=old.social.sound!==false;
+      if([0,1,2].includes(old.social.hat))social.hat=old.social.hat
+    }
+  }catch{}
   const caption=OfficeCaption.create(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let cameraZone='',cameraZoom=1;
-  const crowd=demo?[...demo.staff,cat]:Object.values(actors);
-  // Only the podcast cast uses the newly cleared deck in a playable shift.
-  // The player and the newsroom can keep following their usual routes.
-  const stagePath=demo?path:OfficeRooms.navigation(room.free,free,project,me).path;
-  const pod=demo?.podcast??OfficePodcast.create([],{walk,path:stagePath});
+  const crowd=[...demo.staff,cat],pod=demo.podcast;
   const inRecording=()=>cameraZone==='podcast'&&pod.scene?.phase==='recording';
   let incident=null,incidentFocus=false,roomFocus=null;
-  const support=demo?null:OfficeEvents.support({path,walk,project,say:(...args)=>say(...args)});
-  function campaignScene(dt,reset=false){
-    room.prepare(game.minute);
-    pod.update(game.minute,game.day,time,reset);
-    pod.tick(dt,time,60*speed,say);
-    incident=OfficeEvents.at(game.minute+game.fraction,game.day);
-    support.update(incident,dt,speed);
-    podcastHud()
-  }
-
   let watch=null,skyMinute=-1,watchKey='',nightZone='';
+  function updateMode(){
+    const label=walking?'Наблюдать':'Войти в офис';
+    $('demoSwitch').querySelector('span').textContent=label;
+    $('demoSwitch').title=label;
+    $('demoSwitch').setAttribute('aria-label',label);
+    $('focus').title=walking?'Найти себя':'Весь этаж';
+    $('focus').setAttribute('aria-label',$('focus').title);
+    canvas.setAttribute('aria-label',walking?'Идите кликом или стрелками. E — взаимодействие. Пробел — пауза.':'Выберите коллегу или двигайте карту. Пробел — пауза.');
+  }
   function switchMode(){
+    if(modal.open)close();
+    cancel();save();walking=!walking;
     const url=new URL(location.href);
-    for(const key of ['game','demo','view','show','event','room'])url.searchParams.delete(key);
-    if(demo&&startsLive)url.searchParams.set('game','1');
-    if(!demo&&!startsLive)url.searchParams.set('demo','1');
-    save();location.assign(url.href)
+    if(walking)url.searchParams.set('game','1');else url.searchParams.delete('game');
+    try{history.replaceState(null,'',url.href)}catch{}
+    updateMode();recenter();
+    toast(walking?'Идите кликом или стрелками. Нажмите на коллегу или компьютер.':'Общий план редакции')
   }
   $('demoSwitch').onclick=switchMode;
   $('podButton').onclick=()=>{
@@ -87,22 +55,15 @@
     else showSet()
   };
   $('incidentButton').onclick=()=>incidentFocus?recenter():focusIncident();
-  if(demo){
-    document.body.classList.add('observing');
-    $('watchBar').hidden=false;
-    $('demoSwitch').querySelector('span').textContent='К игре';
-    $('demoSwitch').title='Вернуться к своей смене';
-    $('world').setAttribute('aria-label','Редакция. Выберите коллегу или двигайте карту. Пробел — пауза. F — полный экран.');
-    $('focus').setAttribute('aria-label','Показать весь этаж');
-    $('focus').title='Весь этаж';
-    $('speed').title='Скорость демонстрации';
-    $('watchPlan').onclick=$('watchInfo').onclick=watchSchedule;
-    $('watchTeam').onclick=watchRoster;
-    $('help').setAttribute('aria-label','О демонстрации');
-    for(const a of [...demo.staff,...pod.visitors,...pod.presenters,...demo.performers])cast[a.id]=[a.name,a.role,a.look];
-    $('nightButton').onclick=watchNight;
-    follow=false
-  }
+  document.body.classList.add('observing');
+  $('watchBar').hidden=false;
+  $('speed').title='Скорость времени';
+  $('watchPlan').onclick=$('watchInfo').onclick=watchSchedule;
+  $('watchTeam').onclick=watchRoster;
+  $('help').setAttribute('aria-label','Об офисе');
+  for(const a of [...demo.staff,...pod.visitors,...pod.presenters,...demo.performers])cast[a.id]=[a.name,a.role,a.look];
+  $('nightButton').onclick=watchNight;
+  updateMode();
   const zones={
     stage:['Сцена кабаре','Костюмированный номер с веерами',0,21,294,217],
     dance:['Танцпол','Зеркальный шар и дискотека',-22,176,425,285],
@@ -154,18 +115,18 @@
     adjust()
   }
   function visit(room){
-    if(demo){focusRoom(room);return}
+    if(!walking){focusRoom(room);return}
     leaveSet();recenter();
     const [x0,y0,x1,y1]=room.bounds;
     const candidates=[];
-    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(free(x,y)){
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(walkable(x,y)){
       candidates.push({x,y,d:Math.hypot(x-room.cx,y-room.cy)})
     }
     const p=candidates.sort((a,b)=>a.d-b.d)[0];
     go(p.x,p.y);toast(room.name)
   }
   $('map').onclick=()=>{
-    show('План этажа',demo?'Выберите комнату для наблюдения':'Выберите, куда пойти');
+    show('План этажа',!walking?'Выберите комнату для наблюдения':'Выберите, куда пойти');
     const map=element('div','','planGrid');
     for(const [i,room] of OfficeRooms.rooms.entries()){
       const [x0,y0,x1,y1]=room.bounds;
@@ -262,7 +223,7 @@
     recording=scene?.phase==='recording';
     // Enter once from the unattended overview. A deliberate camera choice
     // or a return to the floor takes precedence until the next programme.
-    if(recording&&!wasRecording&&demo&&!watch&&!cameraZone&&!nightZone&&
+    if(recording&&!wasRecording&&!walking&&!watch&&!cameraZone&&!nightZone&&
        !roomFocus&&!incidentFocus&&!manual&&zoom===1&&!modal.open)showSet();
     if(!scene&&button.getAttribute('aria-pressed')==='true')recenter();
     const k=scene?.venue+':'+scene?.i+':'+scene?.minutes+':'+scene?.count;
@@ -331,7 +292,7 @@
       paused=false;demo.setRate(1);recenter();close();
       if(pod.scene?.phase==='recording')showSet()
     },rate===1);
-    const day=Math.floor(OfficeDemo.moscow()/1440);
+    const day=demo.state().day;
     const group=(title,items,label)=>{
       $('body').append(element('strong',title,'cueTitle'));
       const grid=element('div','','cueGrid');
@@ -413,17 +374,31 @@
       if(a.team==='artist'&&!demo.acts.includes(a)){close();toast('Выступление закончилось');return}
       leaveSet();watch=a;zoom=Math.max(1.5,zoom);if(a.activity!=='sleep')demo.speak(a);close()
     },true);
+    if(walking&&a.seat){
+      const seat=a.seat;
+      choice('Сесть за этот компьютер','Коллега уступит вам место',()=>{close();workAt(seat)})
+    }
+    if(walking&&a.team!=='guest'&&a.team!=='artist'&&a.activity!=='sleep'){
+      choice('Пошутить','',()=>{
+        close();say(me,'Сюжет готов? Или уже готовим продолжение?',3);
+        demo.speak(a,'Сначала кофе. Продолжение после титров!')
+      });
+      if(social.coffee)choice('Угостить кофе','',()=>{
+        social.coffee=false;close();say(me,'Держите кофе!',2);demo.speak(a,'Спасибо! Теперь даже суфлёр за мной не успеет.')
+      })
+    }
     choice('Все коллеги','',watchRoster)
   }
   function watchHelp(){
-    show('Офис круглые сутки','Демонстрация · Москва');
+    show('Офис круглые сутки','Без выходных · Москва');
     note('59 героев работают с 10:00 до 19:30. Новости выходят в 13:00, 15:00 и 19:00. С 15:00 до 16:00 — обед. Дежурная группа присоединяется после выпуска.');
     note('Все съёмки проходят в студии. Ведущий читает новости стоя на зелёнке. К подкастам в 11:00, 13:30 и 16:30 собирают выгородки. Запись длится час. Пункт «Как готовят студию» показывает перестановку перед записью. В «Истории» ведущий работает с архивом, в остальных передачах участвуют гости. Во время записи микрофон переключает вид между камерой и офисом.');
     note('На происшествия выезжает дежурная пара. Нажмите на уведомление, чтобы посмотреть, как коллеги справятся. Эфиры и записи продолжаются по плану.');
-    note('С 19:30 до 05:00 весь этаж на вечеринке. В меню с нотой выбирайте танцпол, сцену, бар или игротеку. Покер идёт на игровые фишки. После пяти все отдыхают. Утром цикл повторяется сам.');
+    note('С 19:30 до 05:00 весь этаж на вечеринке. В меню с нотой выбирайте танцпол, сцену, бар или игротеку. После пяти все отдыхают. В 10:00 начинается следующий рабочий день. Без выходных и подсчёта очков.');
     note('Кнопка у часов меняет скорость. В расписании можно выбрать сцену. Нажмите на коллегу, чтобы увидеть его должность. Пробел — пауза, F — полный экран.');
     choice('Открыть расписание','',watchSchedule,true);
-    choice('Вернуться к игре','Продолжить свою смену',switchMode);
+    note('Войдите в офис, чтобы гулять, шутить с коллегами и садиться за компьютеры. Стрелки или WASD — ходить, E — взаимодействовать или встать.');
+    choice(walking?'Наблюдать':'Войти в офис','Время на этаже не изменится',switchMode);
     $('body').append(element('small','Имена сотрудников и должности из штатного списка. Их игровые роли, действия и реплики вымышлены. Время записи и длительность эфиров условны. Гости и артисты придуманы для игры.'))
   }
   function watchTick(dt){
@@ -435,11 +410,13 @@
         const [x,y]=[[3,12],[12,11],[7,9],[6,4],[9,9],[10,5]][Math.floor(Math.random()*6)];
         cat.route=path(cat,{x,y})
       }
-      walk(cat,dt,2.4)
+      walk(cat,dt,2.4);
+      if(walking)movePlayer(dt)
     }
     watchHud();
     if(watch?.team==='presenter'&&watch!==pod.host||watch?.team==='guest'&&!pod.guests.includes(watch)||watch?.team==='artist'&&!demo.acts.includes(watch))recenter();
     if(watch){
+      follow=false;
       const [x,y]=project(watch.x,watch.y);
       cx=x;cy=y-22
     }
@@ -468,8 +445,8 @@
     }
   }
   function save(){
-    if(demo||!available)return;
-    try{localStorage.setItem(key,JSON.stringify({version:1,game,social,pos:[round(me.x),round(me.y)]}))}catch{available=false}
+    if(!walking||!saveOn)return;
+    try{localStorage.setItem(key,JSON.stringify({social,pos:[round(me.x),round(me.y)]}))}catch{}
   }
   function beep(freq=520){
     if(!social.sound||!window.AudioContext)return;
@@ -489,55 +466,39 @@
   function face(id,el){
     if(!cast[id]&&id!=='player'){el.hidden=true;return}
     el.hidden=false;
-    const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);OfficeCast.portrait(c,demo&&cast[id]?.[2]||id,0,0,el.width)
+    const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);OfficeCast.portrait(c,cast[id]?.[2]||id,0,0,el.width)
   }
-  function hud(){
-    if(demo)return watchHud();
-    v=shift.view(game);
-    for(const k of ['time','slot','budget','trust'])$(k).textContent=v[k];
-    $('day').textContent='День '+v.day;
-    $('count').textContent=v.ready+' из '+v.total+' строк';
-    $('bar').style.width=(v.ready/v.total*100)+'%';
-    $('bar').style.backgroundColor=v.minutesLeft<15&&v.ready<v.total?'#fc8561':'';
-    const {id,label}=v.objective;
-    if(id!==focusId){focusId=id;face(id,$('face'))}
-    $('role').textContent=v.ended?'Смена завершена':v.people[id].actions.length?cast[id][0]+' · '+cast[id][1]:'До эфира '+v.minutesLeft+' мин';
-    $('task').textContent=label;
-    $('paused').hidden=!paused||modal.open||v.ended;
-    $('pauseBtn').querySelector('use').setAttribute('href',paused?'#play':'#pause');
-    $('pauseBtn').setAttribute('aria-label',paused?'Продолжить':'Пауза');
-    $('speed').textContent=speed+'×'
-  }
-  const seatedAt=seat=>crowd.find(p=>p!==cat&&Math.abs(p.x-seat.x)<.45&&Math.abs(p.y-seat.y)<.45&&!p.moving);
+  const hud=watchHud;
   function workAt(seat){
     if(me.seat===seat){cancel();toast('Вы встали из-за компьютера');return}
-    const other=seatedAt(seat);
-    if(other&&other!==me){toast('Место занято. Выберите свободное кресло.');return}
+    if(watch||cameraZone||roomFocus||incidentFocus||nightZone)recenter();
     go(seat.x,seat.y);
-    goal={workplace:seat,x:seat.x,y:seat.y};
+    if(!demo.reserveForPlayer(seat)){cancel();toast('Стол убрали на время вечеринки');return}
+    goal={workplace:seat,x:seat.x,y:seat.y}
   }
   function sitDown(seat){
-    const other=seatedAt(seat);
-    if((other&&other!==me)||dist(me,seat)>.1){toast('Место занято');return}
-    Object.assign(me,{activity:'typing',seat,dx:seat.dx,dy:-1,moving:false});
-    say(me,'Проверяю текст выпуска.',2.4);
+    if(dist(me,seat)>.15){demo.reserveForPlayer(null);toast('Не получилось подойти к креслу');return}
+    Object.assign(me,{activity:'typing',seat,dx:seat.dx,dy:-1,moving:false,screenKind:seat.screenKind});
+    say(me,({cut:'Собираю сюжет.',design:'Рисую заставку.'})[seat.screenKind]||'Проверяю текст выпуска.',2.4);
     toast('За компьютером · Встать — E или движение')
   }
   function cancel(){
+    if(me.seat||goal?.workplace)demo.reserveForPlayer(null);
+    me.moving=false;
     if(me.seat){me.activity='';me.seat=null;me.until=0}
     goal=null;marker=null;me.route=[]
   }
   function approach(target){
     if(!target)return;
     if(target.seat&&target.key)return workAt(target.seat);
-    if(cameraZone||roomFocus||incidentFocus)recenter();
+    if(watch||cameraZone||roomFocus||incidentFocus||nightZone)recenter();
     if(paused){paused=false;hud()}
     keys.clear();cancel();follow=true;goal=target;manual=false;
     me.route=path(me,target,1.15);beep(350)
   }
   function near(){
     if(me.seat)return workAt(me.seat);
-    const a=Object.values(actors).filter(a=>a!==me).concat(props.filter(p=>p.key)).sort((a,b)=>dist(me,a)-dist(me,b))[0];approach(a)
+    const a=crowd.concat(props.filter(p=>p.key)).sort((a,b)=>dist(me,a)-dist(me,b))[0];approach(a)
   }
   function go(x,y){
     keys.clear();cancel();if(paused){paused=false;hud()}
@@ -549,65 +510,26 @@
     let h=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),j=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
     if(!h&&!j)return false;
     const rate=4.3*dt/Math.hypot(h+j,j-h),x=me.x+(h+j)*rate,y=me.y+(j-h)*rate;
-    const ok=(x,y)=>free(round(x),round(y))&&canStep(round(me.x),round(me.y),round(x),round(y));
+    const ok=(x,y)=>walkable(round(x),round(y))&&canStep(round(me.x),round(me.y),round(x),round(y));
     if(ok(x,me.y))me.x=x;if(ok(me.x,y))me.y=y;
     me.dx=h||me.dx;me.dy=j;me.moving=true;follow=true;manual=false;return true
   }
-  function simulate(dt){
-    time+=dt;
-    const elapsed=dt*speed,msg=shift.tick(game,elapsed);
-    campaignScene(dt);
-    if(msg){toast(msg);beep(700)}
-    if(v.time!==clockNow()||msg){hud();save();if(v.ended){summary();return}}
+  function movePlayer(dt){
+    if((me.seat||goal?.workplace)?.bank&&demo.state().phase==='party')cancel();
     if(time>=saveAt){saveAt=time+2;save()}
-    crew.tick(groups,dt,goal,walk,path,say);
-    const setup=OfficeLayout.plan(game.minute);
-    for(const id of primary){
-      const a=actors[id],where=postFor(id,v.people[id].where,setup);
-      if(a===goal){a.moving=false;a.working=false;continue}
-      if(a.destination!==where){
-        a.destination=where;const [x,y]=stations[where];
-        a.route=path(a,{x,y})
-      }
-      walk(a,dt,(2.25+ids.indexOf(id)%4*.17)*Math.min(2,speed));
-      if(id==='host'){
-        const reading=!a.moving&&where==='host'&&setup.mode==='news'&&setup.phase==='ready';
-        a.onCamera=reading;a.activity=reading?'live':'';
-        if(reading){a.dy=1;a.dx=1}
-      }
-    }
-    if(cat!==goal){
-      if(time>catAt){
-        catAt=time+7+Math.random()*6;
-        const [x,y]=[[3,12],[12,11],[7,9],[6,4],[9,9],[10,5]][Math.floor(Math.random()*6)];
-        cat.route=path(cat,{x,y})
-      }
-      walk(cat,dt,3)
-    }
-    for(const id of ids){
-      const a=actors[id],seat=!a.moving&&!a.route.length&&seats.find(s=>s.x===a.x&&s.y===a.y);
-      if(seat&&a!==goal&&seat!==me.seat)Object.assign(a,{activity:'typing',seat,dx:seat.dx,dy:-1});
-      else if(a.seat){a.seat=null;a.activity=''}
-    }
-    if(!keyboard(dt))walk(me,dt,4.6*Math.min(2,Math.sqrt(speed)));
+    if(!keyboard(dt))walk(me,dt,4.6);
     if(!me.route.length){
       marker=null;
       if(goal){
         const a=goal;goal=null;
         if(a.workplace)return sitDown(a.workplace);
+        if(a.team)return watchPerson(a);
         if(dist(a,me)>2.2){toast('Подойдите с другой стороны');return}
         [me.dx,me.dy]=project(a.x-me.x,a.y-me.y);
-        if(a.id){a.dx=-me.dx;a.dy=-me.dy}
-        if(cast[a.id])talk(a.id);else interact(a)
+        interact(a)
       }
     }
-    if(time>chatter){
-      chatter=time+6+Math.random()*5;
-      const i=Math.floor(Math.random()*primary.length),a=actors[primary[i]];
-      if(a.id!==focusId)say(a,['Факты на месте!','Кто видел план?','Пишу с места!','Снимаю!','Ещё один титр…','Почти склеил','Скоро эфир!','Пудру сюда!','Раз, два…'][i])
-    }
   }
-  function clockNow(){return String(Math.floor(game.minute/60)).padStart(2,'0')+':'+String(game.minute%60).padStart(2,'0')}
   // Pixel art stays in logical coordinates, labels stay legible in screen pixels.
   const screen=(x,y)=>[width/2+(x-cx)*scale,height/2+(y-cy)*scale];
   function resize(){
@@ -643,10 +565,8 @@
     zoom*=scale/clamp(old*n,.001,100);adjust()
   }
   function recenter(){
-    leaveSet();
-    if(demo){watch=null;zoom=1;manual=false;follow=false;adjust(true);return}
-    manual=false;follow=true;zoom=1;adjust(true);
-    if(width/scale<850)[cx,cy]=project(me.x,me.y)
+    leaveSet();watch=null;zoom=1;manual=false;follow=walking;adjust(true);
+    if(walking)[cx,cy]=project(me.x,me.y)
   }
   const r=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(round(x),round(y),w,h)};
   function catSprite(x,y){
@@ -694,11 +614,11 @@
   }
   let order=[];
   function draw(dt=0){
-    const layout=OfficeLayout.plan(demo?demo.state().minute:game.minute+game.fraction,time);
-    if(demo)incident=demo.state().incident;
+    const layout=OfficeLayout.plan(demo.state().minute,time);
+    incident=demo.state().incident;
     incidentHud();
     if(!paused)followShot(layout,dt);
-    caption({demo,game,v,watch,layout,paused,nightZone,incident,incidentFocus});
+    caption({demo,watch,layout,paused,nightZone,incident,incidentFocus});
     adjust();ctx.setTransform(dpr,0,0,dpr,0,0);
     if(inRecording()){
       OfficeMonitor.draw(ctx,pod,time,width,height,layout.shot,reduced.matches);
@@ -709,23 +629,18 @@
     const [ox,oy]=screen(0,0);ctx.translate(round(ox),round(oy));ctx.scale(scale,scale);
     ctx.drawImage(facade,-560,-128);ctx.drawImage(floor,-560,-128);
     // Warm sky around the third bulletin. The control-room meters follow the clock.
-    if(demo)OfficeArt.windows(ctx,demo.state().m);
-    else if(game.minute>990){
-      ctx.fillStyle='rgba(245,105,72,'+Math.min(.18,(game.minute-990)/850)+')';
-      ctx.fillRect(-1200,-1000,2400,2000)
-    }
+    OfficeArt.windows(ctx,demo.state().m);
     for(let i=0;i<23;i++){
       const n=1+Math.round(4*(1+Math.sin(i*3.1+time*5)+.4*Math.cos(i+time)));
       r(370+i*5,Math.round((370+i*5)/2-26)-n,3,n,i%5?'#5edbb6':'#ffb53c')
     }
     if(!pod.scene)OfficeArt.tally(ctx);
-    if(demo)demoEffects();
-    else if(v.minutesLeft<10&&!v.ended&&Math.cos(time*7)>0)r(-20,-97,40,16,'#fffaae44');
+    demoEffects();
     if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'back',layout);
     const party=demo?.state().phase==='party';
     if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'back',layout);
     const incidentAt=incident&&project(incident.x,incident.y);
-    const onFloor=crowd.concat(pod.extras,demo?.acts||support.team);
+    const onFloor=crowd.concat(pod.extras,demo.acts,walking?[me]:[]);
     order=room.place(layout,time).concat(walls,onFloor);
     if(incident)order.push({effect:true,depth:incident.x+incident.y+.3});
     for(const a of onFloor){
@@ -754,19 +669,18 @@
         continue
       }
       if(a.el){
-        if(y>me.v&&y-me.v<45&&Math.abs(x-me.u)<29)ctx.globalAlpha=.52;
+        if(walking&&y>me.v&&y-me.v<45&&Math.abs(x-me.u)<29)ctx.globalAlpha=.52;
         ctx.globalAlpha*=a.fade??1;
         if(a.rolling){
           // Small castors pick out the pieces that the crew is moving.
           for(const d of [-11,11]){r(x+d-2,y-1,5,4,'#172a4a');r(x+d,y,2,2,'#b1e6ff')}
         }
-        ctx.drawImage(a.el,x-72,y-85);ctx.globalAlpha=1;
-        if(a.key==='computer'&&onFloor.some(p=>p.seat===a.seat&&p.activity==='typing')){
-          const d=-a.seat.dx;
-          r(x+5*a.seat.dx-9,y-45,17,2,'#24f1ff');
-          r(x+5*a.seat.dx-8,y-42,round(4+time*9%12),1,'#2eaaff');
-          if(Math.floor(time*3)%2)r(x-7*d,y-39,2,4,'#ffe464')
+        ctx.drawImage(a.el,x-72,y-85);
+        if(a.key==='computer'){
+          const occupant=onFloor.find(p=>p.seat===a.seat&&p.activity==='typing');
+          if(occupant)OfficeArt.workScreen(ctx,a,occupant.screenKind||a.seat.screenKind,reduced.matches?0:time)
         }
+        ctx.globalAlpha=1;
         if(a.key==='coffee'){
           for(let k=0;k<4;k++)r(x-4+Math.sin(k+time*3)*2,y-45-(k*5+time*6)%20,2,3,'#fffaffb0')
         }
@@ -786,21 +700,14 @@
     }
     if(pod?.scene)OfficeArt.podcast(ctx,pod.scene,time,'front',layout);
     if(incident)OfficeEventArt.draw(ctx,incident,time,'front');
-    if(demo)OfficeArt.lighting(ctx,demo.state().m,time);
-    else crew.draw(groups,ctx);
+    OfficeArt.lighting(ctx,demo.state().m,time);
     if(party)OfficeArt.nightlife(ctx,demo.state().m,time,'front',layout);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    if(demo)watchBubbles();
-    else for(const a of onFloor){
-      let [x,y]=screen(a.u,a.v-(a===cat?20:45));y-=18;
-      if(x<-15||x>width+15||y<0||y>height)continue;
-      if(a.until>time)tag(x,y-6,a.say,'#fff6dc','#272046');
-      else if(a===me)tag(x,y,'Вы','#24f1ff','#0d2047');
-      else if(v.people[a.id]?.urgent)tag(x,y+3*Math.sin(time*4),'!','#ffcf4d','#342136');
-      else if(a.id===social.parcel?.to)tag(x,y,'+','#9aff94','#103947');
-      else if(a===goal||a.id===focusId&&v.people[a.id]?.actions.length)tag(x,y,'…','#fffad5','#152148')
+    watchBubbles();
+    if(walking){
+      const [x,y]=screen(me.u,me.v-46);
+      tag(x,y-18,me.until>time?me.say:'Вы','#24f1ff','#0d2047')
     }
-    drawSigns();
     if(hoverAt&&!modal.open)showHover(...hoverAt)
   }
   function pick(px,py){
@@ -808,12 +715,9 @@
     const sign=signs.find(s=>Math.abs(s.x-px)<s.w/2&&Math.abs(s.y-py)<13);
     if(sign)return sign;
     const x=(px-width/2)/scale+cx,y=(py-height/2)/scale+cy;
-    if(!demo)for(const a of crowd){
-      if(v.people[a.id]?.urgent&&Math.abs(x-a.u)<Math.max(14,14/scale)&&y-a.v<=1&&y-a.v>=-45-32/scale)return a
-    }
     for(let i=order.length-1;i>=0;i--){
       const a=order[i],u=x-a.u,w=y-a.v;
-      if(a.id&&a!==me&&Math.abs(u)<Math.max(15,15/scale)&&w<=6&&w>-(a===cat?24:45+(a.id===focusId||v.people[a.id]?.urgent?32/scale:0)))return a;
+      if(a.id&&a!==me&&Math.abs(u)<Math.max(15,15/scale)&&w<=6&&w>-(a===cat?24:45))return a;
     }
     for(let i=order.length-1;i>=0;i--){
       const a=order[i];
@@ -828,7 +732,7 @@
   }
   function showHover(x,y){
     const a=pick(x,y),el=$('hover'),staff=cast[a.id];hovered=a.id||a.key?a:null;
-    canvas.style.cursor=hovered||a.room?'pointer':inRecording()?'default':free(a.x,a.y)?'crosshair':'grab';
+    canvas.style.cursor=hovered||a.room?'pointer':inRecording()?'default':walkable(a.x,a.y)?'crosshair':'grab';
     if(!hovered&&!a.room){el.hidden=true;return}
     const label=a===pod.host?pod.scene.short+' · '+pod.scene.presenter:staff?staff[0]+' · '+staff[1]:a.name?a.name+' · '+a.role:a.label||'Титр · Редакционный кот';
     if(el.textContent!==label)el.textContent=label;
@@ -837,8 +741,7 @@
   function unhover(){hoverAt=hovered=null;$('hover').hidden=true}
   function loop(now){
     const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
-    if(demo){if(!document.hidden)watchTick(dt)}
-    else if(!modal.open&&!paused&&!document.hidden&&!v.ended)simulate(dt);
+    if(!document.hidden)watchTick(dt);
     if(!document.hidden&&!modal.open)draw(dt);
     requestAnimationFrame(loop)
   }
@@ -861,51 +764,17 @@
     const btn=element('button',label,main?'main':'');if(hint)btn.append(element('small',hint));
     btn.onclick=()=>{beep();fn()};$('body').append(btn);return btn
   }
-  function perform(id){
-    const msg=shift.act(game,id);close();toast(msg);save()
-  }
-  function talk(id,reply=''){
-    const [name,role,joke,answer]=cast[id],p=person(id);
-    show(name,role+' · '+p.task,id);note(reply||p.line);
-    for(const action of p.actions)choice(action.label,action.hint,()=>perform(action.id),true);
-    if(social.parcel?.to===id){
-      const {from,detail}=social.parcel;
-      choice('Передать материалы','«'+detail+'» · в бюджет +5',()=>{
-        social.deliveries.push(from,id);social.parcel=null;game.budget+=5;hud();save();
-        talk(id,'Папка на месте! Теперь можно работать. Пять монет в бюджет канала.');say(actors[id],'Получено!')
-      },true)
-    }else if(p.partner&&!social.parcel&&!social.deliveries.includes(id)){
-      choice('Забрать папку «'+p.detail+'»','Получатель — '+cast[p.partner][0]+' · +5 монет за доставку',()=>{
-        social.parcel={from:id,to:p.partner,detail:p.detail};close();toast('Папка у вас. Получатель — '+cast[p.partner][0]+'. Ищите зелёный плюс или откройте «Коллеги».')
-      })
-    }else if(social.parcel){
-      const receiver=actors[social.parcel.to];
-      choice('Идти с папкой · '+cast[receiver.id][0],social.parcel.detail,()=>{close();approach(receiver)})
-    }
-    if(!reply)choice(joke,social.laughed.includes(id)?'Пошутить ещё раз':'Рассмешить коллегу',()=>{
-      if(!social.laughed.includes(id)){
-        social.laughed.push(id);
-        if(social.laughed.length%9===0){game.budget+=20;reply=' Ещё девять улыбок! Премия за настроение +20 монет.'}
-      }
-      talk(id,answer+reply);save();say(actors[id],'Ха-ха!')
-    });
-    if(social.coffee&&!social.gifts.includes(id))choice('Угостить кофе','Коллега вернёт 3 монеты за стаканчик',()=>{
-      social.coffee=false;social.gifts.push(id);game.budget+=3;save();hud();talk(id,'Наконец-то! Ещё немного, и пришлось бы брать интервью у кофемашины. Лови три монеты.');say(actors[id],'Спасибо!')
-    });
-    choice('До встречи','',close)
-  }
   function interact(a){
     const type=a.key||'cat';
     function finish(msg,speech){
-      if(!social.props.includes(type))social.props.push(type);
       close();toast(msg);if(speech)say(me,speech)
     }
     const actions={
       cat:['Титр','Главный по мышкам','Титр лёг на клавиатуру. Теперь в титрах восемь букв «р» подряд.','Почесать за ухом',()=>{
-        if(!social.cat){game.budget+=5;toast('Титр нашёл под столом 5 монет!')}else toast('Титр одобрил вашу работу.');
-        social.cat=true;catAt=time+2;cat.route=[];say(cat,'Мур-р-р!');close()
+        toast('Титр одобрил вашу работу.');
+        catAt=time+2;cat.route=[];say(cat,'Мур-р-р!');close()
       }],
-      coffee:['Кофемашина','Бар редакции',social.coffee?'Стаканчик уже в руке. Отнесите его любому коллеге, который сегодня ещё не пил кофе.':'Из меню исчез капучино. Остались «Дедлайно» и двойной «Срочно».',social.coffee?'Выпить самому':'Сварить двойной «Срочно»',()=>{
+      coffee:['Кофемашина','Бар редакции',social.coffee?'Стаканчик уже в руке. Отнесите его любому коллеге, которому нужен перерыв.':'Из меню исчез капучино. Остались «Дедлайно» и двойной «Срочно».',social.coffee?'Выпить самому':'Сварить двойной «Срочно»',()=>{
         social.coffee=!social.coffee;
         finish(social.coffee?'Кофе с собой. Угостите коллегу!':'Сердце бьётся в ритме заставки.',social.coffee?'Кому кофе?':'Бодро!')
       }],
@@ -914,83 +783,18 @@
         social.hat=(social.hat+1)%3;finish(['Укладка почти уцелела.','Малиновая шапка. В эфире снег!','Жёлтая шапка. Обещают солнце!'][social.hat])
       }],
       archive:['Видеотека','Полка с кассетами','За старым прогнозом погоды лежит запись с пометкой «Не включать до пятницы».','Посмотреть запись',()=>finish('Семь минут фикус медленно поворачивается к солнцу. Какой финал!','Браво!')],
-      sofa:['Диван','Пять минут тишины','Можно перевести дух. Редакция продолжит собирать выпуск.','Отдохнуть 10 игровых минут',()=>{
-        const msg=shift.tick(game,10);campaignScene(0,true);finish(msg||'Вы проснулись. Новостей стало больше.','Хр-р…');if(v.ended)summary()
+      sofa:['Диван','Пять минут тишины','Можно перевести дух. Редакция продолжит собирать выпуск.','Передохнуть',()=>{
+        finish('Минутка отдыха. В редакции всё по плану.','Хр-р…')
       }],
       camera:['Камера','Пробная запись','В кадре идеально видны студия и чья-то кружка.','Записать пробу',()=>finish('Видеопроба прошла успешно. Кружка получила главную роль.','Мотор!')],
       plant:['Фикус','Стажёр месяца','Не срывает сроки и прекрасно работает на свету.','Полить фикус',()=>finish('Фикус повысили до старшего по озеленению.','Расти большой!')]
     };
-    if(type==='plan')return report();
+    if(type==='plan')return watchSchedule();
     const [title,sub,text,label,fn]=actions[type];show(title,sub);note(text);choice(label,'',fn,true);
     if(type==='camera')choice('Прочитать текст с суфлёра','Телесуфлёр предлагает начать выпуск фразой «Доброе вчера».',
       ()=>finish('Вы только что изобрели новости задним числом.','Доброе вчера!'));
     choice('Вернуться','',close)
   }
-  function team(tab='all'){
-    show('Коллеги','Рассмешили '+social.laughed.length+' из 27 · Кофе '+social.gifts.length+' из 27');
-    const tabs=element('div','','tabs');
-    for(const [id,title] of [['all','Все 27'],['shift','Эфир'],['pair','Отделы'],['new','Без улыбки']]){
-      const filter=element('button',title,id===tab?'main':'');filter.onclick=()=>team(id);tabs.append(filter)
-    }
-    $('body').append(tabs);
-    if(social.parcel){
-      const a=actors[social.parcel.to];choice('Отнести папку · '+cast[a.id][0],social.parcel.detail,()=>{close();approach(a)},true)
-    }
-    choice('К кофемашине','Взять кофе для коллеги',()=>{close();approach(props.find(o=>o.key==='coffee'))})
-    choice('Найти кота Титра',social.cat?'Уже мурчит':'Погладить',()=>{close();approach(cat)});
-    const list=tab==='shift'?primary:tab==='pair'?Object.keys(crew.cast):tab==='new'?ids.filter(id=>!social.laughed.includes(id)):ids;
-    if(!list.length)note('Все 27 коллег улыбаются!');
-    for(const id of list){
-      const p=person(id),btn=choice('','',()=>{close();approach(actors[id])});
-      btn.className='person';const el=element('canvas','','face');el.width=el.height=40;face(id,el);
-      const info=element('div');info.append(element('strong',cast[id].slice(0,2).join(' · ')),element('small',p.task));
-      btn.append(el,info);if(p.actions.length)btn.append(element('span',p.urgent?'!':'…','flag'))
-    }
-
-  }
-  function report(){
-    show('Вёрстка на '+v.slot,'Готово '+v.ready+' из '+v.total+' строк');
-    for(const item of v.items)row(item.title+' × '+item.count,item.status,item.ready);
-    choice(v.objective.label,((v.people[focusId].actions.length)?'Идти к коллеге':'Заглянуть к коллеге')+' · '+cast[focusId][0],mission,true);
-    if(v.results.length)results();
-    note('БЗ — видео с закадровым текстом. СНХ — реплика героя в кадре. ГЕО — подпись места съёмки.')
-  }
-  function results(){
-    for(const r of v.results)row('Эфир '+r.slot,r.ready+' из '+r.total+' · +'+r.earned+' монет',r.ready===r.total)
-  }
-  function growth(){
-    show('Развитие канала',v.budget+' монет · Доверие '+v.trust+' из 100');
-    note('Каждая готовая строка приносит 2 монеты. За полный выпуск вы получаете ещё 15. Чем выше доверие зрителей, тем больше премия.');
-    for(const u of v.upgrades)choice(u.label+' · '+(u.bought?'Куплено':u.price+' монет'),u.hint,()=>{
-      const msg=shift.act(game,u.id);save();hud();growth();$('overline').textContent=msg
-    },!u.bought&&v.budget>=u.price).disabled=u.bought||v.budget<u.price;
-    choice('К работе','',close)
-  }
-  function summary(){
-    const total=v.results.reduce((n,r)=>n+r.ready,0);
-    show('Итоги смены','День '+v.day+' · Доверие '+v.trust);
-    note(total===68?'Все 68 строк в эфире! Титр торжественно встал с клавиатуры.':'Удалось выпустить '+total+' из 68 строк. Завтра можно улучшить результат.');
-    results();row('Улыбки коллег',social.laughed.length+' из 27');row('Раздали кофе',social.gifts.length+' из 27');
-    choice('Начать следующий день','Бюджет, доверие и улучшения сохранятся',()=>{
-      const {sound,hat}=social;social={...fresh(),sound,hat};paused=false;speed=1;perform('nextDay');recenter()
-    },true);
-    choice('Развитие канала',v.budget+' монет',growth)
-    choice('Демонстрация','Посмотреть жизнь редакции в реальном времени',switchMode);
-  }
-  function help(){
-    if(demo)return watchHelp();
-    show('Как играть','СОЮЗНЫЙ ОФИС · 24-й этаж','player');
-    note('Нажмите на пол, чтобы идти, или на коллегу, чтобы подойти и поговорить. Кнопка с портретом сразу ведёт к текущей задаче.');
-    note('Успейте собрать выпуски к 13:00, 15:00 и 19:00. Сначала решайте вопросы с жёлтым «!». В меню время останавливается.');
-    note('Загляните в «Коллеги». Девять улыбок приносят 20 монет, доставка папки — ещё 5. Загляните на кухню, в гримёрку и к коту Титру.');
-    note('Нажмите свободное кресло или компьютер, чтобы сесть за работу. Чтобы встать, нажмите E или начните движение.');
-    note('Стрелки или WASD — ходить. E — подойти к ближайшему. Пробел — пауза. Карту можно двигать и приближать двумя пальцами или колесом. Для полного экрана нажмите кнопку с четырьмя уголками или клавишу F.');
-    choice('Демонстрация','59 героев · Жизнь офиса по Москве',switchMode);
-    choice(social.sound?'Выключить звуки':'Включить звуки','',()=>{social.sound=!social.sound;save();help()});
-    choice('В редакцию',available?'Смена сохраняется на этом устройстве':'Сохранение на устройстве отключено',close,true);
-    $('body').append(element('small','Расписание и типы работы основаны на обезличенной статистике редакции. Коллеги, сюжеты, экономика и планировка вымышлены.'))
-  }
-  function mission(){if(v.ended)return summary();if(modal.open)close();approach(actors[focusId])}
   const screenButton=$('fullscreen');
   const inFullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
   function syncFullscreen(){
@@ -1023,9 +827,8 @@
   document.addEventListener('fullscreenchange',syncFullscreen);
   document.addEventListener('webkitfullscreenchange',syncFullscreen);
   function pause(){paused=!paused;keys.clear();save();hud()}
-  for(const [id,fn] of Object.entries({close,mission,report,team,growth,help,wallet:growth,focus:recenter,pauseBtn:pause,plus:()=>changeZoom(1.2),minus:()=>changeZoom(1/1.2),speed:()=>{speed=speed===1?2:speed===2?5:1;hud()}})){
-    $(id).onclick=()=>{if(demo&&id==='speed')return rateUp();if(!demo&&v.ended&&id!=='close'&&id!=='growth'&&id!=='wallet'&&id!=='help')return summary();fn()}
-  }
+  const help=watchHelp;
+  for(const [id,fn] of Object.entries({close,help,focus:recenter,pauseBtn:pause,plus:()=>changeZoom(1.2),minus:()=>changeZoom(1/1.2),speed:rateUp}))$(id).onclick=fn;
   modal.oncancel=e=>{e.preventDefault();close()};
   modal.onclick=e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)close()}};
   const pointers=new Map();
@@ -1049,19 +852,17 @@
   });
   canvas.addEventListener('pointerup',e=>{
     if(!pointers.delete(e.pointerId)||dragged)return;
-    if(!demo&&v.ended)return summary();
     const a=pick(e.clientX,e.clientY);
     if(inRecording()&&!a.id)return;
     if(a.room){visit(a.room);return}
-    if(demo){
+    if(!walking||inRecording()){
       if(a.team)watchPerson(a);
       else if(a===cat)toast('Титр · На должности главного по уюту');
       else watch=null;
       return
     }
-    if(a.team)return toast(a===pod.host?pod.scene.name+' · '+pod.scene.presenter:a.name+' · '+a.role);
-    if(cameraZone||incidentFocus||roomFocus)recenter();
-    if(a.id||a.key)approach(a);else if(a.x>=0&&a.x<16&&a.y>=0&&a.y<16)go(a.x,a.y)
+    if(watch||cameraZone||incidentFocus||roomFocus||nightZone)recenter();
+    if(a.team)watchPerson(a);else if(a.id||a.key)approach(a);else if(a.x>=0&&a.x<16&&a.y>=0&&a.y<16)go(a.x,a.y)
   });
   canvas.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
   canvas.addEventListener('pointerleave',unhover);
@@ -1073,31 +874,30 @@
     if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return;
     if(movement.includes(e.code)){
       e.preventDefault();
-      if(demo){leaveSet();watch=null;manual=true;cx+=(+['ArrowRight','KeyD'].includes(e.code)-['ArrowLeft','KeyA'].includes(e.code))*28/scale;
+      if(!walking){leaveSet();watch=null;manual=true;cx+=(+['ArrowRight','KeyD'].includes(e.code)-['ArrowLeft','KeyA'].includes(e.code))*28/scale;
         cy+=(+['ArrowDown','KeyS'].includes(e.code)-['ArrowUp','KeyW'].includes(e.code))*28/scale;return}
-      if(e.repeat)return;if(cameraZone||incidentFocus||roomFocus)recenter();cancel();if(paused)pause();keys.add(e.code)
+      if(e.repeat)return;if(watch||cameraZone||incidentFocus||roomFocus||nightZone)recenter();cancel();if(paused)pause();keys.add(e.code)
     }else if(!e.repeat){
       if(e.code==='Space'){e.preventDefault();pause()}
-      if(e.code==='KeyE'&&!demo)near();
+      if(e.code==='KeyE'&&walking)near();
       if(e.code==='KeyF'){e.preventDefault();toggleFullscreen()}
       if(e.code==='Escape'){
         if(inRecording())recenter();
         else if(inFullscreen())toggleFullscreen();
         else help()
       }
-      if(e.code==='KeyM')demo?watchRoster():team()
+      if(e.code==='KeyM')watchRoster()
     }
   });
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{keys.clear();save()});
   document.addEventListener('visibilitychange',()=>{last=performance.now();save()});
   addEventListener('pagehide',save);addEventListener('resize',resize);
-  if(!demo)campaignScene(0,true);
-  resize();hud();if(demo&&pod.scene&&demoParam!=='1')showSet();
+  resize();hud();if(walking)recenter();if(!walking&&pod.scene&&demoParam!=='1')showSet();
   const view=new URLSearchParams(location.search).get('view');
-  if(demo&&view)focusZone(view);
-  else if(demo&&demoParam!=='1'&&OfficeLayout.plan(demo.state().m).mode==='news')showStudio();
-  if(demo){
+  if(view)focusZone(view);
+  else if(!walking&&demoParam!=='1'&&OfficeLayout.plan(demo.state().m).mode==='news')showStudio();
+  {
     const today=demo.state().day;
     const showEntry=OfficePodcast.airings(today).find(e=>e.key===modeParams.get('show'));
     const event=OfficeEvents.schedule(today).find(e=>e.id===modeParams.get('event'));
@@ -1105,5 +905,5 @@
   }
   const initialRoom=OfficeRooms.rooms.find(r=>r.id===modeParams.get('room'));
   if(initialRoom)focusRoom(initialRoom);
-  save();draw();if(!demo&&v.ended)summary();requestAnimationFrame(loop)
+  save();draw();requestAnimationFrame(loop)
 })();

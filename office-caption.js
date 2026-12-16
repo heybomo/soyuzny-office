@@ -1,5 +1,3 @@
-// Use the two existing action buttons as lower thirds. No extra canvas overlay,
-// no separate clock, and no edits to an actor's route, dialogue or assignment.
 window.OfficeCaption=(()=>{
   'use strict';
   const clock=m=>OfficeDemo.clock(Math.floor(m));
@@ -8,10 +6,6 @@ window.OfficeCaption=(()=>{
   const findAngle=['Оператор ищет общий план','Оператор ищет ракурс слева','Оператор ищет ракурс справа'];
   const programme=scene=>'«'+(scene.short||scene.name)+'»';
   const presenterRole=scene=>scene.i===3?'Ведущая':'Ведущий';
-  const roles={
-    editor:'Редактор',producer:'Продюсер',reporter:'Репортёр',operator:'Оператор',
-    artist:'Дизайнер',montage:'Монтажёр',host:'Ведущая',makeup:'Гримёр',sound:'Звукорежиссёр'
-  };
   const partyRoles={
     dj:'Диджей',cabaret:'Артист кабаре',board:'За настольной игрой',cards:'За карточным столом',
     play:'У приставки',dance:'На танцполе',drink:'У стойки бара',stroll:'Прогулка по этажу'
@@ -29,19 +23,6 @@ window.OfficeCaption=(()=>{
     .replace(/^(Главный )?[Сс]пециалист по управлению персоналом$/,'Специалист по кадрам')
     .replace('Заместитель главного бухгалтера','Зам. главбуха')
     .replace('Специалист по договорной работе','Специалист по договорам');
-  function campaign(v,layout,roleText){
-    const {id,label}=v.objective;
-    if(v.ended)return ['Три выпуска позади',label,'quiet'];
-    const p=v.people[id],role=p.actions.length&&roleText?.includes(' · ')?roleText.split(' · ')[0]:roles[id];
-    let topic=role+' '+lower(p.task);
-    if(layout?.mode==='news'&&layout.phase==='setup'){
-      topic=layout.progress<.45?'На зелёнке выставляют камеры':findAngle[layout.shot];
-    }else if(layout?.mode==='news'&&layout.phase==='wrap'){
-      topic='Операторы отводят камеры в сторону';
-    }else if(p.urgent)topic=role+' · '+p.task.split(' · ').at(-1);
-    return [topic,label,v.minutesLeft<=10||p.urgent?'rush':'work'];
-  }
-
   function followed(demo,s,watch){
     // After hours, show only the game scene, never a person's name or job.
     if(s.phase==='party'){
@@ -168,35 +149,22 @@ window.OfficeCaption=(()=>{
     const name=document.createElement('span'),detail=document.createElement('span');
     headline.className='oc-head';name.className='oc-name';detail.className='oc-detail';
     bar.append(stamp,headline,name,detail);
-    const mission=document.getElementById('mission'),info=document.getElementById('watchInfo');
-    const role=document.getElementById('role');
-    let key='',lastView,announced='',briefUntil=0;
-    // The shift's button still goes to a colleague. Automatic notices borrow
-    // its caption only briefly, regardless of the simulation playback rate.
+    const button=document.getElementById('watchInfo');
+    button.classList.add('has-caption');button.append(bar);
+    let key='';
     function showIncident(incident,focus,demo,s,watch,layout){
-      if(!incident){announced='';return false}
+      if(!incident)return false;
       if(watch)return false;
       if(focus)return true;
       if(s?.live||demo?.podcast.scene?.phase==='recording'||
         layout?.mode==='news'&&layout.phase==='ready')return false;
-      if(demo)return true;
-      const now=performance.now();
-      if(announced!==incident.id){
-        announced=incident.id;
-        briefUntil=now+3500;
-      }
-      return now<briefUntil;
+      return true;
     }
     function write(node,text){
       if(node.textContent!==text)node.textContent=text;
     }
-    update=({demo,v,watch,layout={},paused,nightZone,incident,incidentFocus})=>{
-      const button=demo?info:mission;
-      if(bar.parentElement!==button){
-        bar.parentElement?.classList.remove('has-caption');
-        button.classList.add('has-caption');button.append(bar);
-      }
-      const s=demo?.state(),m=s?.m??layout?.minute;
+    update=({demo,watch,layout={},paused,nightZone,incident,incidentFocus})=>{
+      const s=demo.state(),m=s.m;
       const notice=showIncident(incident,incidentFocus,demo,s,watch,layout);
       const scene=demo?.podcast.scene;
       // Use simulation time even at 900×. Do not rebuild captions each frame.
@@ -204,15 +172,15 @@ window.OfficeCaption=(()=>{
         watch?.id,watch?.activity,layout?.mode,layout?.phase,layout?.shot,Math.floor((layout?.progress||0)*3),
         scene?.i,scene?.phase,notice,incident?.id,incident?.stage,incident?.title,incident?.detail,
         paused,nightZone].join('/');
-      if(next===key&&lastView===v)return;
-      key=next;lastView=v;
+      if(next===key)return;
+      key=next;
       const [title,note,phase,aside]=notice?[incident.title,incident.detail,incident.stage]:
-        demo?story(demo,s,watch,layout||{},nightZone):campaign(v,layout,role?.textContent);
-      const hint=notice&&!demo?v.objective.label:notice?'':
+        story(demo,s,watch,layout,nightZone);
+      const hint=notice?'':
         watch&&aside?aside+' · '+watch.role+' · '+note:
         scene&&!watch?'«'+scene.name+'»'+(scene.presenter?' · '+scene.presenter:''):'';
       if(bar.title!==hint)bar.title=hint;
-      write(stamp,demo?clock(s.m):v.time);
+      write(stamp,clock(s.m));
       write(headline,title);
       write(name,aside||'');
       write(detail,note);

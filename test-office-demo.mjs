@@ -74,7 +74,10 @@ const room=Demo.create(roster,{
   project:(x,y)=>[x-y,x+y],
   path:(p,q)=>[q],walk(p){p.moving=false;const dest=p.route.shift();if(dest){p.x=dest.x;p.y=dest.y}}
 },'00:00');
-const start=room.state().day;
+// Cross Friday, Saturday and Sunday at one simulated minute per tick.
+const start=Math.floor(Demo.moscow(Date.parse('2026-12-17T21:00:00Z'))/1440);
+room.seek(0,start);
+room.tick(0);
 const {visitors}=room.podcast;
 assert.equal(visitors.length,6);
 assert.equal(new Set(visitors.map(p=>p.name)).size,visitors.length);
@@ -108,9 +111,14 @@ for(let i=0;i<days.length*1440;i++){
   if(slots.includes(m))assert(atPC.length>0,'Desks empty during recording at '+m);
   for(const p of atPC){
     assert(!p.post&&!p.response&&!p.pastime);
-    if(phase==='rush'||phase==='live')assert(!p.onDuty&&!p.news);
+    const kind=p.team==='montage'?'cut':p.team==='design'?'design':'text';
+    assert.equal(p.screenKind,kind);
+    if((phase==='rush'||phase==='live')&&(p.onDuty||p.news)){
+      assert(!p.onCamera&&['montage','design','editor','reporter','social'].includes(p.team));
+    }
     assert.deepEqual([p.cell.x,p.cell.y],[p.seat.x,p.seat.y]);
     if(p.activity!=='typing')continue;
+    assert.equal(room.description(p),({cut:'Видеомонтаж',design:'Графика',text:'Текст'})[kind]+' · '+p.job.label);
     assert.deepEqual([p.x,p.y,p.dx,p.dy],[p.seat.x,p.seat.y,p.seat.dx,-1]);
     assert(!p.moving);
     daily.typists.add(p.id)
@@ -182,8 +190,12 @@ for(let i=0;i<days.length*1440;i++){
   }
   if(phase==='party'){
     assert.equal(room.staff.filter(a=>a.pastime==='dj').length,1);
-    assert.equal(room.staff.filter(a=>a.pastime==='cards').reduce((n,a)=>n+a.chips,0),60);
-    assert(room.staff.filter(a=>a.pastime==='board').every(a=>a.die>=1&&a.die<=6&&a.points>=a.die));
+    const cards=room.staff.filter(a=>a.pastime==='cards'),board=room.staff.filter(a=>a.pastime==='board');
+    assert.equal(cards.length,6);
+    assert.equal(board.length,5);
+    assert(cards.every(a=>typeof a.hand==='string'&&a.hand&&a.tableLabel==='Покер · '+a.hand));
+    assert(board.every(a=>a.die>=1&&a.die<=6&&a.tableLabel==='Настолка · бросок '+a.die));
+    assert(room.staff.every(a=>!('points' in a)&&!('chips' in a)&&!('score' in a)));
   }
   assert.equal(room.acts.length,(m<300||m>=1320)&&m%60<15?2:0);
   if(phase==='live'&&edition.air===m){
@@ -193,6 +205,9 @@ for(let i=0;i<days.length*1440;i++){
   room.tick(1/15);
 }
 assert.equal(room.state().day,start+days.length);
+assert.equal(room.state().m,0);
+assert.equal(room.state().phase,'party');
+assert.equal(room.state().speed,900);
 assert.deepEqual(rotation,Array.from({length:days.length*slots.length},(_,i)=>(start*slots.length+i)%programmes.length));
 for(const [i,daily] of days.entries()){
   assert.equal(daily.typists.size,roster.length,'Every colleague used a computer on day '+i);
@@ -219,4 +234,4 @@ assert.equal(room.state().headline,'До эфира 10 сек');
 assert(room.staff.some(p=>p.say?.startsWith('Десять секунд!')));
 room.tick(.1,Date.parse('2026-12-17T10:00:00Z'));
 assert.equal(room.state().phase,'live');
-console.log('PASS Moscow clock, 59 roles, '+lines.size+' lines, three days, nine broadcasts, nine hour-long recordings, four rotating presenters, solo History and one or two fictional guests in the other programmes, twelve three-stage incidents with two available helpers, lunch, parties and sleep');
+console.log('PASS Moscow clock, 59 roles, '+lines.size+' lines, three days through the weekend at 900x, three screen types, nine broadcasts, nine hour-long recordings, four rotating presenters, solo History and one or two fictional guests in the other programmes, twelve three-stage incidents with two available helpers, lunch, score-free parties and sleep');

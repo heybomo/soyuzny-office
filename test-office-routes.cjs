@@ -206,4 +206,52 @@ for(let day=first;day<first+days;day++){
   }
 }
 if(days>=2)assert.equal(stats.programs.size,4);
+// Actual desk profiles, including two newscasts and a shoot: the camera
+// operator leaves the edit suite for the studio while the others stay put.
+assert.deepEqual(seats.map(s=>s.screenKind).sort(),['cut','cut','design','design','design','text','text','text','text']);
+const owners=new Map();
+for(const minute of [600,660,780,960,1140]){
+  demo.seek(minute,first);demo.tick(0);
+  const operators=demo.staff.filter(p=>p.activity==='typing');
+  assert.equal(operators.length,seats.length);
+  for(const team of ['reporter','editor'])assert.ok(operators.some(p=>p.team===team&&p.screenKind==='text'));
+  for(const p of demo.staff){
+    if(p.screenKind==='text'||p.post)continue;
+    assert.equal(p.activity,'typing');
+    assert.equal(p.seat.screenKind,p.screenKind);
+    if(minute===600)owners.set(p,p.seat);
+    else assert.equal(p.seat,owners.get(p),'Specialist moved to a different workstation');
+  }
+}
+assert.equal(owners.size,5);
+// Walk to every occupied desk in turn. Keep it free throughout the approach
+// and hand it back to its owner or the next writer after standing up.
+for(const seat of seats){
+  demo.seek(600,first);demo.tick(0);
+  const former=demo.staff.find(p=>p.seat===seat);
+  assert.equal(former?.activity,'typing');
+  assert.equal(demo.reserveForPlayer(seat),true);
+  assert.equal(former.seat,null);
+  assert.notEqual(former.activity,'typing');
+  for(let i=0;i<80;i++){
+    demo.tick(.1);
+    assert.ok(!demo.staff.some(p=>p.seat===seat||p.cell.x===seat.x&&p.cell.y===seat.y),'Seat occupied while reserved');
+  }
+  assert.ok(!demo.staff.some(p=>round(p.x)===seat.x&&round(p.y)===seat.y),'Chair not vacated');
+  checkCells(demo.staff);
+  assert.equal(demo.reserveForPlayer(null),true);
+  for(let i=0;i<80;i++)demo.tick(.1);
+  const next=demo.staff.find(p=>p.seat===seat);
+  assert.equal(next?.activity,'typing');
+  if(seat.screenKind!=='text')assert.equal(next,former);
+  checkCells(demo.staff);
+}
+const bankSeat=seats.find(s=>s.bank);
+demo.seek(1169,first);
+assert.equal(demo.reserveForPlayer(bankSeat),true);
+demo.tick(1);
+assert.equal(demo.state().phase,'party');
+assert.equal(demo.reserveForPlayer(bankSeat),false);
+demo.seek(600,first+1);demo.tick(0);
+assert.ok(demo.staff.some(p=>p.seat===bankSeat&&p.activity==='typing'));
 console.log('PASS',JSON.stringify({...stats,programs:stats.programs.size,staff:demo.staff.length}));
